@@ -141,6 +141,7 @@ body { margin: 0; }
 <script src="js/calculation-repository.js"></script>
 <script src="js/legal-calculations.js"></script>
 <script src="js/labor-calculations.js"></script>
+<script src="js/service-award-calculations.js"></script>
 <script>
 (function () {
   'use strict';
@@ -765,21 +766,15 @@ body { margin: 0; }
   var LABMODS = [['sanavat', 'حق سنوات و پایان کار'], ['talabat', 'برگه مطالبات کارگر'], ['mozd', 'مزد و مزایای ۱۴۰۵'], ['bikari', 'بیمه بیکاری'], ['retire', 'مستمری بازنشستگی'], ['disab', 'ازکارافتادگی'], ['surv', 'مستمری بازماندگان'], ['sick', 'غرامت ایام بیماری'], ['otime', 'اضافه‌کار و کار شب'], ['leave', 'بازخرید مرخصی']];
   function calcSanavat() {
     var rs = lv('s-reason', 'm24'), sd = D.parse(lv('s-start')), ed = D.parse(lv('s-end')), w = parseNum(lv('s-wage')), pro = lv('s-pro', '1') === '1';
-    if (sd == null || ed == null || !w) return NEED;
-    if (ed < sd) return { html: '<p class="muted">تاریخ پایان قبل از شروع است.</p>', text: '' };
-    var endEx = ed + 1, y = 0; while (D.addMonths(sd, 12 * (y + 1)) <= endEx) y++;
-    var a = D.addMonths(sd, 12 * y), b = D.addMonths(sd, 12 * (y + 1)), rem = endEx - a, frac = rem / (b - a), mult = rs === 'm32' ? 2 : 1;
-    var units = y + (pro ? frac : 0), ok = !(rs === 'm24' && y < 1), amt = ok ? w * mult * units : 0;
-    var names = { m24: 'ماده ۲۴ - پایان قرارداد موقت یا کار معین', m27: 'ماده ۲۷ - فسخ به‌خاطر قصور', m31: 'ماده ۳۱ - بازنشستگی یا ازکارافتادگی کلی', m32: 'ماده ۳۲ - کاهش توانایی ناشی از کار' };
-    var notes = { m24: 'شرط: حداقل یک سال سابقه طبق قرارداد، متوالی یا متناوب.', m27: 'علاوه بر مطالبات و حقوق معوقه. فسخ نیازمند نظر مثبت شورای اسلامی کار، انجمن صنفی یا هیأت تشخیص است.', m31: 'علاوه بر مستمری بازنشستگی یا ازکارافتادگی که سازمان تأمین اجتماعی می‌پردازد. سی روز مزد برای هر سال.', m32: 'به تشخیص کمیسیون پزشکی. دو ماه آخرین حقوق برای هر سال.' }[rs];
-    var rows = [['مبنای قانونی', names[rs]], ['سابقه', fa(y) + ' سال و ' + fa(rem) + ' روز'], ['آخرین حقوق ماهانه', T(w)]];
-    rows.push(['ضریب', rs === 'm32' ? 'دو ماه حقوق برای هر سال' : 'یک ماه حقوق برای هر سال']);
-    rows.push(['مبلغ', ok ? T(amt) : 'کمتر از یک سال - مشمول نیست']);
-    var nt = [notes];
-    if (ok && rem > 0 && pro) nt.push('کسر سال به نسبت روز حساب شد: ' + fa(rem) + ' روز از ' + fa(b - a) + ' روز. متن قانون درباره‌ی کسر سال صریح نیست و این روش رویه‌ی معمول است.');
-    if (ok && rem > 0 && !pro) nt.push('کسر سال حساب نشد، فقط سال‌های کامل.');
-    nt.push('اینکه پایه سنوات و مزایای دیگر جزو «آخرین حقوق» باشند، به ماده ۳۴ و ۳۶ و رویه‌ی دادگاه بستگی دارد. عدد را خودتان وارد کنید.');
-    return labRes(rows, nt);
+    var result = DaftarLaborCalculations.calculateServiceAward({
+      reason: rs, startDay: sd, endDay: ed, wage: w, proportional: pro,
+      addMonths: function(day, months) { return D.addMonths(day, months); }
+    });
+    if (result.status === 'missing') return NEED;
+    if (result.status === 'invalid-range') return { html: '<p class="muted">تاریخ پایان قبل از شروع است.</p>', text: '' };
+    return labRes(result.rows.map(function(row) {
+      return [row[0], row[2] ? row[1] : T(row[1])];
+    }), result.notes);
   }
   function calcMozd() {
     var c = labCfg(), min = c.minR, raw = parseNum(lv('m-old')), monthly = lv('m-basis', 'm') === 'm', old = monthly ? raw / 30 : raw, mar = lv('m-mar', '0') === '1', sen = lv('m-sen', '0') === '1', kids = parseNum(lv('m-kids')), hs = parseNum(lv('m-house'));
