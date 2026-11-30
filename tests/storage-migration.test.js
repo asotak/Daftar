@@ -18,6 +18,20 @@ function sourceFor(values, failKey) {
   assert.equal(await target.get('daftar-parvandeh-v1'), values['daftar-parvandeh-v1']);
   assert.deepEqual(values, { 'daftar-parvandeh-v1': '{"cases":[{"id":"1"}]}', 'daftar-recovery-a': 'raw-backup' });
 
+  const unreadableKeysSource = {
+    keys: source.keys,
+    keysResult: () => ({ ok: false, keys: [], error: new Error('blocked') }),
+    getRawResult: source.getRawResult
+  };
+  let backupCalled = false;
+  const keyListFailure = await Migration.migrate({
+    source: unreadableKeysSource, destination: Driver.createMemoryDriver(), prefix: 'daftar-',
+    createBackup: async () => { backupCalled = true; return { ok: true }; }
+  });
+  assert.equal(keyListFailure.ok, false);
+  assert.equal(keyListFailure.reason, 'preflight-failed');
+  assert.equal(backupCalled, false);
+
   const notBacked = await Migration.migrate({ source, destination: Driver.createMemoryDriver(), createBackup: async () => ({ ok: false }) });
   assert.equal(notBacked.reason, 'backup-not-verified');
   const occupied = await Migration.migrate({ source, destination: Driver.createMemoryDriver({ old: 'x' }), createBackup: async () => ({ ok: true }) });
