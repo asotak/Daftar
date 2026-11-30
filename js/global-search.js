@@ -38,8 +38,16 @@
         text([c.phone, c.opponent, c.caseNo, c.archiveNo, c.court, c.vakalat,
           c.status, c.state, c.branch, c.body, c.crime, c.charge,
           (c.claims || []).map(function (x) { return text([x.title, x.kind, x.subject, x.value]); }).join(' '),
+          (c.charges || []).map(function (x) { return text([x.title, x.note]); }).join(' '),
           c.intake && text([c.intake.facts, c.intake.wants, c.intake.sensitive, c.intake.opp])]),
         'info');
+      (c.claims || []).forEach(function (x) {
+        add(c, 'خواسته', x.id, x.title || 'خواسته بدون عنوان',
+          text([x.kind, x.subject, x.value, x.prop && text([x.prop.plaque, x.prop.area, x.prop.addr, x.prop.doc])]), 'info');
+      });
+      (c.charges || []).forEach(function (x) {
+        add(c, 'اتهام', x.id, x.title || 'اتهام بدون عنوان', text([x.note]), 'info');
+      });
       (c.parties || []).forEach(function (x) {
         add(c, 'طرف پرونده', x.id, x.name || 'شخص بدون نام',
           text([x.role, x.phone, x.nid, x.note, x.ours ? 'موکل ما' : '']), 'parties');
