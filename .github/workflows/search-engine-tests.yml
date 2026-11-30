@@ -34,5 +34,9 @@ jobs:
         run: node tests/session-repository.test.js
       - name: Run document repository regression tests
         run: node tests/document-repository.test.js
+      - name: Run note repository regression tests
+        run: node tests/note-repository.test.js
+      - name: Run deadline repository regression tests
+        run: node tests/deadline-repository.test.js
       - name: Run Persian date utility regression tests
         run: node tests/date-utils.test.js
