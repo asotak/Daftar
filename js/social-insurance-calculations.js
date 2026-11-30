@@ -112,6 +112,26 @@ function calculateSurvivors(input){
  notes.push('کفن و دفن: معادل حداقل دستمزد ماهانه‌ی سال فوت، طبق مصوبه‌ی ۱۳۸۶/۱۱/۲۰ شورای عالی تأمین اجتماعی. حداقل دستمزد ۱۴۰۵ ضرب در ۳۰ گرفته شد.','شرایط فوت بیمه‌شده طبق ماده ۸۰: بازنشسته، ازکارافتاده‌ی کلی مستمری‌بگیر، فوت با حداقل یک سال حق بیمه در ده سال آخر که ۹۰ روز آن در سال آخر باشد، یا فوت ناشی از کار. برای سابقه ۱۰ تا ۲۰ سال متن «به نسبت سنوات» می‌گوید و فرمول نسبت را نداده است.','شرایط همسر، فرزند و والدین طبق ماده ۸۱ و ۸۲ باید جداگانه احراز شود.');
  return result(rows,notes,{shareTotal:sum>1?1:sum,scale:scale,totalMonthlyPension:total});
 }
-var api={calculateUnemployment:calculateUnemployment,calculateRetirement:calculateRetirement,calculateDisability:calculateDisability,calculateSurvivors:calculateSurvivors};
+
+function calculateSickness(input){
+ input=input||{};
+ var minimum=n(input.minimumDailyWage),cause=input.cause||'work',hospitalized=!!input.hospitalized;
+ var dependent=!!input.dependent,days=n(input.days),employerPays=!!input.employerPays;
+ var avg=n(input.averageDailyWage)||(n(input.last90Total)/(n(input.workDays)||90));
+ if(!avg||!days)return{status:'missing'};
+ var rate=dependent?.75:(hospitalized?.5:2/3);
+ var rateText=dependent?'سه‌چهارم':(hospitalized?'یک‌دوم، بستری به هزینه سازمان':'دوسوم');
+ var base=Math.max(avg,minimum),waiting=(cause==='ill'&&!hospitalized)?3:0;
+ var payableDays=Math.max(0,days-waiting),daily=base*rate;
+ if(employerPays)return result([moneyRow('غرامت دستمزد از سازمان',0)],['طبق ماده ۶۴، وقتی کارفرما به موجب قوانین و مقررات دیگر مکلف است مزد یا حقوق بیمار را بپردازد، سازمان فقط عهده‌دار معالجه است و غرامت دستمزد پرداخت نمی‌کند. مزد را باید از کارفرما مطالبه کرد.'],{dailyBenefit:0,payableDays:0,totalBenefit:0});
+ var rows=[moneyRow('آخرین مزد روزانه',avg)];
+ if(avg<minimum)rows.push(moneyRow('مبنا پس از کف حداقل مزد روزانه',base));
+ rows.push(textRow('نرخ غرامت',rateText),moneyRow('غرامت روزانه',daily),textRow('روزهای عدم توانایی کار',fa(days)+' روز'));
+ if(waiting)rows.push(textRow('سه روز اول بدون پرداخت',fa(Math.min(waiting,days))+' روز'));
+ rows.push(moneyRow('جمع غرامت',daily*payableDays));
+ var notes=['نرخ: با تحت تکفل داشتن همسر، فرزند، پدر یا مادر سه‌چهارم آخرین مزد روزانه، بدون تحت تکفل دوسوم، و بدون تحت تکفل با بستری به هزینه‌ی سازمان یک‌دوم. ماده ۶۲ بندهای ۳ و ۴.','در حادثه یا بیماری حرفه‌ای از روز اول پرداخت می‌شود. در بیماری عادی اگر بستری نشود از روز چهارم. ماده ۶۲ بند ۱.','مزد روزانه: جمع دریافتی مشمول حق بیمه در ۹۰ روز قبل از شروع بیماری تقسیم بر روزهای کار. ماده ۶۳. غرامت نباید از غرامت حداقل مزد کارگر عادی کمتر باشد، پس کف حداقل مزد ۱۴۰۵ اعمال شد.','پرداخت تا زمانی ادامه دارد که ازکارافتادگی تشخیص داده نشده باشد. اگر طبق قانون دیگری کارفرما مکلف به پرداخت حقوق باشد، ماده ۶۴ را ببینید.'];
+ return result(rows,notes,{dailyBenefit:daily,payableDays:payableDays,totalBenefit:daily*payableDays,waitingDays:Math.min(waiting,days)});
+}
+var api={calculateSickness:calculateSickness,calculateUnemployment:calculateUnemployment,calculateRetirement:calculateRetirement,calculateDisability:calculateDisability,calculateSurvivors:calculateSurvivors};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.DaftarSocialInsuranceCalculations=api;
 })(typeof window!=='undefined'?window:globalThis);
