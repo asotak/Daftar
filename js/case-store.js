@@ -34,7 +34,7 @@
       try { storage().removeItem(key || defaultKey); return true; }
       catch (error) { failed(error, 'remove'); return false; }
     }
-    function keys(prefix) {
+    function keysResult(prefix) {
       var result = [];
       try {
         var target = storage();
@@ -42,8 +42,15 @@
           var key = target.key(i);
           if (key && (!prefix || key.indexOf(prefix) === 0)) result.push(key);
         }
-      } catch (error) { failed(error, 'keys'); }
-      return result;
+        return { ok: true, keys: result };
+      } catch (error) {
+        failed(error, 'keys');
+        return { ok: false, keys: [], error: error };
+      }
+    }
+    function keys(prefix) {
+      var result = keysResult(prefix);
+      return result.ok ? result.keys : [];
     }
     function load() {
       var raw = getRaw();
@@ -62,6 +69,7 @@
       setRaw: setRaw,
       remove: remove,
       keys: keys,
+      keysResult: keysResult,
       load: load,
       save: save
     };
