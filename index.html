@@ -951,7 +951,7 @@ body { margin: 0; }
       carryYears: Math.max(1, parseNum(lv('l-carryyrs', '1')))
     });
     if (result.status === 'missing') return NEED;
-    return labRes(result.rows.map(function(row) { return [fa(row[0]), row[2] ? fa(row[1]) : T(row[1])]; }), result.notes.map(fa));
+    return labRes(result.rows.map(function(row) { return [fa(row[0]), row[2] ? fa(row[1]) : T(row[1])]; }), result.notes.map(function(note) { return fa(note); }));
   }
   function calcTalabat() {
     var result = DaftarLaborCalculations.calculateWorkerClaims({
