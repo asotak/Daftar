@@ -125,3 +125,10 @@ The application continues to own party validation and workflow concerns, includi
 - `js/social-insurance-calculations.js` also exposes `calculateSickness` for wage-replacement benefits during illness or work incapacity.
 - It preserves the current UI assumptions for dependent rates, hospitalization, the three-day waiting period for ordinary non-hospitalized illness, minimum-wage floor, and employer-paid wage exclusion.
 - The UI continues to collect form inputs and format/display the structured result; regression coverage includes the waiting period, rate branches, employer exclusion, and missing inputs.
+
+
+## Case item repository
+
+- `js/case-item-repository.js` provides shared in-memory `add`, `findById`, and `removeById` primitives for case sub-record collections.
+- The application uses it for claims, charges, timeline events, change-log entries, and deadline-calculation records; domain validation, charge synchronization, ID generation, persistence, and UI behavior remain in the application.
+- The repository does not rename fields or alter the legacy JSON schema. Regression coverage: `node tests/case-item-repository.test.js`.
