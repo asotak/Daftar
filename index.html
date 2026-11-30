@@ -933,38 +933,25 @@ body { margin: 0; }
   }
   /* اضافه‌کار و کار شب - ماده ۵۶ تا ۶۲ قانون کار */
   function calcOtime() {
-    var w = parseNum(lv('o-wage')), dh = lv('o-hrs', '7.3333') * 1, ot = parseNum(lv('o-ot')), nt_ = parseNum(lv('o-night')), no = parseNum(lv('o-notv')), fr = parseNum(lv('o-fri')), sh = parseFloat(lv('o-shift', '0'));
-    if (!w) return NEED;
-    var day = w / 30, hr = day / dh, rows = [['مزد روزانه، ماهانه تقسیم بر ۳۰', T(day)], ['مزد ساعتی', T(hr)]], tot = 0;
-    if (ot) { var a = ot * hr * 1.4; tot += a; rows.push(['اضافه‌کار روز، ' + fa(ot) + ' ساعت با ضریب ۱٫۴', T(a)]); }
-    if (nt_ && !sh) { var b = nt_ * hr * 0.35; tot += b; rows.push(['فوق‌العاده‌ی کار شب، ' + fa(nt_) + ' ساعت، ۳۵ درصد اضافه', T(b)]); }
-    if (no) { var fct = sh ? 1.4 : 1.75, d = no * hr * fct; tot += d; rows.push(['اضافه‌کار شب، ' + fa(no) + ' ساعت با ضریب ' + fa(String(fct).replace('.', '٫')), T(d)]); }
-    if (fr) { var e = fr * day * 0.4; tot += e; rows.push(['کار در جمعه، ' + fa(fr) + ' روز، ۴۰ درصد اضافه بر مزد', T(e)]); }
-    if (sh) { var f = w * sh / 100; tot += f; rows.push(['فوق‌العاده‌ی نوبت‌کاری، ' + fa(sh) + ' درصد', T(f)]); }
-    rows.push(['جمع مبالغ بالا', T(tot)]);
-    var n = ['اضافه‌کار: ۴۰ درصد اضافه بر مزد هر ساعت کار عادی، با موافقت کارگر. ماده ۵۹. حداکثر ۴ ساعت در روز مگر در موارد استثنایی، و ۸ ساعت در موارد ماده ۶۰.', 'کار شب بین ساعت ۲۲ تا ۶ است و ۳۵ درصد اضافه فقط به کارگران غیرنوبتی تعلق می‌گیرد. ماده ۵۳ و ۵۸.', 'اضافه‌کار شب با ضریب ۱٫۷۵ حساب شد، یعنی ۴۰ درصد اضافه‌کار به‌اضافه ۳۵ درصد کار شب. متن قانون جمع این دو را صریح نگفته و این روش رایج است.', 'کار در جمعه برای کارگر غیرنوبتی: ۴۰ درصد اضافه بر مزد آن روز. ماده ۶۲ تبصره ۱.', 'نوبت‌کاری: ۱۰ درصد برای صبح و عصر، ۱۵ درصد برای صبح، عصر و شب، و ۲۲٫۵ درصد برای صبح و شب یا عصر و شب. ماده ۵۶. روی حقوق ماهانه حساب شد.', 'مزد ساعتی با تقسیم مزد روزانه بر ساعت کار عادی روزانه به دست آمد. ' + (dh < 8 ? 'ساعت کار ۴۴ ساعت در هفته، یعنی روزانه ۷٫۳۳ ساعت.' : 'ساعت کار ۸ ساعت در روز.')];
-    if (no > 0) n.unshift('هشدار: طبق ماده ۶۱، ارجاع کار اضافی به کارگرانی که کار شبانه یا کار خطرناک، سخت و زیان‌آور انجام می‌دهند ممنوع است. اگر این ساعات واقعاً کار شده، سطر بالا فقط برای مطالبه‌ی مبلغ آن است و مشروعیت اضافه‌کار را ثابت نمی‌کند.');
-    if (sh > 0 && (nt_ > 0 || no > 0)) n.unshift('نوبت‌کاری انتخاب شده است. فوق‌العاده‌ی ۳۵ درصد کار شب طبق ماده ۵۸ فقط برای کارگران غیرنوبتی است، پس برای ساعات شب حساب نشد و اضافه‌کار شب با ضریب ۱٫۴ آمد.');
-    return labRes(rows, n);
+    var result = DaftarLaborCalculations.calculateOvertime({
+      wage: parseNum(lv('o-wage')), dailyHours: Number(lv('o-hrs', '7.3333')),
+      overtimeHours: parseNum(lv('o-ot')), nightHours: parseNum(lv('o-night')),
+      nightOvertimeHours: parseNum(lv('o-notv')), fridayDays: parseNum(lv('o-fri')),
+      shiftPercent: parseFloat(lv('o-shift', '0'))
+    });
+    if (result.status === 'missing') return NEED;
+    return labRes(result.rows.map(function(row) { return [fa(row[0]), row[2] ? fa(row[1]) : T(row[1])]; }), result.notes);
   }
   /* بازخرید مرخصی - ماده ۶۴ تا ۷۱ قانون کار */
   function calcLeave() {
-    var w = parseNum(lv('l-wage')), mo = parseNum(lv('l-months', '12')), used = parseNum(lv('l-used')), hard = lv('l-hard', '0') === '1', basis = parseNum(lv('l-basis', '30')), carry = parseNum(lv('l-carry')), cy = Math.max(1, parseNum(lv('l-carryyrs', '1')));
-    if (!w) return NEED;
-    var yrDays = hard ? 35 : basis, earned = yrDays / 12 * Math.min(mo, 12), day = w / 30;
-    var carryCap = 9 * cy, carryOk = Math.min(carry, carryCap), total = earned + carryOk, rest = Math.max(0, total - used);
-    var r2 = function (x) { return fa(String(Math.round(x * 100) / 100).replace('.', '٫')); };
-    var rows = [['مزد روزانه، ماهانه تقسیم بر ۳۰', T(day)], ['مرخصی سالانه', fa(yrDays) + ' روز' + (hard ? '، کار سخت و زیان‌آور' : (basis === 26 ? '، روز کاری بدون جمعه‌ها' : ''))], ['مرخصی استحقاقی سال جاری', r2(earned) + ' روز']];
-    if (carry) rows.push(['ذخیره‌ی سال‌های قبل، پس از سقف ۹ روز در هر سال', r2(carryOk) + ' روز']);
-    if (used) rows.push(['استفاده‌شده', r2(used) + ' روز']);
-    rows.push(['مانده', r2(rest) + ' روز']); rows.push(['مبلغ بازخرید', T(rest * day)]);
-    var n = [];
-    if (carry > carryCap) n.push('ذخیره‌ی واردشده ' + fa(carry) + ' روز بود، ولی طبق ماده ۶۶ از هر سال فقط تا ۹ روز قابل ذخیره است. برای ' + fa(cy) + ' سال سقف ' + fa(carryCap) + ' روز اعمال شد.');
-    n.push('مرخصی سالانه یک ماه با احتساب چهار روز جمعه است و برای کار کمتر از یک سال به نسبت مدت کار حساب می‌شود. ماده ۶۴. برای کار سخت و زیان‌آور پنج هفته. ماده ۶۵.');
-    n.push('مبنای ۳۰ روز یعنی جمعه‌ها هم جزو مرخصی شمرده می‌شوند. مبنای ۲۶ روز کاری را بعضی مراجع و دادگاه‌ها برای بازخرید می‌پذیرند، چون جمعه‌ها خودشان تعطیل‌اند. متن قانون حکم صریحی درباره‌ی این انتخاب در بازخرید ندارد و باید طبق رویه‌ی شعبه انتخاب شود.');
-    n.push('هنگام فسخ یا پایان قرارداد، بازنشستگی، ازکارافتادگی کلی یا تعطیلی کارگاه مطالبات مرخصی به کارگر و در صورت فوت به ورثه پرداخت می‌شود. ماده ۷۱.');
-    n.push('عدد حقوق، مزد و مزایای مشمول است که خودتان وارد می‌کنید.');
-    return labRes(rows, n);
+    var result = DaftarLaborCalculations.calculateLeaveRedemption({
+      wage: parseNum(lv('l-wage')), months: parseNum(lv('l-months', '12')),
+      usedDays: parseNum(lv('l-used')), hazardous: lv('l-hard', '0') === '1',
+      annualBasisDays: parseNum(lv('l-basis', '30')), carriedDays: parseNum(lv('l-carry')),
+      carryYears: Math.max(1, parseNum(lv('l-carryyrs', '1')))
+    });
+    if (result.status === 'missing') return NEED;
+    return labRes(result.rows.map(function(row) { return [fa(row[0]), row[2] ? fa(row[1]) : T(row[1])]; }), result.notes.map(fa));
   }
   function calcTalabat() {
     var result = DaftarLaborCalculations.calculateWorkerClaims({
