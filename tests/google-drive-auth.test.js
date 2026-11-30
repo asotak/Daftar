@@ -26,6 +26,6 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   same.disconnect();
   assert.equal(data.has(Auth.STORAGE_KEY),false);
   assert.equal(revokeSeen,undefined); // access token is memory-only and reload lost it
-  assert.throws(()=>Auth.create({clientId:'',gis}).connect(),/google-oauth-client-id-missing/);
+  await assert.rejects(()=>Auth.create({clientId:'',gis}).connect(),/google-oauth-client-id-missing/);
   console.log('Google Drive auth regression tests passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
