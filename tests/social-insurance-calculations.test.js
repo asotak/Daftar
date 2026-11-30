@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {calculateSickness,calculateUnemployment,calculateRetirement,calculateDisability,calculateSurvivors}=require('../js/social-insurance-calculations');
 let r=calculateSickness({minimumDailyWage:100000,cause:'ill',days:10,averageDailyWage:200000});
-assert.equal(r.status,'ok');assert.equal(r.values.waitingDays,3);assert.equal(r.values.payableDays,7);assert.equal(r.values.totalBenefit,7*200000*2/3);
+assert.equal(r.status,'ok');assert.equal(r.values.waitingDays,3);assert.equal(r.values.payableDays,7);assert.ok(Math.abs(r.values.totalBenefit-7*200000*2/3)<1e-8);
 r=calculateSickness({minimumDailyWage:100000,cause:'work',hospitalized:true,dependent:false,days:5,averageDailyWage:80000});
 assert.equal(r.values.dailyBenefit,50000);assert.equal(r.values.totalBenefit,250000);
 r=calculateSickness({minimumDailyWage:100000,cause:'work',days:5,averageDailyWage:200000,employerPays:true});
