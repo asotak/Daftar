@@ -326,6 +326,15 @@ body { margin: 0; }
       'attachment-indexeddb-unavailable': 'ذخیره‌سازی امن فایل در این مرورگر در دسترس نیست',
       'attachment-db-open-blocked': 'پایگاه فایل‌ها در دستگاه مشغول است؛ صفحه‌های دیگر برنامه را ببندید',
       'backup-attachments-too-large': 'حجم کل پیوست‌ها از سقف ۳۲ مگابایت بیشتر است',
+      'backup-attachment-count-limit': 'تعداد فایل‌های پیوست برای پشتیبان‌گیری بیش از حد مجاز است',
+      'backup-attachment-invalid': 'مشخصات یکی از فایل‌های پیوست معتبر نیست',
+      'backup-attachment-missing': 'یکی از فایل‌های ثبت‌شده پیدا نشد؛ پشتیبان کامل ساخته نشد',
+      'backup-attachment-size-mismatch': 'اندازه فایل پیوست با اطلاعات ذخیره‌شده مطابقت ندارد',
+      'backup-base64-unavailable': 'مرورگر امکان آماده‌سازی داده‌های فایل برای پشتیبان را ندارد',
+      'backup-file-read-unavailable': 'خواندن فایل پیوست در این مرورگر ممکن نیست',
+      'backup-file-read-failed': 'خواندن یکی از فایل‌های پیوست ناموفق بود',
+      'backup-payload-validation-failed': 'اعتبارسنجی محتوای پشتیبان ناموفق بود',
+      'backup-attachment-store-required': 'مخزن فایل‌های پیوست در دسترس نیست',
       'backup-too-large': 'حجم پشتیبان از حد مجاز رمزگذاری بیشتر است'
     };
     return messages[code] || 'عملیات فایل ناموفق بود: ' + code;
@@ -1474,11 +1483,11 @@ body { margin: 0; }
       link.textContent = 'دریافت فایل پشتیبان رمزگذاری‌شده';
       link.style.display = 'inline-flex';
       button.parentNode.appendChild(link);
-      link.addEventListener('click', function () { window.setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 60000); }, { once: true });
-      link.click();
-      DB.lastBackup = Date.now();
-      save();
-      toast('فایل پشتیبان آماده شد؛ اگر دانلود خودکار شروع نشد، دکمه دریافت فایل را بزن');
+      link.addEventListener('click', function (event) {
+        if (event.isTrusted) { DB.lastBackup = Date.now(); save(); }
+        window.setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 60000);
+      }, { once: true });
+      toast('فایل آماده شد؛ برای ذخیره روی گوشی، دکمه دریافت فایل را بزن');
     } catch (error) {
       var message = error && error.message;
       toast(message === 'password-too-short' ? 'رمز باید دست‌کم ۱۲ نویسه باشد'
@@ -1508,9 +1517,10 @@ body { margin: 0; }
       if (!link) { link = document.createElement('a'); link.id = 'bk-plain-download'; link.className = 'btn primary'; if (ta) ta.parentNode.insertBefore(link, ta.nextSibling); }
       link.href = url; link.download = 'daftar-parvandeh-backup.json';
       link.textContent = 'دریافت فایل پشتیبان کامل'; link.style.display = 'inline-flex'; link.hidden = false;
-      link.addEventListener('click', function () { window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000); }, { once: true });
-      link.click();
-      DB.lastBackup = Date.now(); save();
+      link.addEventListener('click', function (event) {
+        if (event.isTrusted) { DB.lastBackup = Date.now(); save(); }
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      }, { once: true });
       try {
         await navigator.clipboard.writeText(json);
         toast('پشتیبان کامل شامل فایل‌های پیوست ساخته و کپی شد');
