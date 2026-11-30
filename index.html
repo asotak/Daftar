@@ -364,7 +364,18 @@ body { margin: 0; }
     if (message === 'crypto-unavailable') return 'رمزگذاری در این مرورگر در دسترس نیست';
     if (message === 'password-too-short') return 'رمز پشتیبان باید حداقل ۱۲ نویسه باشد';
     if (message === 'password-mismatch') return 'رمز و تکرار آن یکسان نیست';
-    return 'خطای نامشخص Google Drive (برای تشخیص، کد خطا را بررسی می‌کنیم)';
+    var apiFailure = /^google-drive-request-failed-(\d+)(?:-([A-Za-z0-9_-]+))?$/.exec(message);
+    if (apiFailure) {
+      var status = apiFailure[1], reason = apiFailure[2] || 'no-reason';
+      if (status === '403' && reason === 'insufficientPermissions') return 'گوگل مجوز لازم برای فضای پشتیبان برنامه را نداده است؛ اتصال حساب را قطع و دوباره برقرار کنید (403 / insufficientPermissions)';
+      if (status === '403' && reason === 'appNotAuthorizedToFile') return 'گوگل دسترسی این برنامه به فضای داده را نپذیرفت؛ اتصال حساب را دوباره برقرار کنید (403 / appNotAuthorizedToFile)';
+      if (status === '403' && reason === 'storageQuotaExceeded') return 'فضای مجاز ذخیره‌سازی حساب گوگل کافی نیست (403 / storageQuotaExceeded)';
+      if ((status === '403' || status === '429') && (reason === 'rateLimitExceeded' || reason === 'userRateLimitExceeded')) return 'محدودیت موقت درخواست‌های گوگل؛ چند دقیقه دیگر دوباره تلاش کنید (' + status + ' / ' + reason + ')';
+      if (status === '400') return 'گوگل درخواست پشتیبان را نامعتبر تشخیص داد (400 / ' + reason + ')';
+      if (status === '403') return 'گوگل درخواست را به علت محدودیت دسترسی رد کرد (403 / ' + reason + ')';
+      return 'درخواست Google Drive ناموفق شد (HTTP ' + status + ' / ' + reason + ')';
+    }
+    return 'خطای نامشخص Google Drive؛ برای تشخیص، دوباره تلاش کنید';
   }
   async function connectGoogleDrive() {
     try {
@@ -379,24 +390,34 @@ body { margin: 0; }
     var confirmPass = document.getElementById('bk-enc-confirm');
     var button = app.querySelector('[data-act="drive-backup"]');
     var password = pass ? pass.value : '';
+    var stage = 'authorize';
+    var uploadedFile = null;
     try {
       if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) throw new Error('crypto-unavailable');
       if (Array.from(password).length < 12) throw new Error('password-too-short');
       if (password !== (confirmPass ? confirmPass.value : '')) throw new Error('password-mismatch');
       if (button) button.disabled = true;
+      stage = 'authorize';
       await googleDriveAuth.authorize();
+      stage = 'encrypt';
       var encrypted = await makeEncryptedBackup(password);
-      var file = await driveClient().createBackup(encrypted);
+      stage = 'upload';
+      uploadedFile = await driveClient().createBackup(encrypted);
+      stage = 'list';
       driveBackupList = await driveClient().listBackups();
       render();
       toast('پشتیبان رمزگذاری‌شده در حساب متصل ذخیره شد');
     } catch (error) {
       var message = error && error.message;
-      toast(message === 'password-too-short' ? 'رمز باید دست‌کم ۱۲ نویسه داشته باشد'
-        : message === 'password-mismatch' ? 'دو رمز واردشده یکسان نیستند'
-        : message === 'crypto-unavailable' ? 'رمزنگاری امن در این محیط در دسترس نیست؛ برنامه را با HTTPS باز کنید'
-        : message === 'storage-write-failed' ? 'ذخیره محلی ناموفق بود؛ پشتیبان ارسال نشد'
-        : driveErrorText(error));
+      if (uploadedFile && stage === 'list') {
+        toast('فایل پشتیبان ارسال شده است، اما به‌روزرسانی فهرست ناموفق بود. دوباره ارسال نکنید؛ دکمه نمایش نسخه‌های پشتیبان را جداگانه بزنید. ' + driveErrorText(error));
+      } else {
+        toast(message === 'password-too-short' ? 'رمز باید دست‌کم ۱۲ نویسه داشته باشد'
+          : message === 'password-mismatch' ? 'دو رمز واردشده یکسان نیستند'
+          : message === 'crypto-unavailable' ? 'رمزنگاری امن در این محیط در دسترس نیست؛ برنامه را با HTTPS باز کنید'
+          : message === 'storage-write-failed' ? 'ذخیره محلی ناموفق بود؛ پشتیبان ارسال نشد'
+          : 'مرحله ' + (stage === 'authorize' ? 'مجوز گوگل' : stage === 'encrypt' ? 'رمزگذاری' : 'ارسال') + ': ' + driveErrorText(error));
+      }
     } finally {
       if (pass) pass.value = '';
       if (confirmPass) confirmPass.value = '';

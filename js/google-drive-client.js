@@ -20,7 +20,17 @@
       var response = await fetcher(url, Object.assign({}, init || {}, { headers: headers }));
       if (!response || !response.ok) {
         var status = response && response.status;
-        throw new Error(status === 401 ? 'google-token-expired-reauthorize' : 'google-drive-request-failed-' + (status || 'unknown'));
+        var reason = '';
+        if (response && typeof response.json === 'function') {
+          try {
+            var payload = await response.json();
+            var apiError = payload && payload.error;
+            var apiReason = apiError && Array.isArray(apiError.errors) && apiError.errors[0] && apiError.errors[0].reason;
+            if (typeof apiReason === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(apiReason)) reason = apiReason;
+          } catch (ignored) {}
+        }
+        if (status === 401) throw new Error('google-token-expired-reauthorize');
+        throw new Error('google-drive-request-failed-' + (status || 'unknown') + (reason ? '-' + reason : ''));
       }
       return response;
     }

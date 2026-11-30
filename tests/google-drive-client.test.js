@@ -21,5 +21,18 @@ const fetch = async (url, init) => {
   assert.ok(calls.some(x=>x.init.method==='POST' && x.init.body.includes(envelope)));
   await assert.rejects(()=>api.createBackup('{"cases":[]}'),/invalid-envelope/);
   await assert.rejects(()=>api.getBackup('../bad'),/invalid-drive-file-id/);
+  const forbidden = Client.create({
+    getAccessToken:()=> 'ephemeral-token',
+    fetch:async()=>({ok:false,status:403,json:async()=>({error:{message:'private detail must not surface',errors:[{reason:'insufficientPermissions'}]}})}),
+    validateEnvelope:()=>{}
+  });
+  await assert.rejects(()=>forbidden.listBackups(),/google-drive-request-failed-403-insufficientPermissions/);
+  const unauthorized = Client.create({
+    getAccessToken:()=> 'ephemeral-token',
+    fetch:async()=>({ok:false,status:401,json:async()=>({error:{errors:[{reason:'authError'}]}})}),
+    validateEnvelope:()=>{}
+  });
+  await assert.rejects(()=>unauthorized.listBackups(),/google-token-expired-reauthorize/);
+
   console.log('Google Drive client regression tests passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
