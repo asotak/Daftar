@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
   var API = 'https://www.googleapis.com/drive/v3';
+  var UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
   var MIME = 'application/vnd.daftar.encrypted-backup+json';
   var PREFIX = 'Daftar-backup-';
   function create(options) {
@@ -27,10 +28,12 @@
             var apiError = payload && payload.error;
             var apiReason = apiError && Array.isArray(apiError.errors) && apiError.errors[0] && apiError.errors[0].reason;
             if (typeof apiReason === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(apiReason)) reason = apiReason;
+            var apiMessage = apiError && typeof apiError.message === 'string' ? apiError.message : '';
+            apiMessage = apiMessage.replace(/[\\x00-\\x1f\\x7f]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 160);
           } catch (ignored) {}
         }
         if (status === 401) throw new Error('google-token-expired-reauthorize');
-        throw new Error('google-drive-request-failed-' + (status || 'unknown') + (reason ? '-' + reason : ''));
+        throw new Error('google-drive-request-failed-' + (status || 'unknown') + (reason ? '-' + reason : '') + (apiMessage ? '|' + apiMessage : ''));
       }
       return response;
     }
