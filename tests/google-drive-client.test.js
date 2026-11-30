@@ -45,13 +45,13 @@ const fetch = async (url, init) => {
     fetch:async()=>{ throw new Error('Failed to fetch'); },
     validateEnvelope:()=>{}
   });
-  await assert.rejects(()=>networkFailure.getBackup('FileId0123456789'),/google-drive-network-error\\|Failed to fetch/);
+  await assert.rejects(()=>networkFailure.getBackup('FileId0123456789'),/google-drive-network-error\|Failed to fetch/);
   const textError = Client.create({
     getAccessToken:()=> 'ephemeral-token',
     fetch:async()=>({ok:false,status:404,text:async()=>JSON.stringify({error:{message:'File not found',errors:[{reason:'notFound'}]}})}),
     validateEnvelope:()=>{}
   });
-  await assert.rejects(()=>textError.listBackups(),/google-drive-request-failed-404-notFound\\|File not found/);
+  await assert.rejects(()=>textError.listBackups(),/google-drive-request-failed-404-notFound\|File not found/);
 
   console.log('Google Drive client regression tests passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
