@@ -28,6 +28,9 @@ assert.ok(html.includes('await attachmentStore.replaceAll(decoded.attachments)')
 assert.ok(html.includes('await BackupPayload.create(DB, attachmentStore)'), 'encrypted backups must include attachments');
 assert.ok(html.includes('async function exportPlainBackup()'), 'plain backups must include attachments');
 assert.ok(html.includes('id="case-attachments"'), 'case attachment picker must be present');
+assert.ok(html.includes('restorePreview.attachments'), 'restore must show attachment count before confirmation');
+assert.ok(html.includes('BackupPayload.validatePayload(importPayload)'), 'plain restore must validate the payload before confirmation');
+assert.ok(html.includes('فایل‌های فعلی نیز حذف می‌شوند'), 'legacy restore must warn that current attachments will be removed');
 assert.ok(html.includes("a === 'attachment-download'"), 'attachment download action must be wired');
 assert.ok(html.includes("a === 'attachment-remove'"), 'attachment delete action must be wired');
 assert.ok(html.includes("attachmentStore.add(caseId, files[i]"), 'file picker must persist selected blobs');
