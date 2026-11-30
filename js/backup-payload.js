@@ -72,6 +72,7 @@
           typeof a.caseId !== 'string' || !cases[a.caseId] ||
           typeof a.name !== 'string' || !a.name.trim() || a.name.length > 240 ||
           typeof a.type !== 'string' || TYPES.indexOf(a.type) < 0 ||
+          (a.documentKind !== undefined && (typeof a.documentKind !== 'string' || a.documentKind.length > 80)) ||
           !Number.isSafeInteger(a.size) || a.size < 1 || a.size > MAX_ATTACHMENT_BYTES ||
           !Number.isFinite(a.createdAt) || typeof a.data !== 'string') return false;
       ids[a.id] = true;
@@ -100,6 +101,7 @@
         attachments.push({
           id: record.id, caseId: record.caseId, name: record.name,
           type: record.type, size: record.size, createdAt: record.createdAt,
+          documentKind: typeof record.documentKind === 'string' ? record.documentKind.slice(0, 80) : '',
           data: bytesToBase64(bytes)
         });
       }
@@ -118,7 +120,7 @@
       var bytes = base64ToBytes(a.data);
       return {
         id: a.id, caseId: a.caseId, name: a.name, type: a.type,
-        size: a.size, createdAt: a.createdAt,
+        size: a.size, createdAt: a.createdAt, documentKind: a.documentKind || '',
         blob: new Blob([bytes], { type: a.type })
       };
     });
