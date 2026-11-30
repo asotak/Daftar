@@ -53,6 +53,7 @@
     else throw new Error('base64-decoder-unavailable');
     var out = new Uint8Array(binary.length);
     for (var i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    if (bytesToBase64(out) !== value) throw new Error('invalid-base64');
     return out;
   }
 
@@ -161,6 +162,7 @@
         key,
         ciphertext
       );
+      if (plain.byteLength > MAX_PLAINTEXT_BYTES) throw new Error('backup-too-large');
       var decoded = decoder().decode(new Uint8Array(plain));
       var backup = JSON.parse(decoded);
       if (!validateBackup(backup)) throw new Error('invalid-backup-payload');
