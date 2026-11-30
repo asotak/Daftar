@@ -1,0 +1,76 @@
+name: Search engine tests
+
+on:
+  push:
+    branches:
+      - main
+      - refactor/modular-architecture
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Drive backup adapter regression tests
+        run: node tests/drive-backup-adapter.test.js
+      - name: Run Google Drive auth regression tests
+        run: node tests/google-drive-auth.test.js
+      - name: Run Google Drive client regression tests
+        run: node tests/google-drive-client.test.js
+      - name: Run Google Drive UI and inline syntax tests
+        run: node tests/google-drive-ui-syntax.test.js
+      - name: Run search engine regression tests
+        run: node tests/search-engine.test.js
+      - name: Run case storage regression tests
+        run: node tests/case-store.test.js
+      - name: Run case repository regression tests
+        run: node tests/case-repository.test.js
+      - name: Run party repository regression tests
+        run: node tests/party-repository.test.js
+      - name: Run session repository regression tests
+        run: node tests/session-repository.test.js
+      - name: Run document repository regression tests
+        run: node tests/document-repository.test.js
+      - name: Run note repository regression tests
+        run: node tests/note-repository.test.js
+      - name: Run deadline repository regression tests
+        run: node tests/deadline-repository.test.js
+      - name: Run financial repository regression tests
+        run: node tests/financial-repository.test.js
+      - name: Run calculation repository regression tests
+        run: node tests/calculation-repository.test.js
+      - name: Run case item repository regression tests
+        run: node tests/case-item-repository.test.js
+      - name: Run backup manager regression tests
+        run: node tests/backup-manager.test.js
+      - name: Run backup crypto regression tests
+        run: node tests/backup-crypto.test.js
+      - name: Run encrypted backup UI integration regression tests
+        run: node tests/backup-ui-integration.test.js
+      - name: Run legal calculation regression tests
+        run: node tests/legal-calculations.test.js
+      - name: Run labor calculation regression tests
+        run: node tests/labor-calculations.test.js
+      - name: Run social insurance calculation regression tests
+        run: node tests/social-insurance-calculations.test.js
+      - name: Run service award calculation regression tests
+        run: node tests/service-award-calculations.test.js
+      - name: Run async storage driver regression tests
+        run: node tests/storage-driver.test.js
+      - name: Run IndexedDB driver regression tests
+        run: node tests/indexeddb-driver.test.js
+      - name: Run storage migration regression tests
+        run: node tests/storage-migration.test.js
+      - name: Run Persian date utility regression tests
+        run: node tests/date-utils.test.js

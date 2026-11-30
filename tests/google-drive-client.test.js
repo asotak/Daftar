@@ -1,0 +1,25 @@
+'use strict';
+const assert = require('node:assert/strict');
+const Client = require('../js/google-drive-client');
+const envelope = JSON.stringify({format:'daftar-encrypted-backup',version:1,kdf:'PBKDF2-SHA-256',iterations:310000,cipher:'AES-256-GCM',salt:'AAAAAAAAAAAAAAAAAAAAAA==',iv:'AAAAAAAAAAAAAAAA',ciphertext:'AAAAAAAAAAAAAAAAAAAAAA=='});
+const calls=[];
+function response(data, text) { return {ok:true,status:200,json:async()=>data,text:async()=>text}; }
+const fetch = async (url, init) => {
+  calls.push({url,init});
+  if (url.includes('/files?spaces=')) return response({files:[{id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME,appProperties:{daftarBackup:'1'}},{id:'other',mimeType:'application/pdf'}]});
+  if (url.includes('uploadType=multipart')) return response({id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME});
+  if (url.includes('alt=media')) return response(null,envelope);
+  return response({id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME,appProperties:{daftarBackup:'1'},trashed:false,parents:['appDataFolder']});
+};
+(async()=>{
+  const api=Client.create({getAccessToken:()=> 'ephemeral-token',fetch,validateEnvelope:value=>{if(value!==envelope)throw new Error('invalid-envelope');}});
+  assert.equal((await api.listBackups()).length,1);
+  assert.equal((await api.createBackup(envelope)).mimeType,Client.MIME);
+  assert.equal((await api.getBackup('FileId0123456789')).encryptedText,envelope);
+  assert.ok(calls.every(x=>x.init.headers.Authorization==='Bearer ephemeral-token'));
+  assert.ok(calls.some(x=>x.url.includes('spaces=appDataFolder')));
+  assert.ok(calls.some(x=>x.init.method==='POST' && x.init.body.includes(envelope)));
+  await assert.rejects(()=>api.createBackup('{"cases":[]}'),/invalid-envelope/);
+  await assert.rejects(()=>api.getBackup('../bad'),/invalid-drive-file-id/);
+  console.log('Google Drive client regression tests passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

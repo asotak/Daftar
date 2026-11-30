@@ -1,7 +1,8 @@
 /* نسخه جدید را در هر انتشار افزایش دهید. */
-var VERSION = 'v25';
+var VERSION = 'v50';
 var CACHE = 'daftar-' + VERSION;
-var FILES = ['./', './index.html', './manifest.webmanifest', './manifest.webmanifest?v=3', './icon-192.png?v=3'];
+var FILES = ['./', './index.html', './js/search-engine.js', './js/global-search.js', './js/date-utils.js', './js/case-store.js', './js/case-repository.js', './js/party-repository.js', './js/session-repository.js', './js/document-repository.js', './js/note-repository.js', './js/deadline-repository.js', './js/financial-repository.js', './js/calculation-repository.js', './js/case-item-repository.js', './js/backup-manager.js', './js/backup-crypto.js', './js/drive-backup-adapter.js', './js/google-drive-auth.js', './js/google-drive-client.js', './js/google-drive-config.js', './js/legal-calculations.js', './js/labor-calculations.js',
+    './js/social-insurance-calculations.js', './js/service-award-calculations.js', './js/storage-driver.js', './js/indexeddb-driver.js', './js/storage-migration.js', './manifest.webmanifest', './manifest.webmanifest?v=3', './icon-192.png?v=3'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (cache) {
     return Promise.all(FILES.map(function (url) {
@@ -25,7 +26,8 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
   var isNavigation = e.request.mode === 'navigate';
   e.respondWith((async function () {
-    var cached = await caches.match(e.request);
+    var cache = await caches.open(CACHE);
+    var cached = await cache.match(e.request);
     try {
       var controller = new AbortController();
       var timer = setTimeout(function () { controller.abort(); }, 8000);
@@ -34,15 +36,15 @@ self.addEventListener('fetch', function (e) {
       finally { clearTimeout(timer); }
       if (response && response.ok) {
         var copy = response.clone();
-        e.waitUntil(caches.open(CACHE).then(function (cache) { return cache.put(e.request, copy); }).catch(function () {}));
+        e.waitUntil(cache.put(e.request, copy).catch(function () {}));
       }
       if (response && response.ok) return response;
       if (cached) return cached;
-      if (isNavigation) return (await caches.match('./index.html')) || response;
+      if (isNavigation) return (await cache.match('./index.html')) || response;
       return response;
     } catch (err) {
       if (cached) return cached;
-      if (isNavigation) return caches.match('./index.html');
+      if (isNavigation) return cache.match('./index.html');
       throw err;
     }
   })());
