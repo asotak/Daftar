@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { Blob } = require('node:buffer');
+const { Blob, File } = require('node:buffer');
 const Store = require('../js/document-file-store.js');
 
 function memoryAdapter() {
@@ -18,8 +18,7 @@ function memoryAdapter() {
 (async function () {
   const adapter = memoryAdapter();
   const store = Store.create({ adapter });
-  const file = new Blob(['synthetic test document'], { type: 'application/pdf' });
-  file.name = 'sample.pdf';
+  const file = new File(['synthetic test document'], 'sample.pdf', { type: 'application/pdf' });
   const added = await store.add('case-1', file, { id: 'att-1', documentKind: 'دادخواست' });
   assert.equal(added.name, 'sample.pdf');
   assert.equal(added.caseId, 'case-1');
@@ -38,10 +37,9 @@ function memoryAdapter() {
   assert.equal(await store.get('att-1'), null);
 
   await assert.rejects(() => store.add('bad id', file), /attachment-invalid-case-id/);
-  const disallowed = new Blob(['not allowed'], { type: 'application/x-executable' });
-  disallowed.name = 'bad.exe';
+  const disallowed = new File(['not allowed'], 'bad.exe', { type: 'application/x-executable' });
   await assert.rejects(() => store.add('case-1', disallowed), /attachment-file-type-not-allowed/);
-  await assert.rejects(() => store.add('case-1', new Blob([], { type: 'application/pdf' })), /attachment-file-size-limit/);
+  await assert.rejects(() => store.add('case-1', new File([], 'empty.pdf', { type: 'application/pdf' })), /attachment-file-size-limit/);
 
   console.log('Document file store tests passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });
