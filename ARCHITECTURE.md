@@ -151,16 +151,26 @@ The application continues to own party validation and workflow concerns, includi
 - Run isolated checks with `node tests/storage-driver.test.js`, `node tests/indexeddb-driver.test.js`, and `node tests/storage-migration.test.js`.
 - The IndexedDB regression test uses a deterministic API test double under Node; it does not replace real-browser, quota, private-mode, multi-tab, or Android WebView testing.
 
+## Google Drive encrypted backup transport boundary
+
+- `js/drive-backup-adapter.js` is a provider boundary only: it accepts an injected Drive transport and never performs OAuth, HTTP requests, token storage, or background work itself.
+- The adapter accepts a Google Drive folder ID or a standard `https://drive.google.com/drive/folders/{id}` / `/open?id={id}` reference. A URL is only a locator; it does not grant access. The currently authorized Google account must independently have permission to the folder.
+- Before upload, the adapter validates the Daftar encrypted-backup envelope, reads folder metadata, and requires `capabilities.canAddChildren === true`. It uploads only the encrypted envelope as a file under the selected folder. It never creates or changes folder permissions.
+- Download requires an explicitly supplied Drive file ID and the Daftar encrypted-backup MIME type; the returned envelope must still pass the envelope shape checks. The caller must then decrypt and validate it with `backup-crypto.js` and route it through the existing guarded restore flow.
+- The Drive transport must be implemented with the narrow `drive.file` scope and Google Picker for user-selected files/folders where supported. Do not request broad `drive` access. Support shared-drive items with the appropriate Drive API `supportsAllDrives` options when implementing the transport.
+- Google Identity Services' authorization-code model requires a backend endpoint to exchange codes and securely store refresh tokens. This app deliberately has no backend. A browser-only implementation therefore needs a user-present token flow, short-lived in-memory access tokens, and an explicit reconnect/reauthorize action when the token expires; do not persist tokens or claim unattended backup. Reassess the Android Capacitor authorization flow separately before shipping.
+- No OAuth client ID, API key, account connection, cloud UI, upload, download, or sync is configured by this adapter. Credentials and consent configuration must be supplied by the owner before live integration. Regression coverage: `node tests/drive-backup-adapter.test.js`.
+
 ## Future cloud backup boundary (design only)
 
 - Cloud storage is not a live application database and is not enabled by this branch. The local device remains authoritative and the app must remain usable offline.
 - A future Google Drive integration should begin as explicit, one-way backup and restore, not bidirectional synchronization. The user must initiate and approve account connection, upload, and restore.
 - Serialize a complete, validated application backup and encrypt it on-device before any network upload. Never upload case data, recovery snapshots, encryption keys, or credentials in plaintext.
 - Keep provider-specific OAuth and Drive API code behind a separate backup transport adapter; do not make CaseStore, repositories, or calculation modules depend on Google APIs.
-- Prefer the narrow Drive application-data area (appDataFolder) and the least-privilege OAuth scope that supports app-created backup files. Store provider file IDs and backup metadata separately from case records.
+- For a user-chosen visible folder, use the narrow `drive.file` scope with Google Picker; `appDataFolder` is a separate hidden app-private location and is not the user's selected folder.
 - Verify downloaded ciphertext, authenticated decryption, backup schema, and payload integrity before offering restore. Take and verify a local recovery snapshot before destructive restore.
 - If two-way sync is ever requested, design it as a separate project with explicit conflict handling, versioning, tombstones, and recovery. Do not silently overwrite a newer device backup.
-- The user has not yet selected backup-only versus two-way sync; therefore this section records safety constraints only and authorizes no account connection or cloud transfer.
+- The cloud feature remains backup/restore only; no two-way sync is implemented or authorized.
 
 ## Client-side encrypted backup export and restore
 
