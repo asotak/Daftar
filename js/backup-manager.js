@@ -31,7 +31,13 @@
     var key = prefix + String(label || 'before-change') + '-' +
       (typeof options.now === 'number' ? options.now : Date.now());
     if (!store.setRaw(raw, key)) return { ok: false, reason: 'snapshot-write-failed', key: key };
-    var keys = store.keys(prefix).sort();
+    var listed = typeof store.keysResult === 'function'
+      ? store.keysResult(prefix)
+      : { ok: true, keys: store.keys(prefix) };
+    if (!listed || listed.ok !== true || !Array.isArray(listed.keys)) {
+      return { ok: false, reason: 'snapshot-list-failed', key: key };
+    }
+    var keys = listed.keys.slice().sort();
     while (keys.length > max) {
       if (!store.remove(keys.shift())) return { ok: false, reason: 'snapshot-prune-failed', key: key };
     }
