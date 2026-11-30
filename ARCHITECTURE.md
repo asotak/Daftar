@@ -1,0 +1,18 @@
+# Daftar modularization
+
+This branch is the first safe migration step toward a modular web/PWA/Android app.
+
+## Search engine
+
+- `js/search-engine.js` is standalone, dependency-free and usable in browsers or Node.
+- It normalizes Persian/Arabic letter variants, Persian/Arabic digits, diacritics and spacing.
+- `matches(text, query)` supports multi-term AND matching.
+- `createIndex(records, options)` builds a reusable weighted index and returns ranked results.
+- Run its regression checks with `node tests/search-engine.test.js`.
+
+## Migration principles
+
+- Keep the existing application behavior and local data key intact during migration.
+- Move one responsibility at a time; do not rewrite the entire 250 KB application in one risky change.
+- Keep the web/PWA entry point compatible while preparing a Capacitor Android wrapper.
+- Search must remain independent from UI, storage and calculation modules so it can index cases, clients, documents, notes and deadlines later.
