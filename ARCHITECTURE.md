@@ -55,3 +55,8 @@ The application continues to own party validation and workflow concerns, includi
 ## Session repository
 
 `js/session-repository.js` isolates in-memory session operations: adding and finding sessions, toggling completion, updating the result text, removing a session, and mapping a session to a deadline seed or timeline event. The application remains responsible for date validation, ID generation, persistence, rendering, navigation, and user notifications. The existing session record shape and stored data format are preserved.
+
+
+## Document repository
+
+`js/document-repository.js` isolates in-memory document-list operations: adding a document entry, finding it by ID, updating its status, and removing it. The application remains responsible for required-field validation, ID generation, persistence, rendering, and notifications. The current feature stores document metadata only (not file contents); this module preserves that behavior and the existing record shape.
