@@ -842,20 +842,13 @@ body { margin: 0; }
     }));
   }
   function calcSick() {
-    var c = labCfg(), cause = lv('k-cause', 'work'), hosp = lv('k-hosp', '0') === '1', dep = lv('k-dep', '0') === '1', days = parseNum(lv('k-days')), emp = lv('k-emp', '0') === '1';
-    var avg = parseNum(lv('k-avg')) || parseNum(lv('k-tot')) / (parseNum(lv('k-wd', '90')) || 90);
-    if (!avg || !days) return NEED;
-    var rate = dep ? 0.75 : (hosp ? 0.5 : 2 / 3), rtxt = dep ? 'سه‌چهارم' : (hosp ? 'یک‌دوم، بستری به هزینه سازمان' : 'دوسوم');
-    var base = Math.max(avg, c.minR), wait = (cause === 'ill' && !hosp) ? 3 : 0, pay = Math.max(0, days - wait), daily = base * rate;
-    if (emp) return labRes([['غرامت دستمزد از سازمان', T(0)]], ['طبق ماده ۶۴، وقتی کارفرما به موجب قوانین و مقررات دیگر مکلف است مزد یا حقوق بیمار را بپردازد، سازمان فقط عهده‌دار معالجه است و غرامت دستمزد پرداخت نمی‌کند. مزد را باید از کارفرما مطالبه کرد.']);
-    var rows = [['آخرین مزد روزانه', T(avg)]];
-    if (avg < c.minR) rows.push(['مبنا پس از کف حداقل مزد روزانه', T(base)]);
-    rows.push(['نرخ غرامت', rtxt]); rows.push(['غرامت روزانه', T(daily)]);
-    rows.push(['روزهای عدم توانایی کار', fa(days) + ' روز']);
-    if (wait) rows.push(['سه روز اول بدون پرداخت', fa(Math.min(wait, days)) + ' روز']);
-    rows.push(['جمع غرامت', T(daily * pay)]);
-    var nt = ['نرخ: با تحت تکفل داشتن همسر، فرزند، پدر یا مادر سه‌چهارم آخرین مزد روزانه، بدون تحت تکفل دوسوم، و بدون تحت تکفل با بستری به هزینه‌ی سازمان یک‌دوم. ماده ۶۲ بندهای ۳ و ۴.', 'در حادثه یا بیماری حرفه‌ای از روز اول پرداخت می‌شود. در بیماری عادی اگر بستری نشود از روز چهارم. ماده ۶۲ بند ۱.', 'مزد روزانه: جمع دریافتی مشمول حق بیمه در ۹۰ روز قبل از شروع بیماری تقسیم بر روزهای کار. ماده ۶۳. غرامت نباید از غرامت حداقل مزد کارگر عادی کمتر باشد، پس کف حداقل مزد ۱۴۰۵ اعمال شد.', 'پرداخت تا زمانی ادامه دارد که ازکارافتادگی تشخیص داده نشده باشد. اگر طبق قانون دیگری کارفرما مکلف به پرداخت حقوق باشد، ماده ۶۴ را ببینید.'];
-    return labRes(rows, nt);
+    return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateSickness({
+      minimumDailyWage: labCfg().minR, cause: lv('k-cause', 'work'),
+      hospitalized: lv('k-hosp', '0') === '1', dependent: lv('k-dep', '0') === '1',
+      days: parseNum(lv('k-days')), employerPays: lv('k-emp', '0') === '1',
+      averageDailyWage: parseNum(lv('k-avg')), last90Total: parseNum(lv('k-tot')),
+      workDays: parseNum(lv('k-wd', '90')) || 90
+    }));
   }
   /* اضافه‌کار و کار شب - ماده ۵۶ تا ۶۲ قانون کار */
   function calcOtime() {
