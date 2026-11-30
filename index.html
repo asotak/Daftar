@@ -347,7 +347,21 @@ body { margin: 0; }
     if (message === 'google-token-expired-reauthorize') return 'مجوز گوگل منقضی شده؛ دوباره اجازه دسترسی بدهید';
     if (message === 'google-account-not-connected') return 'ابتدا حساب گوگل را متصل کنید';
     if (message === 'storage-write-failed') return 'ذخیره محلی ناموفق بود؛ پشتیبان ارسال نشد';
-    return 'عملیات Google Drive ناموفق بود؛ اتصال و مجوز حساب را بررسی کنید';
+    if (message === 'google-required-scope-not-granted') return 'مجوزهای لازم داده نشده؛ اتصال را دوباره انجام دهید و همه مجوزها را تأیید کنید';
+    if (message === 'google-account-identity-unavailable') return 'گوگل پاسخ شناسایی حساب را نپذیرفت؛ دوباره تلاش کنید';
+    if (message === 'google-account-identity-invalid') return 'اطلاعات هویت حساب از گوگل معتبر دریافت نشد';
+    if (message === 'google-account-identity-network-error') return 'ارتباط با سرویس شناسایی گوگل قطع شد؛ اینترنت یا محدودیت شبکه را بررسی کنید';
+    if (message === 'account-storage-unavailable') return 'ذخیره وضعیت اتصال در گوشی ممکن نیست؛ فضای ذخیره‌سازی مرورگر را بررسی کنید';
+    if (message === 'google-auth-request-pending') return 'درخواست ورود قبلی هنوز در حال انجام است؛ چند لحظه صبر کنید';
+    if (message === 'google-account-already-connected') return 'یک حساب قبلاً متصل است؛ ابتدا آن را قطع کنید';
+    if (message === 'popup_closed') return 'پنجره ورود گوگل بسته شد؛ دوباره اتصال را بزنید';
+    if (message === 'popup_failed_to_open') return 'پنجره ورود گوگل باز نشد؛ اجازه بازشدن پنجره‌ها را بدهید';
+    if (message === 'unknown') return 'گوگل ورود را متوقف کرد؛ دوباره تلاش کنید';
+    if (message === 'google-auth-failed') return 'ورود گوگل ناموفق شد؛ دوباره تلاش کنید';
+    if (message === 'crypto-unavailable') return 'رمزگذاری در این مرورگر در دسترس نیست';
+    if (message === 'password-too-short') return 'رمز پشتیبان باید حداقل ۱۲ نویسه باشد';
+    if (message === 'password-mismatch') return 'رمز و تکرار آن یکسان نیست';
+    return 'خطای نامشخص Google Drive (برای تشخیص، کد خطا را بررسی می‌کنیم)';
   }
   async function connectGoogleDrive() {
     try {
