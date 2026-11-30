@@ -57,10 +57,12 @@
     async function getBackup(fileId) {
       if (typeof fileId !== 'string' || !/^[A-Za-z0-9_-]{10,200}$/.test(fileId)) throw new Error('invalid-drive-file-id');
       var metaResponse = await request(API + '/files/' + encodeURIComponent(fileId) + '?fields=' +
-        encodeURIComponent('id,name,mimeType,appProperties,trashed'));
+        encodeURIComponent('id,name,mimeType,appProperties,trashed,parents'));
       var meta = await metaResponse.json();
       if (!meta || meta.mimeType !== MIME || meta.trashed ||
-          !meta.appProperties || meta.appProperties.daftarBackup !== '1') throw new Error('google-drive-backup-not-found');
+          !meta.appProperties || meta.appProperties.daftarBackup !== '1' ||
+          !Array.isArray(meta.parents) || meta.parents.indexOf('appDataFolder') < 0 ||
+          typeof meta.name !== 'string' || meta.name.indexOf(PREFIX) !== 0) throw new Error('google-drive-backup-not-found');
       var contentResponse = await request(API + '/files/' + encodeURIComponent(fileId) + '?alt=media');
       var encryptedText = await contentResponse.text();
       validate(encryptedText);
