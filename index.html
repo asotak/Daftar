@@ -91,9 +91,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .sub button { font: inherit; font-size: 13.5px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 6px 2px; cursor: pointer; white-space: nowrap; min-width: 0; }
 .sub button[aria-selected=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 nav.bar { position: fixed; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); z-index: 5; }
-nav.bar .in { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 720px; }
-nav.bar button { font: inherit; background: none; border: 0; color: var(--muted); padding: 12px 4px 10px; cursor: pointer; min-height: 52px; font-size: 14px; border-top: 3px solid transparent; }
+nav.bar .in { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; max-width: 720px; }
+nav.bar button { font: inherit; background: none; border: 0; color: var(--muted); padding: 12px 4px 10px; cursor: pointer; min-height: 52px; min-width: 0; padding-inline: 1px; font-size: 12.5px; white-space: nowrap; border-top: 3px solid transparent; }
 nav.bar button[aria-current=page] { color: var(--accent); font-weight: 800; border-top-color: var(--accent); }
+ .today-search { display:flex; gap:8px; align-items:center; }
+.today-search input { flex:1; min-width:0; }
+.attachment-title-edit { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px; grid-column:1/-1; align-items:center; }
 .res { border-radius: 10px; padding: 12px 14px; background: var(--accent-soft); }
 .res .big { font-size: 19px; font-weight: 800; color: var(--accent); }
 .alert { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; line-height: 1.8; }
@@ -571,6 +574,7 @@ body { margin: 0; }
     if (!storageOK) h += '<div class="alert bad">ذخیره‌سازی در این مرورگر کار نمی‌کند و داده‌ها با بستن صفحه از بین می‌روند. صفحه را در حالت عادی مرورگر باز کنید.</div>';
     if (real && (!DB.lastBackup || Date.now() - DB.lastBackup > 14 * 864e5)) h += '<div class="alert">' + (DB.lastBackup ? 'بیش از دو هفته از آخرین پشتیبان‌گیری گذشته است.' : 'هنوز پشتیبان‌گیری نکرده‌اید.') + ' از بخش «بیشتر» یک فایل پشتیبان بگیرید.</div>';
     h += '<div class="stat"><div><b>' + fa(over) + '</b><span>مهلت گذشته</span></div><div><b>' + fa(w7) + '</b><span>تا ۷ روز آینده</span></div><div><b>' + fa(active) + '</b><span>پرونده فعال</span></div></div>';
+    h += '<section class="card today-search"><input type="text" id="today-search-q" value="' + esc(ui.globalQ || '') + '" placeholder="جستجوی سریع پرونده، موکل یا مدرک" autocomplete="off" aria-label="جستجوی سریع"><button class="btn primary" data-act="today-search">جستجو</button></section>';
     var ss = allSessions();
     h += '<section class="card"><h2>جلسات پیش‌رو</h2>';
     if (!ss.length) h += '<div class="empty">جلسه‌ای ثبت نشده است. از تب «جلسات» هر پرونده اضافه کنید.</div>';
@@ -932,7 +936,7 @@ body { margin: 0; }
         !attachmentLists[c.id] ? '<div class="empty">در حال خواندن فایل‌های پیوست…</div>' :
         attachmentLists[c.id].length ? attachmentLists[c.id].map(function (a) {
           var previewable = a.type === 'application/pdf' || a.type.indexOf('image/') === 0;
-          return '<div class="item static"><span class="t">' + esc(a.name) + '</span><span class="pill">' + fa(Math.ceil(a.size / 1024)) + ' کیلوبایت</span><span class="s">' + esc(a.type) + ' - ' + esc(DOCK[a.documentKind] || a.documentKind || 'پیوست') + '</span><div class="btns" style="grid-column:1/-1">' +
+          return '<div class="item static"><span class="t">' + esc(a.title || a.name) + '</span><span class="pill">' + fa(Math.ceil(a.size / 1024)) + ' کیلوبایت</span><span class="s">' + esc(a.type) + ' - ' + esc(DOCK[a.documentKind] || a.documentKind || 'پیوست') + '</span><div class="attachment-title-edit"><input type="text" data-attachment-title="' + esc(a.id) + '" value="' + esc(a.title || '') + '" maxlength="160" placeholder="عنوان اختصاصی؛ مثلاً چک شماره ۱۲۳" aria-label="عنوان اختصاصی مدرک"><button class="btn sm" data-act="attachment-title-save" data-id="' + esc(a.id) + '">ثبت عنوان</button></div><div class="btns" style="grid-column:1/-1">'
             (previewable ? '<button class="btn sm" data-act="attachment-open" data-id="' + esc(a.id) + '">نمایش</button>' : '') +
             '<button class="btn sm" data-act="attachment-download" data-id="' + esc(a.id) + '">دریافت فایل</button><button class="btn sm danger" data-act="attachment-remove" data-id="' + esc(a.id) + '">حذف پیوست</button></div></div>';
         }).join('') : '<div class="empty">هنوز فایلی به این پرونده پیوست نشده است.</div>') + '</section>';
@@ -1416,7 +1420,7 @@ body { margin: 0; }
       '<div class="btns"><button class="btn primary" data-act="export">گرفتن پشتیبان معمولی</button></div><textarea class="big" id="bk-out" readonly hidden aria-label="متن پشتیبان"></textarea></section>' +
       driveSettingsHtml() +
       '<section class="card stack"><h2 style="margin:0">پشتیبان رمزگذاری‌شده</h2><p class="muted" style="margin:0">پرونده‌ها پیش از ساخت فایل، روی همین دستگاه با رمز شما رمزگذاری می‌شوند. رمز باید حداقل ۱۲ نویسه داشته باشد. این رمز در برنامه ذخیره نمی‌شود؛ اگر آن را فراموش کنید، بازیابی ممکن نیست.</p><label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-enc-pass" autocomplete="new-password" maxlength="256"></label><label class="field"><span>تکرار رمز</span><input type="password" id="bk-enc-confirm" autocomplete="new-password" maxlength="256"></label><div class="btns"><button class="btn primary" data-act="export-encrypted">ساخت و دریافت فایل رمزگذاری‌شده</button></div><p class="muted" style="margin:0">فایل خروجی را می‌توانید به گوشی دیگر منتقل کنید؛ برای بازیابی در آن گوشی به همین رمز نیاز دارید.</p></section>'
-      '<section class="card stack"><h2 style="margin:0">بازیابی پشتیبان رمزگذاری‌شده</h2><p class="muted" style="margin:0">فایل رمزگذاری‌شده را انتخاب کنید یا متن آن را بچسبانید. پس از واردکردن رمز و رمزگشایی موفق، اطلاعات برای بررسی نهایی آماده می‌شود؛ جایگزینی فقط با تأیید جداگانه شما انجام خواهد شد.</p><label class="field"><span>فایل رمزگذاری‌شده</span><input type="file" id="bk-enc-file" accept=".json,application/json"></label><label class="field"><span>یا متن فایل رمزگذاری‌شده</span><textarea class="big" id="bk-enc-in"></textarea></label><label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-dec-pass" autocomplete="current-password" maxlength="256"></label><div class="btns"><button class="btn" data-act="decrypt-prepare">رمزگشایی و آماده‌سازی بازیابی</button></div></section>' +
+      + '<section class="card stack"><h2 style="margin:0">بازیابی پشتیبان رمزگذاری‌شده</h2><p class="muted" style="margin:0">فایل رمزگذاری‌شده را انتخاب کنید یا متن آن را بچسبانید. پس از واردکردن رمز و رمزگشایی موفق، اطلاعات برای بررسی نهایی آماده می‌شود؛ جایگزینی فقط با تأیید جداگانه شما انجام خواهد شد.</p><label class="field"><span>فایل رمزگذاری‌شده</span><input type="file" id="bk-enc-file" accept=".json,application/json"></label><label class="field"><span>یا متن فایل رمزگذاری‌شده</span><textarea class="big" id="bk-enc-in"></textarea></label><label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-dec-pass" autocomplete="current-password" maxlength="256"></label><div class="btns"><button class="btn" data-act="decrypt-prepare">رمزگشایی و آماده‌سازی بازیابی</button></div></section>' +
       '<section class="card stack"><h2 style="margin:0">بازیابی پشتیبان معمولی</h2><p class="muted" style="margin:0">فایل پشتیبان معمولی را انتخاب کنید یا متن آن را اینجا بچسبانید. بازیابی، اطلاعات فعلی و همه فایل‌های پیوست را با محتوای پشتیبان جایگزین می‌کند؛ در پشتیبان‌های قدیمی، فایل‌های پیوست فعلی نیز حذف خواهند شد.</p><label class="field"><span>فایل پشتیبان</span><input type="file" id="bk-file" accept=".json,application/json"></label><label class="field"><span>یا متن پشتیبان</span><textarea class="big" id="bk-in"></textarea></label>' + (ui.confirm === 'imp' && restorePreview ? '<div class="alert">' + fa(restorePreview.cases) + ' پرونده و ' + fa(restorePreview.attachments) + ' فایل پیوست در این نسخه وجود دارد. ' + (restorePreview.legacy ? 'این پشتیبان قدیمی فایل پیوست ندارد؛ با تأیید، فایل‌های فعلی نیز حذف می‌شوند.' : 'پس از تأیید، اطلاعات و فایل‌های پیوست فعلی با این نسخه جایگزین می‌شوند.') + '</div>' : '') + '<div class="btns">' + (ui.confirm === 'imp' ? '<button class="btn danger" data-act="doimport">تأیید جایگزینی</button><button class="btn" data-act="cancel">انصراف</button>' : '<button class="btn" data-act="import">بازیابی از متن</button>') + '</div></section>' +
       '<section class="card stack"><h2 style="margin:0">میز محاسبات حقوقی</h2><p class="muted" style="margin:0">مرکز ابزارهای محاسباتی کار، بیمه، ارث، خسارات، اسناد تجاری و سایر دعاوی.</p><div class="btns"><button class="btn primary" data-act="deskopen">ورود به میز محاسبات</button></div></section>' +
       '<section class="card stack"><h2 style="margin:0">نصاب تجدیدنظر</h2><p class="muted" style="margin:0">طبق متن ماده ۳۳۱ آ.د.م، دعاوی مالی با خواسته بیش از سه میلیون ریال قابل تجدیدنظر است. اگر این مبلغ در قانون جاری تغییر کرده، اینجا اصلاح شود تا راهنمای اعتراض بر همان اساس کار کند.</p>' + field('lim', 'نصاب - ریال', money(DB.limit), 'data-limit data-sep class="ltr" inputmode="numeric"') + '</section>' +
@@ -1606,6 +1610,7 @@ body { margin: 0; }
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.getAttribute('data-act'), c = ui.caseId && cById(ui.caseId);
     if (a === 'tab') go(b.getAttribute('data-t'));
+    else if (a === 'today-search') { var quick = document.getElementById('today-search-q'); ui.globalQ = quick ? quick.value.trim() : ''; go('search'); }
     else if (a === 'globalopen') { var target = cById(b.getAttribute('data-id')); if (target) go('cases', target.id, b.getAttribute('data-s') || 'info'); }
     else if (a === 'open') go('cases', b.getAttribute('data-id'), 'info');
     else if (a === 'opendl') go('cases', b.getAttribute('data-id'), 'dl');
@@ -1709,6 +1714,14 @@ body { margin: 0; }
       var deadlineTitle = x.rule.custom ? (x.ctitle.trim() || 'مهلت دلخواه') : x.rule.t; DaftarDeadlineRepository.add(tc.deadlines, { id: uid(), title: deadlineTitle, ruleId: x.rule.id, start: x.start, end: x.r.end, ref: x.rule.ref, ver: x.rule.ver, note: x.note.trim(), done: false });
       if (p === 'calc') { if (!Array.isArray(tc.calculations)) tc.calculations = []; DaftarCalculationRepository.add(tc.calculations, { id: uid(), created: Date.now(), date: today(), title: 'محاسبه مهلت: ' + deadlineTitle, tool: 'deadline', text: 'مبدأ: ' + dstr(x.start) + '\nآخرین روز مهلت: ' + dstr(x.r.end) + '\nمبنای قانونی: ' + (x.rule.ref || 'طبق قاعده انتخاب‌شده') + (x.note ? '\nیادداشت: ' + x.note : '') }); }
       save(); toast('مهلت و نتیجه محاسبه در پرونده ثبت شد'); render();
+    }
+    else if (a === 'attachment-title-save' && c) {
+      var titleInput = app.querySelector('[data-attachment-title="' + b.getAttribute('data-id') + '"]');
+      var newTitle = titleInput ? titleInput.value.trim() : '';
+      attachmentStore.updateTitle(b.getAttribute('data-id'), c.id, newTitle).then(function (updated) {
+        if (!updated) return toast('فایل پیوست پیدا نشد');
+        delete attachmentLists[c.id]; refreshAttachmentList(c.id); toast(newTitle ? 'عنوان مدرک ذخیره شد' : 'عنوان اختصاصی پاک شد');
+      }).catch(function (error) { toast(attachmentErrorText(error)); });
     }
     else if (a === 'attachment-remove' && c) {
       attachmentStore.remove(b.getAttribute('data-id'), c.id).then(function (removed) {
