@@ -889,30 +889,7 @@ body { margin: 0; }
       return [fa(row[0]), T(row[1])];
     }), result.notes);
   }
-  function calcBikari() {
-    var c = labCfg(), min = c.minR / 10, hist = parseNum(lv('b-hist')), mar = lv('b-mar', '0') === '1', dep = Math.min(parseNum(lv('b-dep')), 4), used = parseNum(lv('b-used'));
-    var avg = parseNum(lv('b-avg')) || (parseNum(lv('b-tot')) / (parseNum(lv('b-days', '90')) || 90));
-    if (!avg) return NEED;
-    var row = null; UNEMP.forEach(function (r) { if (hist >= r[0] && hist <= r[1]) row = r; });
-    var base = avg * 0.55, add = dep * 0.1 * min, sum = base + add, cap = avg * 0.8, ben = Math.min(sum, cap);
-    var rows = [['متوسط مزد روزانه', T(avg)], ['۵۵ درصد متوسط مزد', T(base)]];
-    if (dep) rows.push(['افزوده برای ' + fa(dep) + ' نفر تحت تکفل', T(add)]);
-    rows.push(['سقف ۸۰ درصد متوسط مزد', T(cap)]);
-    rows.push(['مقرری روزانه', T(ben)]); rows.push(['مقرری ماهانه، سی روز', T(ben * 30)]);
-    var nt = [];
-    if (!row) { rows.push(['مدت پرداخت', 'سابقه کمتر از ۶ ماه - مشمول نیست']); nt.push('ماده ۶: حداقل ۶ ماه سابقه پرداخت بیمه لازم است، مگر در بیکاری ناشی از حوادث قهری موضوع تبصره ۲ ماده ۲.'); }
-    else {
-      var dur = (mar || dep > 0) ? row[3] : row[2], rest = Math.max(0, dur - used);
-      rows.push(['حداکثر مدت با این سابقه', fa(dur) + ' ماه']);
-      if (used) rows.push(['مانده پس از ' + fa(used) + ' ماه استفاده‌شده', fa(rest) + ' ماه']);
-      rows.push(['جمع مقرری برای مدت مانده', T(ben * 30 * rest)]);
-    }
-    if (ben < min) { rows.push(['اگر کف حداقل دستمزد اعمال شود', T(min) + ' در روز']); nt.push('مقرری محاسبه‌شده از حداقل دستمزد کمتر است. ماده ۷ می‌گوید مجموع نباید از حداقل دستمزد کمتر و از ۸۰ درصد متوسط مزد بیشتر باشد، و در این حالت دو شرط با هم نمی‌خوانند. متن قانون اولویتی نمی‌دهد.'); }
-    nt.push('روش محاسبه: ۵۵ درصد متوسط مزد، به‌اضافه ۱۰ درصد حداقل دستمزد برای هر تحت تکفل تا چهار نفر، و سقف ۸۰ درصد. ماده ۷ بند ب.');
-    nt.push('متوسط مزد: جمع دریافتی مشمول حق بیمه در ۹۰ روز آخر تقسیم بر روزهای کار. ماده ۷ تبصره ۱.');
-    nt.push('اگر زن و شوهر هر دو بیکار باشند، فقط یکی از آن‌ها از افزایش فرزندان بهره می‌برد. تبصره ۴.');
-    return labRes(rows, nt);
-  }
+
   function labUpdate() {
     var out = document.getElementById('lab-out'); if (!out) return;
     if (ui.lab === 'surv' && !!document.querySelector('[data-lab="v-yrs"]') !== (lv('v-mode', 'pen') === 'lump')) { render(); return; }
