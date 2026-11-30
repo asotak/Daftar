@@ -1,4 +1,4 @@
-# Daftar modularization
+## Daftar modularization
 
 This branch is the first safe migration step toward a modular web/PWA/Android app.
 
@@ -161,3 +161,11 @@ The application continues to own party validation and workflow concerns, includi
 - Verify downloaded ciphertext, authenticated decryption, backup schema, and payload integrity before offering restore. Take and verify a local recovery snapshot before destructive restore.
 - If two-way sync is ever requested, design it as a separate project with explicit conflict handling, versioning, tombstones, and recovery. Do not silently overwrite a newer device backup.
 - The user has not yet selected backup-only versus two-way sync; therefore this section records safety constraints only and authorizes no account connection or cloud transfer.
+
+## Client-side encrypted backup envelope (not connected to the UI or cloud)
+
+- `js/backup-crypto.js` implements a versioned encrypted-backup envelope using PBKDF2-HMAC-SHA-256 (310,000 iterations by default) to derive an AES-256-GCM key. Each encryption uses a fresh 16-byte salt and 12-byte nonce; authenticated additional data binds the format, version, KDF parameters, and cipher identifier.
+- Encryption accepts only a structurally valid Daftar backup payload, requires a passphrase of at least 12 Unicode code points, and limits plaintext to 50 MiB. Decryption validates envelope parameters and authenticated ciphertext before parsing and validating the recovered backup.
+- Wrong passphrases and ciphertext tampering fail closed with a generic decryption error. The module does not store passwords or keys, access local storage, make network requests, or connect to Google Drive.
+- The module is not loaded by the live application and no backup export/import flow has been changed. Integration must add explicit user interaction, safe passphrase confirmation/recovery messaging, encrypted-file download/import, and local recovery snapshot verification.
+- Regression coverage: `node tests/backup-crypto.test.js`. This Node WebCrypto test is not a substitute for browser and Android WebView testing.
