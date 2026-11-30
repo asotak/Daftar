@@ -13,62 +13,93 @@
     function open() {
       if (opening) return opening;
       opening = new Promise(function (resolve, reject) {
-        var request;
+        var request, settled = false;
+        function fail(error) {
+          if (settled) return;
+          settled = true;
+          reject(error);
+        }
         try { request = factory.open(dbName, version); }
-        catch (error) { reject(error); return; }
+        catch (error) { fail(error); return; }
         request.onupgradeneeded = function () {
           var db = request.result;
           if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName);
         };
         request.onsuccess = function () {
           var db = request.result;
+          if (settled) { db.close(); return; }
+          settled = true;
           db.onversionchange = function () { db.close(); opening = null; };
           resolve(db);
         };
-        request.onerror = function () { reject(request.error || new Error('indexeddb-open-failed')); };
-        request.onblocked = function () { reject(new Error('indexeddb-open-blocked')); };
+        request.onerror = function () { fail(request.error || new Error('indexeddb-open-failed')); };
+        request.onblocked = function () { fail(new Error('indexeddb-open-blocked')); };
       }).catch(function (error) { opening = null; throw error; });
       return opening;
     }
-    function run(mode, action) {
+
+    function transaction(mode, action, errorCode) {
       return open().then(function (db) {
         return new Promise(function (resolve, reject) {
-          var tx, result;
+          var tx, request, value, hasValue = false, settled = false;
+          function fail(error) {
+            if (settled) return;
+            settled = true;
+            reject(error || new Error(errorCode || 'indexeddb-transaction-failed'));
+          }
           try {
             tx = db.transaction(storeName, mode);
-            result = action(tx.objectStore(storeName));
-          } catch (error) { reject(error); return; }
-          tx.oncomplete = function () { resolve(result && result.value); };
-          tx.onerror = tx.onabort = function () { reject(tx.error || new Error('indexeddb-transaction-failed')); };
+            request = action(tx.objectStore(storeName));
+          } catch (error) { fail(error); return; }
+          if (request && typeof request === 'object') {
+            request.onsuccess = function () {
+              value = request.result;
+              hasValue = true;
+            };
+            request.onerror = function () {
+              fail(request.error || new Error(errorCode || 'indexeddb-request-failed'));
+            };
+          } else {
+            value = request;
+            hasValue = true;
+          }
+          tx.oncomplete = function () {
+            if (settled) return;
+            settled = true;
+            resolve(hasValue ? value : undefined);
+          };
+          tx.onerror = tx.onabort = function () {
+            fail(tx.error || new Error(errorCode || 'indexeddb-transaction-failed'));
+          };
         });
       });
     }
+
     return {
       get: function (key) {
-        return open().then(function (db) { return new Promise(function (resolve, reject) {
-          var tx = db.transaction(storeName, 'readonly'), req = tx.objectStore(storeName).get(key);
-          req.onsuccess = function () { resolve(req.result === undefined ? null : req.result); };
-          req.onerror = function () { reject(req.error || new Error('indexeddb-read-failed')); };
-        }); });
+        return transaction('readonly', function (store) { return store.get(key); }, 'indexeddb-read-failed')
+          .then(function (value) { return value === undefined ? null : value; });
       },
       set: function (key, value) {
-        return run('readwrite', function (store) { store.put(String(value), key); return { value: true }; });
+        return transaction('readwrite', function (store) { store.put(String(value), key); return true; })
+          .then(function () { return true; });
       },
       remove: function (key) {
-        return run('readwrite', function (store) { store.delete(key); return { value: true }; });
+        return transaction('readwrite', function (store) { store.delete(key); return true; })
+          .then(function () { return true; });
       },
       keys: function (prefix) {
-        return open().then(function (db) { return new Promise(function (resolve, reject) {
-          var tx = db.transaction(storeName, 'readonly'), req = tx.objectStore(storeName).getAllKeys();
-          req.onsuccess = function () {
-            resolve(req.result.filter(function (key) {
+        return transaction('readonly', function (store) { return store.getAllKeys(); }, 'indexeddb-keys-failed')
+          .then(function (keys) {
+            return (keys || []).filter(function (key) {
               return typeof key === 'string' && (!prefix || key.indexOf(prefix) === 0);
-            }).sort());
-          };
-          req.onerror = function () { reject(req.error || new Error('indexeddb-keys-failed')); };
-        }); });
+            }).sort();
+          });
       },
-      close: function () { if (!opening) return; return opening.then(function (db) { db.close(); opening = null; }); }
+      close: function () {
+        if (!opening) return Promise.resolve();
+        return opening.then(function (db) { db.close(); opening = null; });
+      }
     };
   }
   var api = { create: create };
