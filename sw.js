@@ -1,7 +1,7 @@
 /* نسخه جدید را در هر انتشار افزایش دهید. */
-var VERSION = 'v25';
+var VERSION = 'v26';
 var CACHE = 'daftar-' + VERSION;
-var FILES = ['./', './index.html', './manifest.webmanifest', './manifest.webmanifest?v=3', './icon-192.png?v=3'];
+var FILES = ['./', './index.html', './js/search-engine.js', './manifest.webmanifest', './manifest.webmanifest?v=3', './icon-192.png?v=3'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (cache) {
     return Promise.all(FILES.map(function (url) {
@@ -25,7 +25,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
   var isNavigation = e.request.mode === 'navigate';
   e.respondWith((async function () {
-    var cached = await caches.match(e.request);
+    var cache = await caches.open(CACHE);\n    var cached = await cache.match(e.request);
     try {
       var controller = new AbortController();
       var timer = setTimeout(function () { controller.abort(); }, 8000);
@@ -34,15 +34,15 @@ self.addEventListener('fetch', function (e) {
       finally { clearTimeout(timer); }
       if (response && response.ok) {
         var copy = response.clone();
-        e.waitUntil(caches.open(CACHE).then(function (cache) { return cache.put(e.request, copy); }).catch(function () {}));
+        e.waitUntil(cache.put(e.request, copy).catch(function () {}));
       }
       if (response && response.ok) return response;
       if (cached) return cached;
-      if (isNavigation) return (await caches.match('./index.html')) || response;
+      if (isNavigation) return (await cache.match('./index.html')) || response;
       return response;
     } catch (err) {
       if (cached) return cached;
-      if (isNavigation) return caches.match('./index.html');
+      if (isNavigation) return cache.match('./index.html');
       throw err;
     }
   })());
