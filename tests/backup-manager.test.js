@@ -31,4 +31,9 @@ for (let i=0;i<4;i++) assert.equal(Backup.snapshot(store, 'test', { now: 200+i, 
 assert.equal(store.keys('daftar-recovery-').length, 2, 'old recovery snapshots are pruned');
 assert.equal(Backup.snapshot(store, 'empty', { now: 300 }).ok, true);
 assert.equal(Backup.snapshot(null, 'bad').ok, false);
+const unreadableListStore = Store.create({ storage, key: 'daftar-parvandeh-v1' });
+unreadableListStore.keysResult = () => ({ ok: false, keys: [], error: new Error('blocked') });
+const listFailure = Backup.snapshot(unreadableListStore, 'list-failure', { now: 500 });
+assert.equal(listFailure.ok, false);
+assert.equal(listFailure.reason, 'snapshot-list-failed');
 console.log('Backup manager regression tests passed.');
