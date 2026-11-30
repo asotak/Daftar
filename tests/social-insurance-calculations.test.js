@@ -12,6 +12,8 @@ r=calculateUnemployment({minimumDailyWage:100000,insuredMonths:36,averageDailyWa
 assert.equal(r.status,'ok');assert.ok(Math.abs(r.values.dailyBenefit-130000)<1e-8);assert.equal(r.values.durationMonths,18);assert.equal(r.values.remainingMonths,15);
 assert.equal(calculateUnemployment({minimumDailyWage:100000,insuredMonths:4,averageDailyWage:200000}).values.durationMonths,0);
 assert.equal(calculateUnemployment({minimumDailyWage:100000,insuredMonths:10,averageDailyWage:100000,dependents:4}).values.dailyBenefit,80000);
+r=calculateUnemployment({minimumDailyWage:100000,insuredMonths:24,averageDailyWage:500000,dependents:1});
+assert.equal(r.values.dailyBenefit,285000); // 55% of average wage plus 10% of minimum daily wage
 assert.equal(calculateUnemployment({minimumDailyWage:1}).status,'missing');
 r=calculateRetirement({male:true,age:60,insuredYears:30,averageMonthlyWage:30000000,hazardousYears:10});
 assert.equal(r.values.effectiveYears,35);assert.equal(r.values.calculatedYears,35);assert.equal(r.values.monthlyPension,35000000);assert.equal(r.values.eligibleRoutes.length,2);
