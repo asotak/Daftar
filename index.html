@@ -773,7 +773,7 @@ body { margin: 0; }
     if (result.status === 'missing') return NEED;
     if (result.status === 'invalid-range') return { html: '<p class="muted">تاریخ پایان قبل از شروع است.</p>', text: '' };
     return labRes(result.rows.map(function(row) {
-      return [row[0], row[2] ? row[1] : T(row[1])];
+      return [row[0], row[2] ? fa(row[1]) : T(row[1])];
     }), result.notes);
   }
   function calcMozd() {
