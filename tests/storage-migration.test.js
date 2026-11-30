@@ -29,6 +29,6 @@ function sourceFor(values, failKey) {
   const failed = await Migration.migrate({ source, destination: brokenTarget, prefix: 'daftar-', createBackup: async () => ({ ok: true }) });
   assert.equal(failed.ok, false);
   assert.equal(failed.sourcePreserved, true);
-  assert.equal(await brokenTarget.keys(), []);
+  assert.deepEqual(await brokenTarget.keys(), []);
   console.log('storage-migration tests passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });
