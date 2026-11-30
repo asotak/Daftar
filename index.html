@@ -410,7 +410,7 @@ body { margin: 0; }
     if (message === 'crypto-unavailable') return 'رمزگذاری در این مرورگر در دسترس نیست';
     if (message === 'password-too-short') return 'رمز پشتیبان باید حداقل ۱۲ نویسه باشد';
     if (message === 'password-mismatch') return 'رمز و تکرار آن یکسان نیست';
-    var apiFailure = /^google-drive-request-failed-(\d+)(?:-([A-Za-z0-9_-]+))?$/.exec(message);
+    var apiFailure = /^google-drive-request-failed-(\d+)(?:-([A-Za-z0-9_-]+))?(?:\|(.+))?$/.exec(message);
     if (apiFailure) {
       var status = apiFailure[1], reason = apiFailure[2] || 'no-reason';
       if (status === '403' && reason === 'insufficientPermissions') return 'گوگل مجوز لازم برای فضای پشتیبان برنامه را نداده است؛ اتصال حساب را قطع و دوباره برقرار کنید (403 / insufficientPermissions)';
