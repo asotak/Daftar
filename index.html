@@ -313,6 +313,9 @@ body { margin: 0; }
     }
     if (account) {
       html += '<p style="margin:0">حساب متصل: <b dir="ltr">' + esc(account.email) + '</b></p>';
+      html += '<p class="muted" style="margin:0">برای ارسال پشتیبان، یک رمز حداقل ۱۲ نویسه‌ای وارد و در کادر دوم تکرار کنید. این رمز فقط برای رمزگذاری همین نسخه استفاده می‌شود و در برنامه ذخیره نمی‌شود؛ برای بازیابی به همین رمز نیاز دارید.</p>';
+      html += '<label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-enc-pass" autocomplete="new-password" maxlength="256"></label>';
+      html += '<label class="field"><span>تکرار رمز پشتیبان</span><input type="password" id="bk-enc-confirm" autocomplete="new-password" maxlength="256"></label>';
       html += '<div class="btns"><button class="btn" data-act="drive-backup"' + (configured ? '' : ' disabled') + '>ارسال پشتیبان رمزگذاری‌شده</button><button class="btn" data-act="drive-list"' + (configured ? '' : ' disabled') + '>نمایش نسخه‌های پشتیبان</button><button class="btn" data-act="drive-disconnect">قطع اتصال حساب</button></div>';
       if (driveBackupList.length) {
         html += '<div class="stack"><b>نسخه‌های موجود</b>';
