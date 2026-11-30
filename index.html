@@ -132,6 +132,7 @@ body { margin: 0; }
 <script src="js/global-search.js"></script>
 <script src="js/case-store.js"></script>
 <script src="js/case-repository.js"></script>
+<script src="js/party-repository.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1465,7 +1466,7 @@ body { margin: 0; }
         if (!v.name.trim()) return toast('نام را بنویسید');
         var nidv = faToEn(v.nid || '').replace(/\D/g, ''); if (nidv && !nidOK(nidv)) return toast('کد ملی معتبر نیست - خالی بگذارید یا اصلاح کنید');
         var hit = elsewhere(v.name, c);
-        c.parties.push({ id: uid(), name: v.name.trim(), role: v.role, ours: v.ours === 'بله', phone: faToEn(v.phone || '').trim(), nid: nidv, note: (v.note || '').trim() });
+        DaftarPartyRepository.add(c.parties, { id: uid(), name: v.name.trim(), role: v.role, ours: v.ours === 'بله', phone: faToEn(v.phone || '').trim(), nid: nidv, note: (v.note || '').trim() });
         save(); render(); return toast(hit.length ? 'ثبت شد - این نام در پرونده دیگر هم هست: ' + hit.join('، ') : 'ثبت شد');
       }
       if (l === 'events') { if (!v.title.trim()) return toast('عنوان را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); c.events.push({ id: uid(), date: dt, title: v.title.trim() }); }
@@ -1475,7 +1476,7 @@ body { margin: 0; }
       if (l === 'payments' || l === 'expenses') { var am = parseNum(v.amount); if (!am) return toast('مبلغ را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); c[l].push({ id: uid(), date: dt, amount: am, note: v.note.trim(), who: v.who }); }
       save(); render(); toast('ثبت شد');
     }
-    else if (a === 'rm' && c) { var ll = b.getAttribute('data-l'); c[ll] = c[ll].filter(function (x) { return x.id !== b.getAttribute('data-id'); }); if (ll === 'charges') syncCharge(c); save(); render(); }
+    else if (a === 'rm' && c) { var ll = b.getAttribute('data-l'); if (ll === 'parties') c.parties = DaftarPartyRepository.removeById(c.parties, b.getAttribute('data-id')); else c[ll] = c[ll].filter(function (x) { return x.id !== b.getAttribute('data-id'); }); if (ll === 'charges') syncCharge(c); save(); render(); }
     else if (a === 'done' && c) { (c[b.getAttribute('data-l') || 'deadlines']).forEach(function (d) { if (d.id === b.getAttribute('data-id')) d.done = !d.done; }); save(); render(); }
     else if (a === 'rmcalc' && c) { var rid=b.getAttribute('data-id'), oldCalc=(c.calculations || []).find(function(x){return x.id===rid;}); if (!oldCalc) return toast('نتیجه محاسبه پیدا نشد'); c.calculations=c.calculations.filter(function(x){return x.id!==rid;}); c.notes=(c.notes || []).filter(function(n){return !(n.text===oldCalc.text && n.kind==='محاسبه - '+(oldCalc.title || 'محاسبه حقوقی'));}); c.touched=Date.now(); save(); render(); toast('نتیجه محاسبه از پرونده حذف شد'); }
     else if (a === 'adddl') {
