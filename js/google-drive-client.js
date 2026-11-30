@@ -14,6 +14,8 @@
     if (typeof fetcher !== 'function') throw new Error('drive-fetch-unavailable');
     var validate = options.validateEnvelope;
     if (typeof validate !== 'function') throw new Error('drive-envelope-validator-required');
+    // Only IDs returned by the appDataFolder-scoped, fully filtered list are eligible for restore.
+    var listedBackups = Object.create(null);
 
     async function request(url, init) {
       var token = options.getAccessToken();
@@ -62,9 +64,14 @@
         encodeURIComponent('files(id,name,mimeType,size,createdTime,modifiedTime,appProperties),nextPageToken');
       var response = await request(url);
       var data = await response.json();
-      return (data.files || []).filter(function (file) {
-        return file.mimeType === MIME && file.appProperties && file.appProperties.daftarBackup === '1';
+      listedBackups = Object.create(null);
+      var backups = (data.files || []).filter(function (file) {
+        return file && typeof file.id === 'string' && file.mimeType === MIME &&
+          file.appProperties && file.appProperties.daftarBackup === '1' &&
+          typeof file.name === 'string' && file.name.indexOf(PREFIX) === 0;
       });
+      backups.forEach(function (file) { listedBackups[file.id] = file; });
+      return backups;
     }
     async function createBackup(encryptedText, fileName) {
       validate(encryptedText);
@@ -89,16 +96,20 @@
     }
     async function getBackup(fileId) {
       if (typeof fileId !== 'string' || !/^[A-Za-z0-9_-]{10,200}$/.test(fileId)) throw new Error('invalid-drive-file-id');
+      var listed = listedBackups[fileId];
+      if (!listed) throw new Error('google-drive-backup-not-in-current-list');
+      // appProperties and name were verified in the appDataFolder-scoped list response.
+      // Do not reject a valid file if files.get omits optional metadata fields.
       var metaResponse = await request(API + '/files/' + encodeURIComponent(fileId) + '?fields=' +
-        encodeURIComponent('id,name,mimeType,appProperties,trashed,parents'));
+        encodeURIComponent('id,mimeType,trashed'));
       var meta = await metaResponse.json();
-      if (!meta || meta.mimeType !== MIME || meta.trashed ||
-          !meta.appProperties || meta.appProperties.daftarBackup !== '1' ||
-          typeof meta.name !== 'string' || meta.name.indexOf(PREFIX) !== 0) throw new Error('google-drive-backup-not-found');
+      if (!meta || meta.id !== fileId || meta.mimeType !== MIME || meta.trashed === true) {
+        throw new Error('google-drive-backup-metadata-mismatch');
+      }
       var contentResponse = await request(API + '/files/' + encodeURIComponent(fileId) + '?alt=media');
       var encryptedText = await contentResponse.text();
       validate(encryptedText);
-      return { id: meta.id, name: meta.name, mimeType: meta.mimeType, encryptedText: encryptedText };
+      return { id: meta.id, name: listed.name, mimeType: meta.mimeType, encryptedText: encryptedText };
     }
     return { listBackups: listBackups, createBackup: createBackup, getBackup: getBackup };
   }
