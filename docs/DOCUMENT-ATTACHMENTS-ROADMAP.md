@@ -40,7 +40,7 @@ Repository: `asotak/Daftar`, default branch: `main`.
 
 ### Phase 2 — connect the case document UI
 
-**Implemented on feature branch in PR #7; awaiting final CI and merge.** The current changes add multi-file upload, case association, attachment listing, image/PDF open, download, and explicit deletion while retaining old metadata-only document records.
+**Complete in `main` (PR #7).** Multi-file upload, case association, attachment listing, image/PDF open, download, and explicit deletion are available while old metadata-only document records remain compatible.
 
 - Add multi-file selection for images and common office/PDF formats.
 - Associate every file with the currently open case.
@@ -50,7 +50,7 @@ Repository: `asotak/Daftar`, default branch: `main`.
 
 ### Phase 3 — full backup and restore
 
-**Implemented on feature branch in PR #7; awaiting final CI and merge.** The version 2 payload includes attachment bytes, validates ownership and limits, and is used by plain, encrypted, and Google Drive backup flows. Restore previews case/file counts, requires separate confirmation, snapshots case data, verifies both stores, and attempts rollback on failure. Legacy backups remain readable; restoring one intentionally replaces attachments with an empty set.
+**Complete in `main` (PR #7).** The version 2 payload includes attachment bytes, validates ownership and limits, and is used by plain, encrypted, and Google Drive backup flows. Restore previews case/file counts, requires separate confirmation, snapshots case data, verifies both stores, and attempts rollback on failure. Legacy backups remain readable; restoring one intentionally replaces attachments with an empty set.
 
 - Extend backup format with a versioned attachment manifest and binary payload representation.
 - Include attachment bytes in encrypted backups, enforce total size limits, and validate every attachment on restore.
@@ -66,7 +66,7 @@ Repository: `asotak/Daftar`, default branch: `main`.
 
 ### Phase 5 — cloud and Android
 
-- Resume Google Drive backup only after the local attachment backup is verified.
+- Google Drive consent flow and scope handling were updated in PR #8; automated tests pass. A device-level OAuth and real Drive upload/download test is still required before treating cloud backup as manually verified.
 - Keep cloud backup manual and encrypted.
 - Prepare the same web/PWA code for Capacitor Android, preserving offline operation.
 
@@ -74,5 +74,6 @@ Repository: `asotak/Daftar`, default branch: `main`.
 
 - Work on feature branches and open pull requests; do not push unreviewed changes directly to `main`.
 - Do not use real client/case documents for development or tests.
-- Attachment upload is not released to `main` until PR #7's complete CI suite passes. After merge, the web/PWA feature will be active; continue to avoid real client data until end-to-end manual testing is complete.
+- Attachment upload is now included in the deployed web/PWA release after PR #7's full CI suite passed. Do not use real client documents until manual end-to-end upload, backup, restore, and device checks are completed.
+- No migration of the existing localStorage case database has been started.
 - Never claim a backup is complete unless both case data and attachment bytes are included and verified.
