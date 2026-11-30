@@ -23,7 +23,8 @@ const fetch = async (url, init) => {
   assert.ok(uploadCall.url.startsWith('https://www.googleapis.com/upload/drive/v3/files?'), 'multipart upload uses the documented upload endpoint');
   const boundaryMatch = /boundary=([^;]+)/.exec(uploadCall.init.headers['Content-Type']);
   assert.ok(boundaryMatch, 'multipart content type declares its boundary');
-  assert.ok(uploadCall.init.body.endsWith('--' + boundaryMatch[1] + '--\r\n'), 'multipart closing delimiter ends with CRLF');
+  assert.ok(uploadCall.init.body.endsWith('--' + boundaryMatch[1] + '--'), 'multipart closing delimiter matches documented framing');
+  assert.ok(!uploadCall.init.body.endsWith('--' + boundaryMatch[1] + '--\r\n'), 'no CRLF follows closing delimiter');
   await assert.rejects(()=>api.createBackup('{"cases":[]}'),/invalid-envelope/);
   await assert.rejects(()=>api.getBackup('../bad'),/invalid-drive-file-id/);
   const forbidden = Client.create({
@@ -31,7 +32,7 @@ const fetch = async (url, init) => {
     fetch:async()=>({ok:false,status:403,json:async()=>({error:{message:'private detail must not surface',errors:[{reason:'insufficientPermissions'}]}})}),
     validateEnvelope:()=>{}
   });
-  await assert.rejects(()=>forbidden.listBackups(),/google-drive-request-failed-403-insufficientPermissions\\|private detail must not surface/);
+  await assert.rejects(()=>forbidden.listBackups(),/google-drive-request-failed-403-insufficientPermissions\|private detail must not surface/);
   const unauthorized = Client.create({
     getAccessToken:()=> 'ephemeral-token',
     fetch:async()=>({ok:false,status:401,json:async()=>({error:{errors:[{reason:'authError'}]}})}),
