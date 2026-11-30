@@ -60,7 +60,8 @@ function createFakeIndexedDB() {
               }
             };
             queueMicrotask(finish);
-            return { ...tx, objectStore() { return store; } };
+            tx.objectStore = function () { return store; };
+            return tx;
           }
         };
         request.result = db;
