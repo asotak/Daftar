@@ -54,5 +54,9 @@ jobs:
         run: node tests/social-insurance-calculations.test.js
       - name: Run service award calculation regression tests
         run: node tests/service-award-calculations.test.js
+      - name: Run async storage driver regression tests
+        run: node tests/storage-driver.test.js
+      - name: Run storage migration regression tests
+        run: node tests/storage-migration.test.js
       - name: Run Persian date utility regression tests
         run: node tests/date-utils.test.js
