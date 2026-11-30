@@ -17,4 +17,27 @@ assert.ok(calculateWorkerClaims({wage:0,minWage:1,worked:1}).error);
 assert.ok(calculateWorkerClaims({wage:1,minWage:1,worked:366,yearDays:365}).error);
 assert.ok(calculateWorkerClaims({wage:1,minWage:1,worked:1,yearDays:364}).error);
 assert.ok(calculateWorkerClaims({wage:1,minWage:1,worked:1,yearDays:367}).error);
+
+const overtime=calculateOvertime({wage:3000000,dailyHours:7.5,overtimeHours:10,nightHours:8,nightOvertimeHours:2,fridayDays:1,shiftPercent:0});
+assert.equal(overtime.status,'ok');
+assert.equal(overtime.values.dailyWage,100000);
+assert.equal(overtime.values.hourlyWage,100000/7.5);
+assert.ok(Math.abs(overtime.values.total-(10*(100000/7.5)*1.4+8*(100000/7.5)*.35+2*(100000/7.5)*1.75+40000))<1e-7);
+assert.equal(overtime.rows.length,7);
+assert.ok(overtime.notes.length>=6);
+const shift=calculateOvertime({wage:3000000,dailyHours:8,nightHours:8,nightOvertimeHours:2,shiftPercent:15});
+assert.equal(shift.values.total,450000+2*(12500)*1.4);
+assert.ok(shift.notes[0].includes('نوبت‌کاری'));
+assert.equal(calculateOvertime({wage:0}).status,'missing');
+const leave=calculateLeaveRedemption({wage:3000000,months:6,usedDays:2,hazardous:false,annualBasisDays:30,carriedDays:12,carryYears:1});
+assert.equal(leave.values.dailyWage,100000);
+assert.equal(leave.values.earnedDays,15);
+assert.equal(leave.values.carriedDays,9);
+assert.equal(leave.values.remainingDays,22);
+assert.equal(leave.values.amount,2200000);
+assert.ok(leave.notes[0].includes('سقف'));
+const hardLeave=calculateLeaveRedemption({wage:3000000,months:12,hazardous:true,usedDays:0});
+assert.equal(hardLeave.values.earnedDays,35);
+assert.equal(calculateLeaveRedemption({wage:0}).status,'missing');
+
 console.log('Labor calculation regression tests passed.');
