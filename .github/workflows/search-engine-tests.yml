@@ -24,3 +24,5 @@ jobs:
           node-version: 20
       - name: Run search engine regression tests
         run: node tests/search-engine.test.js
+      - name: Run Persian date utility regression tests
+        run: node tests/date-utils.test.js
