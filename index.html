@@ -469,7 +469,7 @@ body { margin: 0; }
     if (!results.length) return '<div class="empty">برای این عبارت نتیجه‌ای پیدا نشد.</div>';
     return '<p class="muted">تعداد نتایج: ' + fa(results.length) + (results.length === 100 ? ' - حداکثر ۱۰۰ نتیجه نمایش داده می‌شود.' : '') + '</p>' +
       results.map(function (r) {
-        var detail = [r.caseTitle, r.caseNo && ('شماره ' + r.caseNo), r.content].filter(Boolean).join(' - ');
+        var detail = [r.caseTitle, r.caseNo && ('شماره ' + r.caseNo), r.content && (r.content.length > 180 ? r.content.slice(0, 180) + '…' : r.content)].filter(Boolean).join(' - ');
         return '<div class="item" role="button" tabindex="0" data-act="globalopen" data-id="' + esc(r.caseId) + '" data-s="' + esc(r.sub) + '">' +
           '<span class="t">' + esc(r.title) + '</span><span class="pills"><span class="pill acc">' + esc(r.kind) + '</span></span>' +
           '<span class="s">' + esc(detail) + '</span></div>';
