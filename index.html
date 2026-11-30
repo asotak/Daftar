@@ -250,7 +250,7 @@ body { margin: 0; }
       if (!c.intake) c.intake = { facts: '', wants: '', sensitive: '', opp: '' };
       if (BRANCHES.indexOf(c.branch) < 0) c.branch = 'حقوقی';
       if (!Array.isArray(c.charges)) c.charges = [];
-      if (!c.charges.length && c.charge) c.charges.push({ id: uid(), title: c.charge, note: '' });
+      if (!c.charges.length && c.charge) DaftarCaseItemRepository.add(c.charges, { id: uid(), title: c.charge, note: '' });
       fixStatus(c);
       ['parties', 'events', 'log'].forEach(function (k) { if (!Array.isArray(c[k])) c[k] = []; });
       if (typeof c.state !== 'string' || STATES.indexOf(c.state) < 0 || c.state === 'مهلت نزدیک') c.state = '';
@@ -262,7 +262,7 @@ body { margin: 0; }
         c.claims = [];
         if (c.claimType || c.claimValue || c.claimKind) {
           var fin = c.claimKind !== 'غیرمالی';
-          c.claims.push({ id: uid(), kind: fin ? 'مالی' : 'غیرمالی', title: c.claimType || '', subject: fin ? 'وجه نقد' : 'غیرمالی', value: fin ? parseNum(c.claimValue) : 0, prop: null });
+          DaftarCaseItemRepository.add(c.claims, { id: uid(), kind: fin ? 'مالی' : 'غیرمالی', title: c.claimType || '', subject: fin ? 'وجه نقد' : 'غیرمالی', value: fin ? parseNum(c.claimValue) : 0, prop: null });
         }
       }
     });
