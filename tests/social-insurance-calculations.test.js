@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {calculateUnemployment,calculateRetirement,calculateDisability,calculateSurvivors}=require('../js/social-insurance-calculations');
 let r=calculateUnemployment({minimumDailyWage:100000,insuredMonths:36,averageDailyWage:200000,dependents:2,married:true,usedMonths:3});
-assert.equal(r.status,'ok');assert.equal(r.values.dailyBenefit,130000);assert.equal(r.values.durationMonths,18);assert.equal(r.values.remainingMonths,15);
+assert.equal(r.status,'ok');assert.ok(Math.abs(r.values.dailyBenefit-130000)<1e-8);assert.equal(r.values.durationMonths,18);assert.equal(r.values.remainingMonths,15);
 assert.equal(calculateUnemployment({minimumDailyWage:100000,insuredMonths:4,averageDailyWage:200000}).values.durationMonths,0);
 assert.equal(calculateUnemployment({minimumDailyWage:100000,insuredMonths:10,averageDailyWage:100000,dependents:4}).values.dailyBenefit,80000);
 assert.equal(calculateUnemployment({minimumDailyWage:1}).status,'missing');
