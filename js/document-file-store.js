@@ -107,6 +107,51 @@
       });
     }
 
+    function listAll() {
+      return run('readonly', function (store, memory) {
+        if (adapter) return memory.listAll();
+        return store.getAll();
+      }).then(function (records) {
+        return (records || []).map(function (record) {
+          return {
+            id: record.id, caseId: record.caseId, name: record.name,
+            type: record.type, size: record.size, createdAt: record.createdAt,
+            blob: record.blob, documentKind: record.documentKind || ''
+          };
+        });
+      });
+    }
+    function replaceAll(records) {
+      if (!Array.isArray(records) || records.length > 5000) return Promise.reject(new Error('attachment-restore-invalid-list'));
+      var ids = Object.create(null), perCase = Object.create(null);
+      try {
+        records.forEach(function (record) {
+          if (!record || !validId(record.id) || !validId(record.caseId) || ids[record.id] ||
+              typeof record.name !== 'string' || !record.name.trim() || record.name.length > 240 ||
+              ALLOWED_TYPES.indexOf(record.type) < 0 ||
+              !Number.isSafeInteger(record.size) || record.size < 1 || record.size > MAX_FILE_BYTES ||
+              !Number.isFinite(record.createdAt) || typeof Blob === 'undefined' ||
+              !(record.blob instanceof Blob) || record.blob.size !== record.size ||
+              record.blob.type !== record.type) fail('attachment-restore-invalid-record');
+          ids[record.id] = true;
+          perCase[record.caseId] = (perCase[record.caseId] || 0) + 1;
+          if (perCase[record.caseId] > MAX_CASE_FILES) fail('attachment-case-count-limit');
+        });
+      } catch (error) { return Promise.reject(error); }
+      return run('readwrite', function (store, memory) {
+        if (adapter) return memory.replaceAll(records);
+        store.clear();
+        records.forEach(function (record) {
+          store.put({
+            id: record.id, caseId: record.caseId, name: safeName(record.name),
+            type: record.type, size: record.size, createdAt: record.createdAt,
+            blob: record.blob, documentKind: typeof record.documentKind === 'string' ? record.documentKind.slice(0, 80) : ''
+          });
+        });
+        return null;
+      }).then(function () { return true; });
+    }
+
     return {
       add: function (caseId, file, metadata) {
         if (!validId(caseId)) return Promise.reject(new Error('attachment-invalid-case-id'));
@@ -149,6 +194,8 @@
         });
       },
       listByCase: list,
+      listAll: listAll,
+      replaceAll: replaceAll,
       remove: function (id, caseId) {
         if (!validId(id) || !validId(caseId)) return Promise.reject(new Error('attachment-invalid-id'));
         return this.get(id).then(function (record) {
