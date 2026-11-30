@@ -1,8 +1,8 @@
 /* نسخه جدید را در هر انتشار افزایش دهید. */
-var VERSION = 'v45';
+var VERSION = 'v46';
 var CACHE = 'daftar-' + VERSION;
 var FILES = ['./', './index.html', './js/search-engine.js', './js/global-search.js', './js/date-utils.js', './js/case-store.js', './js/case-repository.js', './js/party-repository.js', './js/session-repository.js', './js/document-repository.js', './js/note-repository.js', './js/deadline-repository.js', './js/financial-repository.js', './js/calculation-repository.js', './js/case-item-repository.js', './js/backup-manager.js', './js/legal-calculations.js', './js/labor-calculations.js',
-    './js/social-insurance-calculations.js', './js/service-award-calculations.js', './manifest.webmanifest', './manifest.webmanifest?v=3', './icon-192.png?v=3'];
+    './js/social-insurance-calculations.js', './js/service-award-calculations.js', './js/storage-driver.js', './js/indexeddb-driver.js', './js/storage-migration.js', './manifest.webmanifest', './manifest.webmanifest?v=3', './icon-192.png?v=3'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (cache) {
     return Promise.all(FILES.map(function (url) {
