@@ -180,3 +180,13 @@ The application continues to own party validation and workflow concerns, includi
 - Passphrases and derived keys are not persisted. Wrong passphrases and ciphertext tampering fail closed with a generic decryption error. This feature performs no network requests and is not connected to Google Drive; encrypted files must be transferred by the user.
 - The service-worker cache was advanced so the PWA fetches the new UI and crypto script together. Regression coverage: `node tests/backup-crypto.test.js` and `node tests/backup-ui-integration.test.js`.
 - Node WebCrypto and static UI integration tests do not replace real-browser, Android WebView, device file-picker, download, or large-backup testing.
+
+
+## Google account connection and private Drive backup foundation
+
+- `js/google-drive-auth.js` isolates Google Identity Services token authorization. It requests only OpenID email identity plus the non-sensitive `drive.appdata` scope, verifies the returned account through Google's user-info endpoint, and binds the connection to the verified Google subject ID. A different account is rejected until the user explicitly disconnects the previous account.
+- Only the connected account's subject ID and verified email are persisted locally. Access tokens are memory-only; after reload or expiry, the user must explicitly authorize again. No refresh token, client secret, or access token is stored. The browser token flow cannot provide unattended background uploads.
+- `js/google-drive-client.js` accesses only the app-private `appDataFolder`, lists Daftar-tagged encrypted backups, creates timestamped encrypted backup files, and retrieves them after checking MIME type and app properties. It requires a token provider and the existing encrypted-envelope validator to be injected.
+- The app-private folder is hidden from the normal Google Drive UI and accessible only to this application. This is intentionally narrower than a user-visible folder and avoids arbitrary folder links or broad Drive access. Users can manage the app's stored data through Google's account/app controls; uninstalling the app from Drive or deleting its app data can remove these backups.
+- These modules are infrastructure only at this stage. They are not yet wired to backup settings, and no OAuth client ID, Google Cloud project, live account connection, upload, restore, or device testing is configured. The user must supply/configure the web OAuth client ID before live browser authorization can work. Capacitor Android needs a separate system-browser OAuth implementation; do not embed this web token flow in an Android WebView.
+- Regression coverage: `node tests/google-drive-auth.test.js` and `node tests/google-drive-client.test.js`.
