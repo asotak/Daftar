@@ -15,6 +15,7 @@
     var fetcher = options.fetch || root.fetch;
     var storage = options.storage || root.localStorage;
     var tokenClient = null;
+    var tokenApi = null;
     var accessToken = null;
     var tokenExpiresAt = 0;
     var connectedAccount = null;
@@ -47,6 +48,7 @@
     }
     function requestToken(prompt) {
       var api = ensureConfigured();
+      tokenApi = api;
       if (pending) throw new Error('google-auth-request-pending');
       return new Promise(function (resolve, reject) {
         pending = { resolve: resolve, reject: reject };
@@ -75,8 +77,13 @@
         return;
       }
       try {
-        var granted = String(response.scope || '');
-        if (granted.indexOf(DRIVE_SCOPE) < 0 || granted.indexOf('openid') < 0 || granted.indexOf('email') < 0) {
+        var granted = typeof response.scope === 'string' && response.scope.trim()
+          ? response.scope.trim().split(/\\s+/) : null;
+        if (granted && [DRIVE_SCOPE, 'openid', 'email'].some(function (scope) { return granted.indexOf(scope) < 0; })) {
+          throw new Error('google-required-scope-not-granted');
+        }
+        if (!granted && tokenApi && typeof tokenApi.hasGrantedAllScopes === 'function' &&
+            !tokenApi.hasGrantedAllScopes(response, DRIVE_SCOPE, 'openid', 'email')) {
           throw new Error('google-required-scope-not-granted');
         }
         var result;
@@ -110,7 +117,7 @@
       isConnected: function () { return !!connectedAccount; },
       connect: async function () {
         if (connectedAccount) throw new Error('google-account-already-connected');
-        return requestToken('select_account');
+        return requestToken('consent select_account');
       },
       authorize: async function () {
         if (!connectedAccount) throw new Error('google-account-not-connected');
@@ -123,7 +130,7 @@
       },
       disconnect: function () {
         var oldToken = accessToken;
-        accessToken = null; tokenExpiresAt = 0; tokenClient = null;
+        accessToken = null; tokenExpiresAt = 0; tokenClient = null; tokenApi = null;
         writeAccount(null);
         var api = typeof gis === 'function' ? gis() : gis;
         if (oldToken && api && typeof api.revoke === 'function') {
