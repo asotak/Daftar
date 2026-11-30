@@ -135,6 +135,8 @@ body { margin: 0; }
 <script src="js/party-repository.js"></script>
 <script src="js/session-repository.js"></script>
 <script src="js/document-repository.js"></script>
+<script src="js/note-repository.js"></script>
+<script src="js/deadline-repository.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1474,19 +1476,19 @@ body { margin: 0; }
       }
       if (l === 'events') { if (!v.title.trim()) return toast('عنوان را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); c.events.push({ id: uid(), date: dt, title: v.title.trim() }); }
       if (l === 'sessions') { if (dt == null) return toast('تاریخ نامعتبر است'); DaftarSessionRepository.add(c.sessions, { id: uid(), date: dt, time: v.time.trim(), place: v.place.trim(), note: v.note.trim(), done: false }); }
-      if (l === 'notes') { if (!v.text.trim()) return toast('متن را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); c.notes.push({ id: uid(), date: dt, kind: v.kind, text: v.text.trim() }); }
+      if (l === 'notes') { if (!v.text.trim()) return toast('متن را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); DaftarNoteRepository.add(c.notes, { id: uid(), date: dt, kind: v.kind, text: v.text.trim() }); }
       if (l === 'docs') { if (!v.name.trim()) return toast('عنوان مدرک را بنویسید'); DaftarDocumentRepository.add(c.docs, { id: uid(), name: v.name.trim(), kind: v.kind, status: v.status, where: v.where.trim() }); }
       if (l === 'payments' || l === 'expenses') { var am = parseNum(v.amount); if (!am) return toast('مبلغ را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); c[l].push({ id: uid(), date: dt, amount: am, note: v.note.trim(), who: v.who }); }
       save(); render(); toast('ثبت شد');
     }
-    else if (a === 'rm' && c) { var ll = b.getAttribute('data-l'); if (ll === 'parties') c.parties = DaftarPartyRepository.removeById(c.parties, b.getAttribute('data-id')); else if (ll === 'sessions') c.sessions = DaftarSessionRepository.removeById(c.sessions, b.getAttribute('data-id')); else if (ll === 'docs') c.docs = DaftarDocumentRepository.removeById(c.docs, b.getAttribute('data-id')); else c[ll] = c[ll].filter(function (x) { return x.id !== b.getAttribute('data-id'); }); if (ll === 'charges') syncCharge(c); save(); render(); }
-    else if (a === 'done' && c) { var doneList = b.getAttribute('data-l') || 'deadlines'; if (doneList === 'sessions') DaftarSessionRepository.toggleDone(c.sessions, b.getAttribute('data-id')); else (c[doneList]).forEach(function (d) { if (d.id === b.getAttribute('data-id')) d.done = !d.done; }); save(); render(); }
+    else if (a === 'rm' && c) { var ll = b.getAttribute('data-l'); if (ll === 'parties') c.parties = DaftarPartyRepository.removeById(c.parties, b.getAttribute('data-id')); else if (ll === 'sessions') c.sessions = DaftarSessionRepository.removeById(c.sessions, b.getAttribute('data-id')); else if (ll === 'docs') c.docs = DaftarDocumentRepository.removeById(c.docs, b.getAttribute('data-id')); else if (ll === 'notes') c.notes = DaftarNoteRepository.removeById(c.notes, b.getAttribute('data-id')); else if (ll === 'deadlines') c.deadlines = DaftarDeadlineRepository.removeById(c.deadlines, b.getAttribute('data-id')); else c[ll] = c[ll].filter(function (x) { return x.id !== b.getAttribute('data-id'); }); if (ll === 'charges') syncCharge(c); save(); render(); }
+    else if (a === 'done' && c) { var doneList = b.getAttribute('data-l') || 'deadlines'; if (doneList === 'sessions') DaftarSessionRepository.toggleDone(c.sessions, b.getAttribute('data-id')); else if (doneList === 'deadlines') DaftarDeadlineRepository.toggleDone(c.deadlines, b.getAttribute('data-id')); else (c[doneList]).forEach(function (d) { if (d.id === b.getAttribute('data-id')) d.done = !d.done; }); save(); render(); }
     else if (a === 'rmcalc' && c) { var rid=b.getAttribute('data-id'), oldCalc=(c.calculations || []).find(function(x){return x.id===rid;}); if (!oldCalc) return toast('نتیجه محاسبه پیدا نشد'); c.calculations=c.calculations.filter(function(x){return x.id!==rid;}); c.notes=(c.notes || []).filter(function(n){return !(n.text===oldCalc.text && n.kind==='محاسبه - '+(oldCalc.title || 'محاسبه حقوقی'));}); c.touched=Date.now(); save(); render(); toast('نتیجه محاسبه از پرونده حذف شد'); }
     else if (a === 'adddl') {
       var p = b.getAttribute('data-p'), x = readDl(p); if (x.err) return toast(x.err);
       var cid = p === 'calc' ? (x.caseId || ui.deskCase) : ui.caseId; if (!cid) return toast('برای ثبت، یک پرونده انتخاب کنید');
       var tc = cById(cid); if (!tc) return;
-      var deadlineTitle = x.rule.custom ? (x.ctitle.trim() || 'مهلت دلخواه') : x.rule.t; tc.deadlines.push({ id: uid(), title: deadlineTitle, ruleId: x.rule.id, start: x.start, end: x.r.end, ref: x.rule.ref, ver: x.rule.ver, note: x.note.trim(), done: false });
+      var deadlineTitle = x.rule.custom ? (x.ctitle.trim() || 'مهلت دلخواه') : x.rule.t; DaftarDeadlineRepository.add(tc.deadlines, { id: uid(), title: deadlineTitle, ruleId: x.rule.id, start: x.start, end: x.r.end, ref: x.rule.ref, ver: x.rule.ver, note: x.note.trim(), done: false });
       if (p === 'calc') { if (!Array.isArray(tc.calculations)) tc.calculations = []; tc.calculations.push({ id: uid(), created: Date.now(), date: today(), title: 'محاسبه مهلت: ' + deadlineTitle, tool: 'deadline', text: 'مبدأ: ' + dstr(x.start) + '\nآخرین روز مهلت: ' + dstr(x.r.end) + '\nمبنای قانونی: ' + (x.rule.ref || 'طبق قاعده انتخاب‌شده') + (x.note ? '\nیادداشت: ' + x.note : '') }); }
       save(); toast('مهلت و نتیجه محاسبه در پرونده ثبت شد'); render();
     }
@@ -1542,7 +1544,7 @@ body { margin: 0; }
       if (kk && ks && ks.value !== kk) { ks.value = kk; toast('ماهیت طبق فهرست خواسته‌ها: ' + kk); }
     }
     if (el.id === 'cl-title' || el.id === 'cl-val') updateClaimForm();
-    if (el.hasAttribute('data-dlnote') && c) { c.deadlines.forEach(function (d) { if (d.id === el.getAttribute('data-dlnote')) d.note = el.value; }); save(); return; }
+    if (el.hasAttribute('data-dlnote') && c) { DaftarDeadlineRepository.updateNote(c.deadlines, el.getAttribute('data-dlnote'), el.value); save(); return; }
     if (el.hasAttribute('data-sessres') && c) { DaftarSessionRepository.updateResult(c.sessions, el.getAttribute('data-sessres'), el.value); save(); return; }
     if (el.hasAttribute('data-near')) { var nn = parseNum(el.value); if (nn > 0 && nn < 100) { DB.near = nn; save(); } return; }
     if (el.hasAttribute('data-idle')) { var ni = parseNum(el.value); if (ni > 0 && ni < 1000) { DB.idle = ni; save(); } return; }
