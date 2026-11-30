@@ -326,6 +326,15 @@ body { margin: 0; }
       'attachment-indexeddb-unavailable': 'ذخیره‌سازی امن فایل در این مرورگر در دسترس نیست',
       'attachment-db-open-blocked': 'پایگاه فایل‌ها در دستگاه مشغول است؛ صفحه‌های دیگر برنامه را ببندید',
       'backup-attachments-too-large': 'حجم کل پیوست‌ها از سقف ۳۲ مگابایت بیشتر است',
+      'backup-attachment-count-limit': 'تعداد فایل‌های پیوست برای پشتیبان‌گیری بیش از حد مجاز است',
+      'backup-attachment-invalid': 'مشخصات یکی از فایل‌های پیوست معتبر نیست',
+      'backup-attachment-missing': 'یکی از فایل‌های ثبت‌شده پیدا نشد؛ پشتیبان کامل ساخته نشد',
+      'backup-attachment-size-mismatch': 'اندازه فایل پیوست با اطلاعات ذخیره‌شده مطابقت ندارد',
+      'backup-base64-unavailable': 'مرورگر امکان آماده‌سازی داده‌های فایل برای پشتیبان را ندارد',
+      'backup-file-read-unavailable': 'خواندن فایل پیوست در این مرورگر ممکن نیست',
+      'backup-file-read-failed': 'خواندن یکی از فایل‌های پیوست ناموفق بود',
+      'backup-payload-validation-failed': 'اعتبارسنجی محتوای پشتیبان ناموفق بود',
+      'backup-attachment-store-required': 'مخزن فایل‌های پیوست در دسترس نیست',
       'backup-too-large': 'حجم پشتیبان از حد مجاز رمزگذاری بیشتر است'
     };
     return messages[code] || 'عملیات فایل ناموفق بود: ' + code;
@@ -352,8 +361,8 @@ body { margin: 0; }
     if (account) {
       html += '<p style="margin:0">حساب متصل: <b dir="ltr">' + esc(account.email) + '</b></p>';
       html += '<p class="muted" style="margin:0">برای ارسال پشتیبان، یک رمز حداقل ۱۲ نویسه‌ای وارد و در کادر دوم تکرار کنید. این رمز فقط برای رمزگذاری همین نسخه استفاده می‌شود و در برنامه ذخیره نمی‌شود؛ برای بازیابی به همین رمز نیاز دارید.</p>';
-      html += '<label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-enc-pass" autocomplete="new-password" maxlength="256"></label>';
-      html += '<label class="field"><span>تکرار رمز پشتیبان</span><input type="password" id="bk-enc-confirm" autocomplete="new-password" maxlength="256"></label>';
+      html += '<label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-drive-pass" autocomplete="new-password" maxlength="256"></label>';
+      html += '<label class="field"><span>تکرار رمز پشتیبان</span><input type="password" id="bk-drive-confirm" autocomplete="new-password" maxlength="256"></label>';
       html += '<div class="btns"><button class="btn" data-act="drive-backup"' + (configured ? '' : ' disabled') + '>ارسال پشتیبان رمزگذاری‌شده</button><button class="btn" data-act="drive-list"' + (configured ? '' : ' disabled') + '>نمایش نسخه‌های پشتیبان</button><button class="btn" data-act="drive-disconnect">قطع اتصال حساب</button></div>';
       if (driveBackupList.length) {
         html += '<div class="stack"><b>نسخه‌های موجود</b>';
@@ -373,8 +382,6 @@ body { margin: 0; }
     return html;
   }
   async function makeEncryptedBackup(password) {
-    DB.lastBackup = Date.now();
-    save();
     if (!storageOK) throw new Error('storage-write-failed');
     var payload = await BackupPayload.create(DB, attachmentStore);
     var snapshotText = JSON.stringify(payload);
@@ -425,8 +432,8 @@ body { margin: 0; }
     } catch (error) { toast(driveErrorText(error)); }
   }
   async function backupToGoogleDrive() {
-    var pass = document.getElementById('bk-enc-pass');
-    var confirmPass = document.getElementById('bk-enc-confirm');
+    var pass = document.getElementById('bk-drive-pass');
+    var confirmPass = document.getElementById('bk-drive-confirm');
     var button = app.querySelector('[data-act="drive-backup"]');
     var password = pass ? pass.value : '';
     var stage = 'authorize';
@@ -442,6 +449,8 @@ body { margin: 0; }
       var encrypted = await makeEncryptedBackup(password);
       stage = 'upload';
       uploadedFile = await driveClient().createBackup(encrypted);
+      DB.lastBackup = Date.now();
+      save();
       stage = 'list';
       driveBackupList = await driveClient().listBackups();
       render();
@@ -1470,11 +1479,17 @@ body { margin: 0; }
       var link = document.createElement('a');
       link.href = blobUrl;
       link.download = 'daftar-encrypted-backup.json';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 1000);
-      toast('فایل پشتیبان رمزگذاری‌شده ساخته شد؛ رمز را جداگانه و امن نگه دارید');
+      link.id = 'bk-encrypted-download';
+      var oldDownload = document.getElementById('bk-encrypted-download');
+      if (oldDownload) oldDownload.remove();
+      link.textContent = 'دریافت فایل پشتیبان رمزگذاری‌شده';
+      link.style.display = 'inline-flex';
+      button.parentNode.appendChild(link);
+      link.addEventListener('click', function (event) {
+        if (event.isTrusted) { DB.lastBackup = Date.now(); save(); }
+        window.setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 60000);
+      }, { once: true });
+      toast('فایل آماده شد؛ برای ذخیره روی گوشی، دکمه دریافت فایل را بزن');
     } catch (error) {
       var message = error && error.message;
       toast(message === 'password-too-short' ? 'رمز باید دست‌کم ۱۲ نویسه باشد'
@@ -1492,23 +1507,25 @@ body { margin: 0; }
     var button = app.querySelector('[data-act="export"]');
     try {
       if (button) button.disabled = true;
-      DB.lastBackup = Date.now();
-      save();
       if (!storageOK) throw new Error('storage-write-failed');
       var payload = await BackupPayload.create(DB, attachmentStore);
       var json = JSON.stringify(payload);
       var ta = document.getElementById('bk-out');
-      if (ta) { ta.hidden = false; ta.value = json; ta.focus(); ta.select(); }
+      if (ta) { ta.hidden = false; ta.value = json; }
       var url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-      var link = document.createElement('a');
+      var link = document.getElementById('bk-plain-download');
+      if (!link) { link = document.createElement('a'); link.id = 'bk-plain-download'; link.className = 'btn primary'; if (ta) ta.parentNode.insertBefore(link, ta.nextSibling); }
       link.href = url; link.download = 'daftar-parvandeh-backup.json';
-      document.body.appendChild(link); link.click(); link.remove();
-      window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      link.textContent = 'دریافت فایل پشتیبان کامل'; link.style.display = 'inline-flex'; link.hidden = false;
+      link.addEventListener('click', function (event) {
+        if (event.isTrusted) { DB.lastBackup = Date.now(); save(); }
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      }, { once: true });
       try {
         await navigator.clipboard.writeText(json);
-        toast('پشتیبان کامل شامل فایل‌های پیوست ساخته و کپی شد');
+        toast('پشتیبان آماده شد و متن آن کپی شد؛ برای ذخیره فایل روی گوشی، دکمه دریافت را هم بزن');
       } catch (clipboardError) {
-        toast('پشتیبان کامل شامل فایل‌های پیوست ساخته شد');
+        toast('فایل پشتیبان آماده است؛ برای ذخیره روی گوشی دکمه دریافت فایل را بزن');
       }
     } catch (error) {
       toast(error && error.message === 'storage-write-failed'
