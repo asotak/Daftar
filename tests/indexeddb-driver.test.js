@@ -2,12 +2,18 @@
 const assert = require('node:assert/strict');
 const Driver = require('../js/indexeddb-driver');
 
-function createFakeIndexedDB() {
+function createFakeIndexedDB(options) {
+  options = options || {};
   const databases = new Map();
   return {
     open(name) {
       const request = {};
       queueMicrotask(() => {
+        if (options.openError) {
+          request.error = new Error('open-failed');
+          if (request.onerror) request.onerror();
+          return;
+        }
         let state = databases.get(name);
         const fresh = !state;
         if (!state) {
@@ -27,7 +33,12 @@ function createFakeIndexedDB() {
             const finish = () => {
               if (finished || pending) return;
               finished = true;
-              queueMicrotask(() => tx.oncomplete && tx.oncomplete());
+              queueMicrotask(() => {
+                if (options.abortTransaction) {
+                  tx.error = new Error('transaction-aborted');
+                  if (tx.onabort) tx.onabort();
+                } else if (tx.oncomplete) tx.oncomplete();
+              });
             };
             const requestFor = (work) => {
               pending++;
@@ -48,8 +59,18 @@ function createFakeIndexedDB() {
               return req;
             };
             const store = {
-              get(key) { return requestFor(() => data.get(key)); },
-              getAllKeys() { return requestFor(() => Array.from(data.keys())); },
+              get(key) {
+                return requestFor(() => {
+                  if (options.getError) throw new Error('read-failed');
+                  return data.get(key);
+                });
+              },
+              getAllKeys() {
+                return requestFor(() => {
+                  if (options.keysError) throw new Error('keys-failed');
+                  return Array.from(data.keys());
+                });
+              },
               put(value, key) {
                 if (mode !== 'readwrite') throw new Error('readonly');
                 data.set(key, value);
@@ -59,8 +80,8 @@ function createFakeIndexedDB() {
                 data.delete(key);
               }
             };
-            queueMicrotask(finish);
             tx.objectStore = function () { return store; };
+            queueMicrotask(() => queueMicrotask(finish));
             return tx;
           }
         };
@@ -87,6 +108,14 @@ function createFakeIndexedDB() {
   assert.deepEqual(await store.keys(), ['backup-1']);
   await store.close();
 
+  const readFailure = Driver.create({ indexedDB: createFakeIndexedDB({ getError: true }) });
+  await assert.rejects(readFailure.get('x'), /read-failed/);
+  const keysFailure = Driver.create({ indexedDB: createFakeIndexedDB({ keysError: true }) });
+  await assert.rejects(keysFailure.keys(), /keys-failed/);
+  const txFailure = Driver.create({ indexedDB: createFakeIndexedDB({ abortTransaction: true }) });
+  await assert.rejects(txFailure.get('x'), /transaction-aborted/);
+  const openFailure = Driver.create({ indexedDB: createFakeIndexedDB({ openError: true }) });
+  await assert.rejects(openFailure.get('x'), /open-failed/);
   assert.throws(() => Driver.create({ indexedDB: null }), /indexeddb-unavailable/);
   console.log('indexeddb-driver tests passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });
