@@ -10,6 +10,8 @@
   var STORE_NAME = 'attachments';
   var MAX_FILE_BYTES = 20 * 1024 * 1024;
   var MAX_CASE_FILES = 500;
+  var MAX_TOTAL_FILES = 5000;
+  var MAX_TOTAL_BYTES = 32 * 1024 * 1024;
   var ALLOWED_TYPES = [
     'application/pdf',
     'image/jpeg', 'image/png', 'image/webp', 'image/gif',
@@ -162,8 +164,12 @@
         var id = metadata.id || ('att-' + Date.now().toString(36) + '-' +
           Math.random().toString(36).slice(2, 10));
         if (!validId(id)) return Promise.reject(new Error('attachment-invalid-id'));
-        return list(caseId).then(function (items) {
+        return Promise.all([list(caseId), listAll()]).then(function (groups) {
+          var items = groups[0], all = groups[1];
           if (items.length >= MAX_CASE_FILES) fail('attachment-case-count-limit');
+          if (all.length >= MAX_TOTAL_FILES) fail('attachment-total-count-limit');
+          var totalBytes = all.reduce(function (sum, record) { return sum + record.size; }, 0);
+          if (totalBytes + info.size > MAX_TOTAL_BYTES) fail('attachment-total-size-limit');
           var record = {
             id: id, caseId: caseId, name: info.name, type: info.type,
             size: info.size, createdAt: Date.now(), blob: file,
@@ -216,7 +222,7 @@
 
   var api = {
     create: create,
-    limits: { maxFileBytes: MAX_FILE_BYTES, maxCaseFiles: MAX_CASE_FILES },
+    limits: { maxFileBytes: MAX_FILE_BYTES, maxCaseFiles: MAX_CASE_FILES, maxTotalFiles: MAX_TOTAL_FILES, maxTotalBytes: MAX_TOTAL_BYTES },
     allowedTypes: ALLOWED_TYPES.slice()
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
