@@ -184,9 +184,21 @@ The application continues to own party validation and workflow concerns, includi
 
 ## Google account connection and private Drive backup foundation
 
-- `js/google-drive-auth.js` isolates Google Identity Services token authorization. It requests only OpenID email identity plus the non-sensitive `drive.appdata` scope, verifies the returned account through Google's user-info endpoint, and binds the connection to the verified Google subject ID. A different account is rejected until the user explicitly disconnects the previous account.
+- `js/google-drive-auth.js` isolates Google Identity Services token authorization. It requests OpenID email identity plus the narrowly scoped `drive.appdata` scope, verifies the returned account through Google's user-info endpoint, and binds the connection to the verified Google subject ID. A different account is rejected until the user explicitly disconnects the previous account.
 - Only the connected account's subject ID and verified email are persisted locally. Access tokens are memory-only; after reload or expiry, the user must explicitly authorize again. No refresh token, client secret, or access token is stored. The browser token flow cannot provide unattended background uploads.
 - `js/google-drive-client.js` accesses only the app-private `appDataFolder`, lists Daftar-tagged encrypted backups, creates timestamped encrypted backup files, and retrieves them after checking MIME type and app properties. It requires a token provider and the existing encrypted-envelope validator to be injected.
 - The app-private folder is hidden from the normal Google Drive UI and accessible only to this application. This is intentionally narrower than a user-visible folder and avoids arbitrary folder links or broad Drive access. Users can manage the app's stored data through Google's account/app controls; uninstalling the app from Drive or deleting its app data can remove these backups.
-- These modules are infrastructure only at this stage. They are not yet wired to backup settings, and no OAuth client ID, Google Cloud project, live account connection, upload, restore, or device testing is configured. The user must supply/configure the web OAuth client ID before live browser authorization can work. Capacitor Android needs a separate system-browser OAuth implementation; do not embed this web token flow in an Android WebView.
+- The backup settings now include connect/disconnect, encrypted upload, list and restore-from-Drive controls. They use the existing encrypted backup passphrase fields and send only a validated encrypted envelope. A restore downloads the encrypted file into the existing restore form; the user must enter the passphrase and separately confirm replacement. The OAuth web client ID remains an intentionally empty configuration value in `js/google-drive-config.js`; configure it in Google Cloud Console before live browser authorization can work. No live account connection or cloud transfer has yet been performed. Capacitor Android needs a separate system-browser OAuth implementation; do not embed this web token flow in an Android WebView.
 - Regression coverage: `node tests/google-drive-auth.test.js` and `node tests/google-drive-client.test.js`.
+
+
+### Activating Google Drive in the hosted web/PWA build
+
+1. Create an OAuth 2.0 Client ID of type **Web application** in Google Cloud Console and enable the Google Drive API.
+2. Configure the OAuth consent screen and add the Google account that will test the app as a test user while the app is in testing.
+3. Add the exact hosted origin (scheme + host, no path) to Authorized JavaScript origins. Do not use a wildcard.
+4. Put the resulting public Web Client ID in `js/google-drive-config.js`. It is not a client secret; never add a client secret to this static app.
+5. Serve the app over HTTPS. On first connection the user chooses the account; subsequent authorization verifies the same Google subject ID. To switch accounts, disconnect first.
+6. This is an interactive browser flow. It does not promise unattended/background backups. A native Capacitor Android build must use a separate native/system-browser OAuth flow and secure platform storage.
+
+The Drive `appDataFolder` is intentionally hidden in the ordinary Drive file list. This means users will not see a normal folder to browse; the app can list and restore its own versions while authorized.
