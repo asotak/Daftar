@@ -766,7 +766,7 @@ body { margin: 0; }
   var LABMODS = [['sanavat', 'حق سنوات و پایان کار'], ['talabat', 'برگه مطالبات کارگر'], ['mozd', 'مزد و مزایای ۱۴۰۵'], ['bikari', 'بیمه بیکاری'], ['retire', 'مستمری بازنشستگی'], ['disab', 'ازکارافتادگی'], ['surv', 'مستمری بازماندگان'], ['sick', 'غرامت ایام بیماری'], ['otime', 'اضافه‌کار و کار شب'], ['leave', 'بازخرید مرخصی']];
   function calcSanavat() {
     var rs = lv('s-reason', 'm24'), sd = D.parse(lv('s-start')), ed = D.parse(lv('s-end')), w = parseNum(lv('s-wage')), pro = lv('s-pro', '1') === '1';
-    var result = DaftarLaborCalculations.calculateServiceAward({
+    var result = DaftarServiceAwardCalculations.calculateServiceAward({
       reason: rs, startDay: sd, endDay: ed, wage: w, proportional: pro,
       addMonths: function(day, months) { return D.addMonths(day, months); }
     });
