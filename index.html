@@ -291,6 +291,133 @@ body { margin: 0; }
   function save() { try { if (typeof ui !== 'undefined' && ui && ui.caseId && typeof cById === 'function') { var tc0 = cById(ui.caseId); if (tc0) tc0.touched = Date.now(); } } catch (e0) {} if (!CaseStore.save(DB)) storageOK = false; }
   var BackupManager = window.DaftarBackupManager;
   var BackupCrypto = window.DaftarBackupCrypto;
+  var googleDriveAuth = window.DaftarGoogleDriveAuth.create({
+    clientId: window.DAFTAR_GOOGLE_CLIENT_ID || ''
+  });
+  var driveBackupList = [];
+  function driveClient() {
+    return window.DaftarGoogleDriveClient.create({
+      getAccessToken: function () { return googleDriveAuth.getAccessToken(); },
+      validateEnvelope: BackupCrypto.validateEncryptedBackup
+    });
+  }
+  function driveSettingsHtml() {
+    var account = googleDriveAuth.getAccount();
+    var configured = !!String(window.DAFTAR_GOOGLE_CLIENT_ID || '').trim();
+    var html = '<section class="card stack"><h2 style="margin:0">پشتیبان‌گیری امن در Google Drive</h2>';
+    html += '<p class="muted" style="margin:0">پشتیبان فقط در فضای اختصاصی برنامه در همان حساب گوگل ذخیره می‌شود. فایل‌ها در فهرست عادی Drive نمایش داده نمی‌شوند. پیش از ارسال، اطلاعات با رمز شما روی همین دستگاه رمزگذاری می‌شوند؛ گوگل به محتوای پرونده‌ها دسترسی خواندنی ندارد.</p>';
+    if (!configured) {
+      html += '<p class="alert" style="margin:0">اتصال هنوز فعال نشده است؛ شناسه OAuth پروژه گوگل باید در فایل js/google-drive-config.js تنظیم شود.</p>';
+    }
+    if (account) {
+      html += '<p style="margin:0">حساب متصل: <b dir="ltr">' + esc(account.email) + '</b></p>';
+      html += '<div class="btns"><button class="btn" data-act="drive-backup"' + (configured ? '' : ' disabled') + '>ارسال پشتیبان رمزگذاری‌شده</button><button class="btn" data-act="drive-list"' + (configured ? '' : ' disabled') + '>نمایش نسخه‌های پشتیبان</button><button class="btn" data-act="drive-disconnect">قطع اتصال حساب</button></div>';
+      if (driveBackupList.length) {
+        html += '<div class="stack"><b>نسخه‌های موجود</b>';
+        driveBackupList.forEach(function (file) {
+          var date = file.createdTime ? new Date(file.createdTime).toLocaleString('fa-IR') : 'تاریخ نامشخص';
+          html += '<div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span>' + esc(date) + '</span><button class="btn sm" data-act="drive-restore" data-file-id="' + esc(file.id) + '">بازیابی این نسخه</button></div>';
+        });
+        html += '</div>';
+      } else {
+        html += '<p class="muted" style="margin:0">برای دیدن نسخه‌های ذخیره‌شده، «نمایش نسخه‌های پشتیبان» را بزنید.</p>';
+      }
+    } else {
+      html += '<p class="muted" style="margin:0">هنوز حسابی متصل نشده است. پس از تنظیم شناسه OAuth، با دکمه زیر فقط یک حساب گوگل را متصل کنید.</p>';
+      html += '<div class="btns"><button class="btn primary" data-act="drive-connect"' + (configured ? '' : ' disabled') + '>اتصال حساب Google</button></div>';
+    }
+    html += '<p class="muted" style="margin:0">برای امنیت بیشتر، توکن دسترسی فقط در حافظه موقت نگهداری می‌شود؛ بعد از بارگذاری مجدد یا پایان اعتبار، اجازه دسترسی دوباره از شما خواسته می‌شود. پشتیبان‌گیری خودکار پس‌زمینه در نسخه وب فعال نیست.</p></section>';
+    return html;
+  }
+  async function makeEncryptedBackup(password) {
+    DB.lastBackup = Date.now();
+    save();
+    if (!storageOK) throw new Error('storage-write-failed');
+    var snapshotText = JSON.stringify(DB);
+    if (!BackupCrypto.validateBackup(JSON.parse(snapshotText))) throw new Error('invalid-backup-payload');
+    return BackupCrypto.encryptBackup(snapshotText, password);
+  }
+  function driveErrorText(error) {
+    var message = error && error.message || '';
+    if (message === 'google-oauth-client-id-missing') return 'شناسه OAuth هنوز در تنظیمات برنامه وارد نشده است';
+    if (message === 'google-identity-services-unavailable') return 'سرویس ورود گوگل بارگذاری نشده؛ اتصال اینترنت را بررسی کنید';
+    if (message === 'google-account-mismatch-disconnect-first') return 'حساب گوگل متفاوتی انتخاب شد؛ ابتدا حساب قبلی را قطع و سپس دوباره متصل کنید';
+    if (message === 'google-token-expired-reauthorize') return 'مجوز گوگل منقضی شده؛ دوباره اجازه دسترسی بدهید';
+    if (message === 'google-account-not-connected') return 'ابتدا حساب گوگل را متصل کنید';
+    if (message === 'storage-write-failed') return 'ذخیره محلی ناموفق بود؛ پشتیبان ارسال نشد';
+    return 'عملیات Google Drive ناموفق بود؛ اتصال و مجوز حساب را بررسی کنید';
+  }
+  async function connectGoogleDrive() {
+    try {
+      await googleDriveAuth.connect();
+      driveBackupList = [];
+      render();
+      toast('حساب گوگل متصل شد');
+    } catch (error) { toast(driveErrorText(error)); }
+  }
+  async function backupToGoogleDrive() {
+    var pass = document.getElementById('bk-enc-pass');
+    var confirmPass = document.getElementById('bk-enc-confirm');
+    var button = app.querySelector('[data-act="drive-backup"]');
+    var password = pass ? pass.value : '';
+    try {
+      if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) throw new Error('crypto-unavailable');
+      if (Array.from(password).length < 12) throw new Error('password-too-short');
+      if (password !== (confirmPass ? confirmPass.value : '')) throw new Error('password-mismatch');
+      if (button) button.disabled = true;
+      await googleDriveAuth.authorize();
+      var encrypted = await makeEncryptedBackup(password);
+      var file = await driveClient().createBackup(encrypted);
+      driveBackupList = await driveClient().listBackups();
+      render();
+      toast('پشتیبان رمزگذاری‌شده در حساب متصل ذخیره شد');
+    } catch (error) {
+      var message = error && error.message;
+      toast(message === 'password-too-short' ? 'رمز باید دست‌کم ۱۲ نویسه داشته باشد'
+        : message === 'password-mismatch' ? 'دو رمز واردشده یکسان نیستند'
+        : message === 'crypto-unavailable' ? 'رمزنگاری امن در این محیط در دسترس نیست؛ برنامه را با HTTPS باز کنید'
+        : message === 'storage-write-failed' ? 'ذخیره محلی ناموفق بود؛ پشتیبان ارسال نشد'
+        : driveErrorText(error));
+    } finally {
+      if (pass) pass.value = '';
+      if (confirmPass) confirmPass.value = '';
+      if (button) button.disabled = false;
+    }
+  }
+  async function listGoogleDriveBackups() {
+    var button = app.querySelector('[data-act="drive-list"]');
+    try {
+      if (button) button.disabled = true;
+      await googleDriveAuth.authorize();
+      driveBackupList = await driveClient().listBackups();
+      render();
+      toast(driveBackupList.length ? 'نسخه‌های پشتیبان دریافت شدند' : 'هنوز پشتیبانی در Google Drive وجود ندارد');
+    } catch (error) { toast(driveErrorText(error)); }
+    finally { if (button) button.disabled = false; }
+  }
+  async function prepareGoogleDriveRestore(fileId) {
+    try {
+      await googleDriveAuth.authorize();
+      var file = await driveClient().getBackup(fileId);
+      var input = document.getElementById('bk-enc-in');
+      if (!input) throw new Error('encrypted-restore-input-missing');
+      input.value = file.encryptedText;
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var password = document.getElementById('bk-dec-pass');
+      if (password) password.focus();
+      toast('پشتیبان دریافت شد؛ رمز آن را وارد و گزینه رمزگشایی را بزنید');
+    } catch (error) { toast(driveErrorText(error)); }
+  }
+  function disconnectGoogleDrive() {
+    if (!window.confirm('اتصال این حساب گوگل از برنامه قطع شود؟ فایل‌های پشتیبان موجود در Drive حذف نمی‌شوند.')) return;
+    try {
+      googleDriveAuth.disconnect();
+      driveBackupList = [];
+      render();
+      toast('اتصال حساب گوگل قطع شد');
+    } catch (error) { toast('قطع اتصال حساب انجام نشد'); }
+  }
+
   function snapshotBeforeDestructive(label) {
     var result = BackupManager.snapshot(CaseStore, label, { maxSnapshots: 5 });
     if (!result.ok) storageOK = false;
@@ -1249,10 +1376,8 @@ body { margin: 0; }
       DB.lastBackup = Date.now();
       save();
       if (!storageOK) throw new Error('storage-write-failed');
-      var snapshotText = JSON.stringify(DB);
-      if (!BackupCrypto.validateBackup(JSON.parse(snapshotText))) throw new Error('invalid-backup-payload');
       if (button) button.disabled = true;
-      var encrypted = await BackupCrypto.encryptBackup(snapshotText, password);
+      var encrypted = await makeEncryptedBackup(password);
       var blobUrl = URL.createObjectURL(new Blob([encrypted], { type: 'application/json' }));
       var link = document.createElement('a');
       link.href = blobUrl;
@@ -1415,6 +1540,11 @@ body { margin: 0; }
       if (p === 'calc') { if (!Array.isArray(tc.calculations)) tc.calculations = []; DaftarCalculationRepository.add(tc.calculations, { id: uid(), created: Date.now(), date: today(), title: 'محاسبه مهلت: ' + deadlineTitle, tool: 'deadline', text: 'مبدأ: ' + dstr(x.start) + '\nآخرین روز مهلت: ' + dstr(x.r.end) + '\nمبنای قانونی: ' + (x.rule.ref || 'طبق قاعده انتخاب‌شده') + (x.note ? '\nیادداشت: ' + x.note : '') }); }
       save(); toast('مهلت و نتیجه محاسبه در پرونده ثبت شد'); render();
     }
+    else if (a === 'drive-connect') { connectGoogleDrive(); }
+    else if (a === 'drive-backup') { backupToGoogleDrive(); }
+    else if (a === 'drive-list') { listGoogleDriveBackups(); }
+    else if (a === 'drive-restore') { prepareGoogleDriveRestore(b.getAttribute('data-file-id')); }
+    else if (a === 'drive-disconnect') { disconnectGoogleDrive(); }
     else if (a === 'export-encrypted') { createEncryptedBackup(); }
     else if (a === 'decrypt-prepare') { decryptBackupForRestore(); }
     else if (a === 'export') {
