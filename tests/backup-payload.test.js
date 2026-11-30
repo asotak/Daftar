@@ -7,7 +7,7 @@ const store = {
   listByCase: async id => id === 'case-1' ? [{ id: 'att-1' }] : [],
   get: async id => id === 'att-1' ? ({
     id, caseId: 'case-1', name: 'scan.pdf', type: 'application/pdf',
-    size: bytes.length, createdAt: 123, documentKind: 'اصل', blob: new Blob([bytes], { type: 'application/pdf' })
+    size: bytes.length, createdAt: 123, documentKind: 'اصل', title: 'چک شماره ۱۲۳', blob: new Blob([bytes], { type: 'application/pdf' })
   }) : null
 };
 (async () => {
@@ -19,6 +19,7 @@ const store = {
   assert.deepEqual(decoded.database, db);
   assert.equal(decoded.attachments[0].id, 'att-1');
   assert.equal(decoded.attachments[0].documentKind, 'اصل');
+  assert.equal(decoded.attachments[0].title, 'چک شماره ۱۲۳');
   assert.deepEqual(Buffer.from(await decoded.attachments[0].blob.arrayBuffer()), bytes);
   assert.equal(Payload.validatePayload(db), true, 'legacy backups remain valid');
   assert.equal(Payload.decode(db).attachments.length, 0);
