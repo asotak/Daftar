@@ -73,7 +73,7 @@ The application continues to own party validation and workflow concerns, includi
 
 ## Financial repository
 
-`js/financial-repository.js` isolates in-memory payment and expense operations and computes collected totals and expense totals by payer. Amount validation, currency presentation, persistence, and UI feedback remain in the application. Existing record fields and monetary units are unchanged.
+`js/financial-repository.js` isolates in-memory payment and expense operations and computes collected totals and expense totals by payer. Amount validation, currency presentation, persistence, and UI feedback remain in the application. Existing record fields and monetary units are unchanged. The summary includes signed numeric amounts (including refunds or reversals) to preserve the original application's arithmetic; invalid numeric values contribute zero.
 
 ## Calculation repository
 
