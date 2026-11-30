@@ -11,10 +11,18 @@ const fetch = async () => ({ ok:true, json:async()=>({sub:profileSub,email:profi
 const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch,storage});
 (async()=>{
   const connected = auth.connect();
-  assert.equal(promptSeen,'select_account');
+  assert.equal(promptSeen,'consent select_account');
   await callback({access_token:'token-one',expires_in:3600,scope:'openid email '+Auth.DRIVE_SCOPE});
   assert.equal((await connected).account.email,'owner@example.com');
   assert.equal(auth.getAccessToken(),'token-one');
+
+  const noScopeAuth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch,storage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}});
+  const noScopeConnect = noScopeAuth.connect();
+  await callback({access_token:'token-no-scope',expires_in:3600});
+  assert.equal((await noScopeConnect).account.email,'owner@example.com',
+    'GIS may omit the scope echo when all requested scopes were granted');
+  assert.equal(noScopeAuth.getAccessToken(),'token-no-scope');
+
   assert.equal(JSON.parse(data.get(Auth.STORAGE_KEY)).sub,'google-sub-1');
   const same = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch,storage});
   assert.equal(same.getAccount().sub,'google-sub-1');
