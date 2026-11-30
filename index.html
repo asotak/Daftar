@@ -1507,8 +1507,6 @@ body { margin: 0; }
     var button = app.querySelector('[data-act="export"]');
     try {
       if (button) button.disabled = true;
-      DB.lastBackup = Date.now();
-      save();
       if (!storageOK) throw new Error('storage-write-failed');
       var payload = await BackupPayload.create(DB, attachmentStore);
       var json = JSON.stringify(payload);
