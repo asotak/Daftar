@@ -42,6 +42,8 @@ jobs:
         run: node tests/session-repository.test.js
       - name: Run document repository regression tests
         run: node tests/document-repository.test.js
+      - name: Run binary document file store regression tests
+        run: node tests/document-file-store.test.js
       - name: Run note repository regression tests
         run: node tests/note-repository.test.js
       - name: Run deadline repository regression tests
