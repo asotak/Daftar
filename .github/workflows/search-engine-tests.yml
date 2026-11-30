@@ -22,6 +22,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Run Drive backup adapter regression tests
+        run: node tests/drive-backup-adapter.test.js
       - name: Run Google Drive auth regression tests
         run: node tests/google-drive-auth.test.js
       - name: Run Google Drive client regression tests
