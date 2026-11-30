@@ -51,9 +51,12 @@
         ? fileName : PREFIX + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
       var boundary = 'daftar_' + Math.random().toString(36).slice(2);
       var metadata = { name: safeName, mimeType: MIME, parents: ['appDataFolder'], appProperties: { daftarBackup: '1', format: '1' } };
+      // Google Drive's multipart parser expects CRLF framing, including after
+      // the closing delimiter. Keep the payload ASCII-safe (the encrypted
+      // envelope is JSON/base64) and terminate the final boundary explicitly.
       var body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
         JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: ' + MIME +
-        '\r\n\r\n' + encryptedText + '\r\n--' + boundary + '--';
+        '\r\n\r\n' + encryptedText + '\r\n--' + boundary + '--\r\n';
       var response = await request(API + '/files?uploadType=multipart&fields=' +
         encodeURIComponent('id,name,mimeType,createdTime,modifiedTime'), {
           method: 'POST',
