@@ -27,6 +27,7 @@ This branch is the first safe migration step toward a modular web/PWA/Android ap
 
 - `js/case-store.js` isolates access to the existing `localStorage` record.
 - The storage key remains `daftar-parvandeh-v1`; the persisted JSON shape is unchanged.
+- `keysResult()` distinguishes successful empty enumeration from a storage-access failure; the legacy `keys()` API remains available for compatibility.
 - The adapter also owns raw recovery snapshot reads/writes, key enumeration and removal.
 - It does not migrate, rename, normalize, or delete case fields. Existing normalization and business logic remain in the legacy application for now.
 - Restore verification and rollback continue to run in the application, using the adapter for storage access.
