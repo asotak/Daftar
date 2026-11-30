@@ -130,6 +130,7 @@ body { margin: 0; }
 <script src="js/date-utils.js"></script>
 <script src="js/search-engine.js"></script>
 <script src="js/global-search.js"></script>
+<script src="js/case-store.js"></script>
 <script>
 (function () {
   'use strict';
@@ -202,7 +203,8 @@ body { margin: 0; }
 
   /* ---------- ذخیره‌سازی ---------- */
   var storageOK = true;
-  function load() { try { var s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { storageOK = false; return null; } }
+  var CaseStore = window.DaftarCaseStore.create({ getStorage: function () { return window.localStorage; }, key: KEY, onError: function () { storageOK = false; } });
+  function load() { return CaseStore.load(); }
   /* فهرست‌ها */
   var BRANCHES = ['حقوقی', 'خانواده', 'کیفری', 'دیوان عدالت اداری', 'سایر مراجع'];
   var BODIES = {
@@ -268,9 +270,9 @@ body { margin: 0; }
   if (!DB.near || DB.near < 1) DB.near = 7;
   if (!DB.idle || DB.idle < 1) DB.idle = 45;
   normalize();
-  function save() { try { if (typeof ui !== 'undefined' && ui && ui.caseId && typeof cById === 'function') { var tc0 = cById(ui.caseId); if (tc0) tc0.touched = Date.now(); } } catch (e0) {} try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { storageOK = false; } }
+  function save() { try { if (typeof ui !== 'undefined' && ui && ui.caseId && typeof cById === 'function') { var tc0 = cById(ui.caseId); if (tc0) tc0.touched = Date.now(); } } catch (e0) {} if (!CaseStore.save(DB)) storageOK = false; }
   function snapshotBeforeDestructive(label) {
-    try { var raw = localStorage.getItem(KEY); if (!raw) return; var key = 'daftar-recovery-' + label + '-' + Date.now(); localStorage.setItem(key, raw); var keys = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('daftar-recovery-') === 0) keys.push(k); } keys.sort(); while (keys.length > 5) { localStorage.removeItem(keys.shift()); } } catch (e) { storageOK = false; }
+    try { var raw = CaseStore.getRaw(); if (!raw) return; var key = 'daftar-recovery-' + label + '-' + Date.now(); CaseStore.setRaw(raw, key); var keys = CaseStore.keys('daftar-recovery-'); keys.sort(); while (keys.length > 5) { CaseStore.remove(keys.shift()); } } catch (e) { storageOK = false; }
   }
   function validBackup(o) {
     if (!o || typeof o !== 'object' || !Array.isArray(o.cases) || o.cases.length > 10000) return false;
@@ -1492,7 +1494,7 @@ body { margin: 0; }
     else if (a === 'import') { ui.confirm = 'imp'; var keep = document.getElementById('bk-in').value; render(); document.getElementById('bk-in').value = keep; }
     else if (a === 'doimport') {
       var oldDBForRestore = DB, oldRawForRestore = null;
-      try { oldRawForRestore = localStorage.getItem(KEY); var o = JSON.parse(document.getElementById('bk-in').value); if (!validBackup(o)) throw 0; snapshotBeforeDestructive('before-restore'); DB = o; normalize(); save(); var checkRaw = localStorage.getItem(KEY), checkDB = checkRaw && JSON.parse(checkRaw); if (!storageOK || !checkDB || checkDB.cases.length !== DB.cases.length || checkDB.cases.some(function (x, i) { return !DB.cases[i] || x.id !== DB.cases[i].id; })) throw 0; ui.confirm = ''; toast('بازیابی شد؛ نسخه قبلی در پشتیبان بازیابی محلی نگه‌داری شد'); render(); } catch (er3) { DB = oldDBForRestore; try { if (oldRawForRestore !== null) localStorage.setItem(KEY, oldRawForRestore); else localStorage.removeItem(KEY); } catch (restoreErr) {} ui.confirm = ''; render(); toast('پشتیبان نامعتبر است یا ذخیره‌سازی انجام نشد؛ اطلاعات فعلی حفظ شد'); }
+      try { oldRawForRestore = CaseStore.getRaw(); var o = JSON.parse(document.getElementById('bk-in').value); if (!validBackup(o)) throw 0; snapshotBeforeDestructive('before-restore'); DB = o; normalize(); save(); var checkRaw = CaseStore.getRaw(), checkDB = checkRaw && JSON.parse(checkRaw); if (!storageOK || !checkDB || checkDB.cases.length !== DB.cases.length || checkDB.cases.some(function (x, i) { return !DB.cases[i] || x.id !== DB.cases[i].id; })) throw 0; ui.confirm = ''; toast('بازیابی شد؛ نسخه قبلی در پشتیبان بازیابی محلی نگه‌داری شد'); render(); } catch (er3) { DB = oldDBForRestore; try { if (oldRawForRestore !== null) CaseStore.setRaw(oldRawForRestore); else CaseStore.remove(); } catch (restoreErr) {} ui.confirm = ''; render(); toast('پشتیبان نامعتبر است یا ذخیره‌سازی انجام نشد؛ اطلاعات فعلی حفظ شد'); }
     }
     else if (a === 'wipe') { ui.confirm = 'wipe'; render(); }
     else if (a === 'dowipe') { snapshotBeforeDestructive('before-wipe'); DB = { cases: [], lastBackup: 0 }; save(); ui.confirm = ''; toast('همه اطلاعات پاک شد'); render(); }
