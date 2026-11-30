@@ -27,5 +27,13 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   assert.equal(data.has(Auth.STORAGE_KEY),false);
   assert.equal(revokeSeen,undefined); // access token is memory-only and reload lost it
   await assert.rejects(()=>Auth.create({clientId:'',gis}).connect(),/google-oauth-client-id-missing/);
+  const networkAuth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch:async()=>{throw new Error('private network detail');},storage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}});
+  const networkConnect = networkAuth.connect();
+  await callback({access_token:'token-network',expires_in:3600,scope:'openid email '+Auth.DRIVE_SCOPE});
+  await assert.rejects(networkConnect,/google-account-identity-network-error/);
+  const scopeAuth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch,storage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}});
+  const scopeConnect = scopeAuth.connect();
+  await callback({access_token:'token-scope',expires_in:3600,scope:'openid email'});
+  await assert.rejects(scopeConnect,/google-required-scope-not-granted/);
   console.log('Google Drive auth regression tests passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
