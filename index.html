@@ -140,6 +140,7 @@ body { margin: 0; }
 <script src="js/financial-repository.js"></script>
 <script src="js/calculation-repository.js"></script>
 <script src="js/legal-calculations.js"></script>
+<script src="js/labor-calculations.js"></script>
 <script>
 (function () {
   'use strict';
@@ -971,42 +972,21 @@ body { margin: 0; }
     return labRes(rows, n);
   }
   function calcTalabat() {
-    var wage = parseNum(lv('t-wage'));
-    var minWage = parseNum(lv('t-min'));
-    var worked = parseNum(lv('t-days'));
-    var yearDays = parseNum(lv('t-yeardays', '365')) || 365;
-    var arrearsDays = parseNum(lv('t-arrears'));
-    var leaveDays = parseNum(lv('t-leave'));
-    var overtime = parseNum(lv('t-overtime'));
-    var other = parseNum(lv('t-other'));
-    var paid = parseNum(lv('t-paid'));
-    if (!wage || !minWage || !worked || worked > yearDays || yearDays < 365 || yearDays > 366) return NEED;
-    var bonusDaily = Math.min(wage * 60, minWage * 90);
-    var bonus = bonusDaily * worked / yearDays;
-    var arrears = wage * arrearsDays;
-    var leave = wage * leaveDays;
-    var gross = arrears + bonus + leave + overtime + other;
-    var net = gross - paid;
-    var rows = [
-      ['مزد روزانه مبنا', T(wage)],
-      ['مزد معوقه، ' + fa(arrearsDays) + ' روز', T(arrears)],
-      ['عیدی و پاداش متناسب با کارکرد', T(bonus)],
-      ['بازخرید مرخصی مانده، ' + fa(leaveDays) + ' روز', T(leave)],
-      ['اضافه‌کاری و سایر اقلام تأییدشده', T(overtime)],
-      ['سایر مطالبات واردشده', T(other)],
-      ['جمع مطالبات پیش از کسورات', T(gross)],
-      ['مبالغ پرداخت‌شده/علی‌الحساب', T(paid)],
-      ['مانده محاسباتی', T(net)]
-    ];
-    var notes = [
-      'این برگه برای یک سال/دوره محاسباتی طراحی شده است. اگر رابطه کار چند سال را دربرمی‌گیرد، عیدی هر سال را جداگانه با مزد و حداقل مزد همان سال محاسبه کنید.',
-      'فرمول عیدی این برگه: کمترینِ ۶۰ برابر مزد روزانه کارگر و ۹۰ برابر حداقل مزد روزانه همان سال، سپس ضرب در نسبت روزهای کارکرد به ۳۶۵ یا ۳۶۶ روز. مبنای قانونی: قانون تعیین عیدی و پاداش سالانه کارگران، مصوب ۱۳۷۰.',
-      'بازخرید مرخصی با تعداد روزهای مانده‌ای محاسبه می‌شود که کاربر وارد کرده است؛ تشخیص مانده قابل پرداخت و محدودیت‌های ذخیره مرخصی باید با سوابق و ماده ۶۶ قانون کار تطبیق شود.',
-      'مزد معوقه، اضافه‌کاری و سایر مطالبات باید با اسناد کارکرد، قرارداد، فیش‌ها و مقررات مربوط احراز شوند. اضافه‌کاری را به‌صورت مبلغ نهاییِ تأییدشده وارد کنید.',
-      'سنوات پایان کار در ابزار جداگانه «حق سنوات و پایان کار» محاسبه می‌شود تا از دوباره‌شماری جلوگیری شود. مالیات، حق بیمه و سایر کسورات در این نسخه منظور نشده‌اند.',
-      'واحد تمام ورودی‌ها و خروجی‌ها ریال است. این گزارش برآورد محاسباتی است و جایگزین احراز رابطه کار، تشخیص مبنای مزد یا نظر مرجع حل اختلاف نیست.'
-    ];
-    return labRes(rows, notes);
+    var result = DaftarLaborCalculations.calculateWorkerClaims({
+      wage: parseNum(lv('t-wage')),
+      minWage: parseNum(lv('t-min')),
+      worked: parseNum(lv('t-days')),
+      yearDays: parseNum(lv('t-yeardays', '365')) || 365,
+      arrearsDays: parseNum(lv('t-arrears')),
+      leaveDays: parseNum(lv('t-leave')),
+      overtime: parseNum(lv('t-overtime')),
+      other: parseNum(lv('t-other')),
+      paid: parseNum(lv('t-paid'))
+    });
+    if (result.error) return NEED;
+    return labRes(result.rows.map(function (row) {
+      return [row[0], row[2] ? fa(row[1]) : T(row[1])];
+    }), result.notes);
   }
   function calcBikari() {
     var c = labCfg(), min = c.minR / 10, hist = parseNum(lv('b-hist')), mar = lv('b-mar', '0') === '1', dep = Math.min(parseNum(lv('b-dep')), 4), used = parseNum(lv('b-used'));
