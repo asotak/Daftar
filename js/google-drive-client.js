@@ -1,0 +1,74 @@
+/* Google Drive v3 client for Daftar's private appDataFolder.
+ * Requires an in-memory token provider. Only encrypted Daftar envelopes pass.
+ */
+(function (root) {
+  'use strict';
+  var API = 'https://www.googleapis.com/drive/v3';
+  var MIME = 'application/vnd.daftar.encrypted-backup+json';
+  var PREFIX = 'Daftar-backup-';
+  function create(options) {
+    options = options || {};
+    if (typeof options.getAccessToken !== 'function') throw new Error('drive-token-provider-required');
+    var fetcher = options.fetch || root.fetch;
+    if (typeof fetcher !== 'function') throw new Error('drive-fetch-unavailable');
+    var validate = options.validateEnvelope;
+    if (typeof validate !== 'function') throw new Error('drive-envelope-validator-required');
+
+    async function request(url, init) {
+      var token = options.getAccessToken();
+      var headers = Object.assign({}, init && init.headers || {}, { Authorization: 'Bearer ' + token });
+      var response = await fetcher(url, Object.assign({}, init || {}, { headers: headers }));
+      if (!response || !response.ok) {
+        var status = response && response.status;
+        throw new Error(status === 401 ? 'google-token-expired-reauthorize' : 'google-drive-request-failed-' + (status || 'unknown'));
+      }
+      return response;
+    }
+    async function listBackups() {
+      var q = "name contains '" + PREFIX + "' and trashed = false";
+      var url = API + '/files?spaces=appDataFolder&q=' + encodeURIComponent(q) +
+        '&pageSize=100&orderBy=createdTime%20desc&fields=' +
+        encodeURIComponent('files(id,name,mimeType,size,createdTime,modifiedTime,appProperties),nextPageToken');
+      var response = await request(url);
+      var data = await response.json();
+      return (data.files || []).filter(function (file) {
+        return file.mimeType === MIME && file.appProperties && file.appProperties.daftarBackup === '1';
+      });
+    }
+    async function createBackup(encryptedText, fileName) {
+      validate(encryptedText);
+      var safeName = typeof fileName === 'string' && /^Daftar-backup-[A-Za-z0-9._-]{1,80}\.json$/.test(fileName)
+        ? fileName : PREFIX + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+      var boundary = 'daftar_' + Math.random().toString(36).slice(2);
+      var metadata = { name: safeName, mimeType: MIME, parents: ['appDataFolder'], appProperties: { daftarBackup: '1', format: '1' } };
+      var body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+        JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: ' + MIME +
+        '\r\n\r\n' + encryptedText + '\r\n--' + boundary + '--';
+      var response = await request(API + '/files?uploadType=multipart&fields=' +
+        encodeURIComponent('id,name,mimeType,createdTime,modifiedTime'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
+          body: body
+        });
+      var file = await response.json();
+      if (!file || typeof file.id !== 'string' || file.mimeType !== MIME) throw new Error('google-drive-upload-unverified');
+      return file;
+    }
+    async function getBackup(fileId) {
+      if (typeof fileId !== 'string' || !/^[A-Za-z0-9_-]{10,200}$/.test(fileId)) throw new Error('invalid-drive-file-id');
+      var metaResponse = await request(API + '/files/' + encodeURIComponent(fileId) + '?fields=' +
+        encodeURIComponent('id,name,mimeType,appProperties,trashed'));
+      var meta = await metaResponse.json();
+      if (!meta || meta.mimeType !== MIME || meta.trashed ||
+          !meta.appProperties || meta.appProperties.daftarBackup !== '1') throw new Error('google-drive-backup-not-found');
+      var contentResponse = await request(API + '/files/' + encodeURIComponent(fileId) + '?alt=media');
+      var encryptedText = await contentResponse.text();
+      validate(encryptedText);
+      return { id: meta.id, name: meta.name, mimeType: meta.mimeType, encryptedText: encryptedText };
+    }
+    return { listBackups: listBackups, createBackup: createBackup, getBackup: getBackup };
+  }
+  var api = { MIME: MIME, PREFIX: PREFIX, create: create };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.DaftarGoogleDriveClient = api;
+})(typeof window !== 'undefined' ? window : globalThis);
