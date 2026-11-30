@@ -1,0 +1,29 @@
+'use strict';
+const assert = require('node:assert/strict');
+const Auth = require('../js/google-drive-auth');
+const data = new Map();
+const storage = { getItem: k => data.get(k) || null, setItem: (k,v) => data.set(k,v), removeItem: k => data.delete(k) };
+let callback, promptSeen, revokeSeen;
+const gis = { initTokenClient: config => { callback=config.callback; return { requestAccessToken: opts => { promptSeen=opts && opts.prompt; } }; },
+  revoke: token => { revokeSeen=token; } };
+const fetch = async () => ({ ok:true, json:async()=>({sub:'google-sub-1',email:'owner@example.com',email_verified:true}) });
+const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch,storage});
+(async()=>{
+  const connected = auth.connect();
+  assert.equal(promptSeen,'select_account');
+  await callback({access_token:'token-one',expires_in:3600,scope:'openid email '+Auth.DRIVE_SCOPE});
+  assert.equal((await connected).account.email,'owner@example.com');
+  assert.equal(auth.getAccessToken(),'token-one');
+  assert.equal(JSON.parse(data.get(Auth.STORAGE_KEY)).sub,'google-sub-1');
+  const same = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch,storage});
+  assert.equal(same.getAccount().sub,'google-sub-1');
+  const mismatch = same.authorize();
+  await callback({access_token:'token-two',expires_in:3600,scope:'openid email '+Auth.DRIVE_SCOPE});
+  await assert.rejects(mismatch,/google-account-mismatch-disconnect-first/);
+  assert.throws(()=>same.getAccessToken(),/google-token-expired-reauthorize/);
+  same.disconnect();
+  assert.equal(data.has(Auth.STORAGE_KEY),false);
+  assert.equal(revokeSeen,undefined); // access token is memory-only and reload lost it
+  assert.throws(()=>Auth.create({clientId:'',gis}).connect(),/google-oauth-client-id-missing/);
+  console.log('Google Drive auth regression tests passed.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
