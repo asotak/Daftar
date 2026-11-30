@@ -48,6 +48,8 @@ jobs:
         run: node tests/backup-manager.test.js
       - name: Run backup crypto regression tests
         run: node tests/backup-crypto.test.js
+      - name: Run encrypted backup UI integration regression tests
+        run: node tests/backup-ui-integration.test.js
       - name: Run legal calculation regression tests
         run: node tests/legal-calculations.test.js
       - name: Run labor calculation regression tests
