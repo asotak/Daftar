@@ -1381,8 +1381,9 @@ body { margin: 0; }
       var oldWipeDB = DB, oldWipeRaw = CaseStore.getRawResult();
       if (!oldWipeRaw.ok) { ui.confirm = ''; render(); return toast('ذخیره‌سازی در دسترس نیست؛ اطلاعات پاک نشد'); }
       DB = { cases: [], lastBackup: 0 }; save();
-      var wipeRead = CaseStore.getRawResult();
-      if (!wipeRead.ok || !wipeRead.value || JSON.stringify(JSON.parse(wipeRead.value)) !== JSON.stringify(DB)) {
+      var wipeRead = CaseStore.getRawResult(), wipeVerified = false;
+      try { wipeVerified = wipeRead.ok && !!wipeRead.value && JSON.stringify(JSON.parse(wipeRead.value)) === JSON.stringify(DB); } catch (wipeVerifyError) {}
+      if (!wipeVerified) {
         DB = oldWipeDB;
         var wipeRollback = oldWipeRaw.value === null ? CaseStore.remove() : CaseStore.setRaw(oldWipeRaw.value);
         if (wipeRollback) { var wr = CaseStore.getRawResult(); wipeRollback = wr.ok && wr.value === oldWipeRaw.value; }
