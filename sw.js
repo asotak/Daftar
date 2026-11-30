@@ -1,5 +1,5 @@
 /* نسخه جدید را در هر انتشار افزایش دهید. */
-var VERSION = 'v21';
+var VERSION = 'v25';
 var CACHE = 'daftar-' + VERSION;
 var FILES = ['./', './index.html', './manifest.webmanifest', './manifest.webmanifest?v=3', './icon-192.png?v=3'];
 self.addEventListener('install', function (e) {
