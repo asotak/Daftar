@@ -94,3 +94,12 @@ The application continues to own party validation and workflow concerns, includi
 - The existing worksheet UI continues to collect inputs, format the output, and save results through the current calculation/note repositories.
 - Regression coverage: \`node tests/labor-calculations.test.js\`.
 - The extraction preserves the worksheet's current assumptions and does not independently verify legal entitlement or current-year wage rates.
+
+## Service award calculation engine
+
+- \`js/service-award-calculations.js\` extracts the existing service-award/end-of-employment calculation from the labor worksheet.
+- The module calculates completed service years, remaining days, optional proportional partial-year treatment, the existing Article 32 multiplier, and the current Article 24 one-year eligibility gate.
+- Calendar arithmetic is injected through \`addMonths\`; the UI continues to parse Persian dates with the existing date utility, so calendar behavior remains centralized and unchanged.
+- The module returns structured rows and notes. The UI remains responsible for formatting and rendering.
+- Regression coverage: \`node tests/service-award-calculations.test.js\`.
+- This is a behavior-preserving extraction, not a legal review of eligibility, wage basis, or partial-year doctrine.
