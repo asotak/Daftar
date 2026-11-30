@@ -11,7 +11,9 @@ function memoryAdapter() {
     },
     get(id) { return records.get(id) || null; },
     listByCase(caseId) { return Array.from(records.values()).filter(x => x.caseId === caseId); },
-    remove(id) { records.delete(id); }
+    remove(id) { records.delete(id); },
+    listAll() { return Array.from(records.values()); },
+    replaceAll(items) { records.clear(); items.forEach(item => records.set(item.id, item)); }
   };
 }
 
@@ -35,6 +37,24 @@ function memoryAdapter() {
   assert.equal(await store.remove('att-1', 'case-other'), false);
   assert.equal(await store.remove('att-1', 'case-1'), true);
   assert.equal(await store.get('att-1'), null);
+
+
+  const backupRecords = await store.listAll();
+  assert.equal(backupRecords.length, 0);
+  const replacement = {
+    id: 'att-restored', caseId: 'case-2', name: 'restored.pdf',
+    type: 'application/pdf', size: file.size, createdAt: 456,
+    blob: new Blob([await file.arrayBuffer()], { type: 'application/pdf' }),
+    documentKind: 'ضمیمه'
+  };
+  assert.equal(await store.replaceAll([replacement]), true);
+  assert.equal(await store.get('att-1'), null);
+  const restored = await store.get('att-restored');
+  assert.equal(restored.caseId, 'case-2');
+  assert.equal(restored.createdAt, 456);
+  assert.equal(restored.blob.size, file.size);
+  await assert.rejects(() => store.replaceAll([{ ...replacement, id: 'bad', size: 999 }]), /attachment-restore-invalid-record/);
+  assert.equal((await store.listAll()).length, 1, 'invalid replacement leaves prior records untouched');
 
   await assert.rejects(() => store.add('bad id', file), /attachment-invalid-case-id/);
   const disallowed = new File(['not allowed'], 'bad.exe', { type: 'application/x-executable' });
