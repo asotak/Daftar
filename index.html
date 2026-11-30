@@ -1479,7 +1479,9 @@ body { margin: 0; }
       var link = document.createElement('a');
       link.href = blobUrl;
       link.download = 'daftar-encrypted-backup.json';
-      link.className = 'btn primary';
+      link.id = 'bk-encrypted-download';
+      var oldDownload = document.getElementById('bk-encrypted-download');
+      if (oldDownload) oldDownload.remove();
       link.textContent = 'دریافت فایل پشتیبان رمزگذاری‌شده';
       link.style.display = 'inline-flex';
       button.parentNode.appendChild(link);
@@ -1523,9 +1525,9 @@ body { margin: 0; }
       }, { once: true });
       try {
         await navigator.clipboard.writeText(json);
-        toast('پشتیبان کامل شامل فایل‌های پیوست ساخته و کپی شد');
+        toast('پشتیبان آماده شد و متن آن کپی شد؛ برای ذخیره فایل روی گوشی، دکمه دریافت را هم بزن');
       } catch (clipboardError) {
-        toast('پشتیبان کامل شامل فایل‌های پیوست ساخته شد');
+        toast('فایل پشتیبان آماده است؛ برای ذخیره روی گوشی دکمه دریافت فایل را بزن');
       }
     } catch (error) {
       toast(error && error.message === 'storage-write-failed'
