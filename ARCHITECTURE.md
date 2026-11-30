@@ -139,3 +139,12 @@ The application continues to own party validation and workflow concerns, includi
 - `js/backup-manager.js` centralizes backup payload validation and bounded pre-destructive recovery snapshots while delegating bytes and persistence to the existing `CaseStore` adapter.
 - It preserves the legacy JSON payload and `daftar-recovery-` localStorage namespace; the application remains responsible for user confirmation, file download/upload, and transactional restore verification.
 - Recovery snapshots are capped at five by default. Regression coverage: `node tests/backup-manager.test.js`.
+
+
+## Async storage foundation (opt-in only)
+
+- `js/storage-driver.js` defines the Promise-based string key/value contract (`get`, `set`, `remove`, `keys`) and an in-memory reference driver for tests.
+- `js/indexeddb-driver.js` implements that contract with a versioned IndexedDB object store. It is intentionally not connected to the live application; the current synchronous `CaseStore` and legacy localStorage key remain authoritative.
+- `js/storage-migration.js` provides an explicit, backup-gated copy from the legacy adapter into an empty async destination. It verifies every value and the final key set, never deletes or rewrites source data, and attempts to remove partial destination writes after failure.
+- Migration must not be enabled as part of normal startup until application call sites are converted to async operations and device/browser restore tests are complete.
+- Run isolated checks with `node tests/storage-driver.test.js` and `node tests/storage-migration.test.js`.
