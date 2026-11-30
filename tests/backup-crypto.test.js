@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const Crypto = require('../js/backup-crypto');
+const BackupManager = require('../js/backup-manager');
 
 (async function () {
   const backup = {
@@ -10,6 +11,7 @@ const Crypto = require('../js/backup-crypto');
   const password = 'correct horse battery staple';
 
   assert.equal(Crypto.validateBackup(backup), true);
+  assert.equal(Crypto.validateBackup(backup), BackupManager.validBackup(backup), 'encrypted and legacy backup validators stay compatible');
   assert.equal(Crypto.validateBackup({ cases: [{ id: 1 }] }), false);
   await assert.rejects(() => Crypto.encryptBackup(backup, 'short'), /password-too-short/);
   await assert.rejects(() => Crypto.encryptBackup({ cases: [] }, password, { iterations: 99999 }), /invalid-kdf-iterations/);
@@ -35,6 +37,9 @@ const Crypto = require('../js/backup-crypto');
   badVersion.version = 2;
   await assert.rejects(() => Crypto.decryptBackup(JSON.stringify(badVersion), password), /unsupported-encrypted-backup/);
   await assert.rejects(() => Crypto.decryptBackup('not-json', password), /invalid-encrypted-backup/);
+  const malformedBase64 = JSON.parse(first);
+  malformedBase64.salt = 'AB==';
+  await assert.rejects(() => Crypto.decryptBackup(JSON.stringify(malformedBase64), password), /invalid-base64/);
   await assert.rejects(() => Crypto.encryptBackup('{"cases":[{"id":""}]}', password), /invalid-backup-payload/);
 
   console.log('Backup crypto regression tests passed.');
