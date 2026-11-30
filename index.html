@@ -295,6 +295,36 @@ body { margin: 0; }
   function save() { try { if (typeof ui !== 'undefined' && ui && ui.caseId && typeof cById === 'function') { var tc0 = cById(ui.caseId); if (tc0) tc0.touched = Date.now(); } } catch (e0) {} if (!CaseStore.save(DB)) storageOK = false; }
   var BackupManager = window.DaftarBackupManager;
   var BackupCrypto = window.DaftarBackupCrypto;
+  var BackupPayload = window.DaftarBackupPayload;
+  var attachmentStore = window.DaftarDocumentFileStore.create();
+  var attachmentLists = Object.create(null);
+  var attachmentLoading = Object.create(null);
+  function refreshAttachmentList(caseId) {
+    if (!caseId || attachmentLoading[caseId]) return;
+    attachmentLoading[caseId] = true;
+    attachmentStore.listByCase(caseId).then(function (items) {
+      attachmentLists[caseId] = items;
+      delete attachmentLoading[caseId];
+      if (ui.caseId === caseId && ui.sub === 'docs') render();
+    }).catch(function () {
+      delete attachmentLoading[caseId];
+      attachmentLists[caseId] = null;
+      if (ui.caseId === caseId && ui.sub === 'docs') render();
+    });
+  }
+  function attachmentErrorText(error) {
+    var code = error && error.message || '';
+    var messages = {
+      'attachment-file-size-limit': 'حجم هر فایل باید بیشتر از صفر و حداکثر ۲۰ مگابایت باشد',
+      'attachment-file-type-not-allowed': 'نوع این فایل پشتیبانی نمی‌شود؛ PDF، تصویر، متن یا فایل‌های Office انتخاب کنید',
+      'attachment-case-count-limit': 'تعداد فایل‌های این پرونده به سقف ۵۰۰ عدد رسیده است',
+      'attachment-indexeddb-unavailable': 'ذخیره‌سازی امن فایل در این مرورگر در دسترس نیست',
+      'attachment-db-open-blocked': 'پایگاه فایل‌ها در دستگاه مشغول است؛ صفحه‌های دیگر برنامه را ببندید',
+      'backup-attachments-too-large': 'حجم کل پیوست‌ها از سقف ۳۲ مگابایت بیشتر است',
+      'backup-too-large': 'حجم پشتیبان از حد مجاز رمزگذاری بیشتر است'
+    };
+    return messages[code] || 'عملیات فایل ناموفق بود: ' + code;
+  }
   var googleDriveAuth = window.DaftarGoogleDriveAuth.create({
     clientId: window.DAFTAR_GOOGLE_CLIENT_ID || ''
   });
@@ -892,7 +922,16 @@ body { margin: 0; }
       h += '<section class="card stack"><div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">محاسبات ثبت‌شده</h2><button class="btn primary sm" data-act="casecalc" data-id="' + c.id + '">محاسبه جدید</button></div>' + (calcs.length ? calcs.map(function(x){ return '<div class="item static"><span class="t">' + esc(x.title || 'محاسبه حقوقی') + '</span><span class="pill acc">' + dstr(x.date || today()) + '</span><button class="btn sm danger" data-act="rmcalc" data-id="' + esc(x.id || '') + '">حذف نتیجه</button><span class="s" style="white-space:pre-wrap;color:var(--ink)">' + esc(x.text || '') + '</span></div>'; }).join('') : '<div class="empty">هنوز محاسبه‌ای برای این پرونده ثبت نشده است.</div>') + '</section>';
     }
     if (ui.sub === 'docs') {
-      h += '<section class="card"><h2>افزودن مدرک</h2><div class="stack" data-form="docs">' + field('d-name', 'عنوان مدرک', '', 'data-k="name"') + '<div class="two"><label class="field"><span>نوع</span><select id="d-kind" data-k="kind">' + opts(DOCK) + '</select></label><label class="field"><span>وضعیت</span><select id="d-st" data-k="status">' + opts(DOCS) + '</select></label></div>' + field('d-where', 'محل نگهداری', '', 'data-k="where"') + '<div class="btns"><button class="btn primary" data-act="add" data-l="docs">افزودن</button></div></div><p class="muted" style="margin-bottom:0">فقط فهرست مدارک ثبت می‌شود، نه خود فایل‌ها.</p></section>';
+      if (!attachmentLists[c.id] && !attachmentLoading[c.id]) refreshAttachmentList(c.id);
+      h += '<section class="card stack"><h2 style="margin:0">پیوست واقعی پرونده</h2><p class="muted" style="margin:0">فایل‌ها به‌صورت باینری در حافظه امن همین دستگاه ذخیره می‌شوند؛ حداکثر ۲۰ مگابایت برای هر فایل و ۵۰۰ فایل برای هر پرونده. برای انتقال به دستگاه دیگر، از پشتیبان کامل استفاده کنید.</p><label class="field"><span>نوع مدرک</span><select id="attachment-kind">' + opts(DOCK) + '</select></label><label class="field"><span>انتخاب یک یا چند فایل</span><input id="case-attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,application/pdf,image/*"></label><p class="muted" style="margin:0">فرمت‌های مجاز: PDF، JPG، PNG، WebP، GIF، متن و فایل‌های Word، Excel و PowerPoint.</p>' +
+        (attachmentLists[c.id] === null ? '<div class="alert bad">خواندن فهرست فایل‌ها ناموفق بود؛ فضای ذخیره‌سازی را بررسی کنید.</div>' :
+        !attachmentLists[c.id] ? '<div class="empty">در حال خواندن فایل‌های پیوست…</div>' :
+        attachmentLists[c.id].length ? attachmentLists[c.id].map(function (a) {
+          var previewable = a.type === 'application/pdf' || a.type.indexOf('image/') === 0;
+          return '<div class="item static"><span class="t">' + esc(a.name) + '</span><span class="pill">' + fa(Math.ceil(a.size / 1024)) + ' کیلوبایت</span><span class="s">' + esc(a.type) + ' - ' + esc(DOCK[a.documentKind] || a.documentKind || 'پیوست') + '</span><div class="btns" style="grid-column:1/-1">' +
+            (previewable ? '<button class="btn sm" data-act="attachment-open" data-id="' + esc(a.id) + '">نمایش</button>' : '') +
+            '<button class="btn sm" data-act="attachment-download" data-id="' + esc(a.id) + '">دریافت فایل</button><button class="btn sm danger" data-act="attachment-remove" data-id="' + esc(a.id) + '">حذف پیوست</button></div></div>';
+        }).join('') : '<div class="empty">هنوز فایلی به این پرونده پیوست نشده است.</div>') + '</section>';
       h += '<section class="card"><h2>فهرست مدارک</h2>' + (c.docs.length ? c.docs.map(function (d) { return '<div class="item static"><span class="t">' + esc(d.name) + '</span><button class="btn sm danger" data-act="rm" data-l="docs" data-id="' + d.id + '">حذف</button><span class="s">' + esc(d.kind) + (d.where ? ' - ' + esc(d.where) : '') + '</span><label class="field" style="grid-column:1/-1"><select id="ds-' + d.id + '" data-docst="' + d.id + '" aria-label="وضعیت مدرک">' + opts(DOCS, d.status) + '</select></label></div>'; }).join('') : '<div class="empty">مدرکی ثبت نشده است.</div>') + '</section>';
     }
     if (ui.sub === 'dl') {
