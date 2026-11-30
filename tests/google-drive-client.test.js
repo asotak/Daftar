@@ -49,7 +49,7 @@ const fetch = async (url, init) => {
     fetch:async()=>{ throw new Error('Failed to fetch'); },
     validateEnvelope:()=>{}
   });
-  await assert.rejects(()=>networkFailure.getBackup('FileId0123456789'),/google-drive-network-error\|Failed to fetch/);
+  await assert.rejects(()=>networkFailure.listBackups(),/google-drive-network-error\|Failed to fetch/);
   const textError = Client.create({
     getAccessToken:()=> 'ephemeral-token',
     fetch:async()=>({ok:false,status:404,text:async()=>JSON.stringify({error:{message:'File not found',errors:[{reason:'notFound'}]}})}),
