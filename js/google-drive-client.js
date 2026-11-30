@@ -18,17 +18,35 @@
     async function request(url, init) {
       var token = options.getAccessToken();
       var headers = Object.assign({}, init && init.headers || {}, { Authorization: 'Bearer ' + token });
-      var response = await fetcher(url, Object.assign({}, init || {}, { headers: headers }));
+      var response;
+      try {
+        response = await fetcher(url, Object.assign({}, init || {}, { headers: headers }));
+      } catch (networkError) {
+        var detail = networkError && typeof networkError.message === 'string'
+          ? networkError.message.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+        throw new Error('google-drive-network-error' + (detail ? '|' + detail : ''));
+      }
       if (!response || !response.ok) {
         var status = response && response.status;
         var reason = '';
-        if (response && typeof response.json === 'function') {
+        var apiMessage = '';
+        if (response && typeof response.text === 'function') {
           try {
-            var payload = await response.json();
+            var bodyText = await response.text();
+            var payload = JSON.parse(bodyText);
             var apiError = payload && payload.error;
             var apiReason = apiError && Array.isArray(apiError.errors) && apiError.errors[0] && apiError.errors[0].reason;
             if (typeof apiReason === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(apiReason)) reason = apiReason;
-            var apiMessage = apiError && typeof apiError.message === 'string' ? apiError.message : '';
+            apiMessage = apiError && typeof apiError.message === 'string' ? apiError.message : '';
+            apiMessage = apiMessage.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+          } catch (ignored) {}
+        } else if (response && typeof response.json === 'function') {
+          try {
+            var fallbackPayload = await response.json();
+            var fallbackError = fallbackPayload && fallbackPayload.error;
+            var fallbackReason = fallbackError && Array.isArray(fallbackError.errors) && fallbackError.errors[0] && fallbackError.errors[0].reason;
+            if (typeof fallbackReason === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(fallbackReason)) reason = fallbackReason;
+            apiMessage = fallbackError && typeof fallbackError.message === 'string' ? fallbackError.message : '';
             apiMessage = apiMessage.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
           } catch (ignored) {}
         }

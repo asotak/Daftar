@@ -407,6 +407,10 @@ body { margin: 0; }
     if (message === 'popup_failed_to_open') return 'پنجره ورود گوگل باز نشد؛ اجازه بازشدن پنجره‌ها را بدهید';
     if (message === 'unknown') return 'گوگل ورود را متوقف کرد؛ دوباره تلاش کنید';
     if (message === 'google-auth-failed') return 'ورود گوگل ناموفق شد؛ دوباره تلاش کنید';
+    if (message.indexOf('google-drive-network-error') === 0) return 'ارتباط با Google Drive برقرار نشد' + (message.indexOf('|') >= 0 ? ': ' + message.split('|').slice(1).join('|') : '') + '؛ اینترنت و محدودیت شبکه را بررسی کنید';
+    if (message === 'google-drive-backup-not-found') return 'فایل پشتیبان در فضای اختصاصی این حساب پیدا نشد یا مشخصات آن معتبر نیست';
+    if (message === 'invalid-drive-file-id') return 'شناسه فایل پشتیبان معتبر نیست؛ فهرست را تازه‌سازی و دوباره انتخاب کنید';
+    if (message === 'encrypted-restore-input-missing') return 'بخش دریافت پشتیبان رمزگذاری‌شده در صفحه پیدا نشد؛ صفحه را تازه‌سازی کنید';
     if (message === 'crypto-unavailable') return 'رمزگذاری در این مرورگر در دسترس نیست';
     if (message === 'password-too-short') return 'رمز پشتیبان باید حداقل ۱۲ نویسه باشد';
     if (message === 'password-mismatch') return 'رمز و تکرار آن یکسان نیست';
@@ -421,7 +425,7 @@ body { margin: 0; }
       if (status === '403') return 'گوگل درخواست را به علت محدودیت دسترسی رد کرد (403 / ' + reason + ')';
       return 'درخواست Google Drive ناموفق شد (HTTP ' + status + ' / ' + reason + ')';
     }
-    return 'خطای نامشخص Google Drive؛ برای تشخیص، دوباره تلاش کنید';
+    return 'خطای Google Drive: ' + (message ? message.slice(0, 220) : 'بدون جزئیات خطا') + '؛ لطفاً این متن را برای بررسی ارسال کنید';
   }
   async function connectGoogleDrive() {
     try {
@@ -484,9 +488,12 @@ body { margin: 0; }
     finally { if (button) button.disabled = false; }
   }
   async function prepareGoogleDriveRestore(fileId) {
+    var stage = 'authorize';
     try {
       await googleDriveAuth.authorize();
+      stage = 'download';
       var file = await driveClient().getBackup(fileId);
+      stage = 'prepare';
       var input = document.getElementById('bk-enc-in');
       if (!input) throw new Error('encrypted-restore-input-missing');
       input.value = file.encryptedText;
@@ -494,7 +501,10 @@ body { margin: 0; }
       var password = document.getElementById('bk-dec-pass');
       if (password) password.focus();
       toast('پشتیبان دریافت شد؛ رمز آن را وارد و گزینه رمزگشایی را بزنید');
-    } catch (error) { toast(driveErrorText(error)); }
+    } catch (error) {
+      var stageLabel = stage === 'authorize' ? 'دریافت مجوز گوگل' : stage === 'download' ? 'دانلود فایل از Drive' : 'آماده‌سازی فایل';
+      toast(stageLabel + ': ' + driveErrorText(error));
+    }
   }
   function disconnectGoogleDrive() {
     if (!window.confirm('اتصال این حساب گوگل از برنامه قطع شود؟ فایل‌های پشتیبان موجود در Drive حذف نمی‌شوند.')) return;
