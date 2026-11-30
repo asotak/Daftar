@@ -32,5 +32,7 @@ jobs:
         run: node tests/party-repository.test.js
       - name: Run session repository regression tests
         run: node tests/session-repository.test.js
+      - name: Run document repository regression tests
+        run: node tests/document-repository.test.js
       - name: Run Persian date utility regression tests
         run: node tests/date-utils.test.js
