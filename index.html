@@ -141,6 +141,7 @@ body { margin: 0; }
 <script src="js/calculation-repository.js"></script>
 <script src="js/legal-calculations.js"></script>
 <script src="js/labor-calculations.js"></script>
+<script src="js/social-insurance-calculations.js"></script>
 <script src="js/service-award-calculations.js"></script>
 <script>
 (function () {
@@ -804,117 +805,42 @@ body { margin: 0; }
     nt.push('حق اولاد: ' + fa(c.kid) + ' برابر حداقل مزد روزانه برای هر فرزند. این ضریب و اینکه سقف دو فرزند هنوز اعمال می‌شود یا نه، در بخشنامه‌ی ۱۴۰۵ نبود و از منبع رسمی تأیید نشد. پیش‌فرض بدون سقف است و در صورت نیاز سقف را از فهرست بالا انتخاب کنید.');
     return labRes(rows, nt);
   }
+  function renderSocialInsurance(result) {
+    if (!result || result.status === 'missing') return NEED;
+    return labRes(result.rows.map(function (r) {
+      return [r[0], r[2] === 'money' ? T(r[1]) : r[1]];
+    }), result.notes);
+  }
   function calcBikari() {
-    var c = labCfg(), min = c.minR, hist = parseNum(lv('b-hist')), mar = lv('b-mar', '0') === '1', dep = Math.min(parseNum(lv('b-dep')), 4), used = parseNum(lv('b-used'));
-    var avg = parseNum(lv('b-avg')) || (parseNum(lv('b-tot')) / (parseNum(lv('b-days', '90')) || 90));
-    if (!avg) return NEED;
-    var row = null; UNEMP.forEach(function (r) { if (hist >= r[0] && hist <= r[1]) row = r; });
-    var base = avg * 0.55, add = dep * 0.1 * min, sum = base + add, cap = avg * 0.8, ben = Math.min(sum, cap);
-    var rows = [['متوسط مزد روزانه', T(avg)], ['۵۵ درصد متوسط مزد', T(base)]];
-    if (dep) rows.push(['افزوده برای ' + fa(dep) + ' نفر تحت تکفل', T(add)]);
-    rows.push(['سقف ۸۰ درصد متوسط مزد', T(cap)]);
-    rows.push(['مقرری روزانه', T(ben)]); rows.push(['مقرری ماهانه، سی روز', T(ben * 30)]);
-    var nt = [];
-    if (!row) { rows.push(['مدت پرداخت', 'سابقه کمتر از ۶ ماه - مشمول نیست']); nt.push('ماده ۶: حداقل ۶ ماه سابقه پرداخت بیمه لازم است، مگر در بیکاری ناشی از حوادث قهری موضوع تبصره ۲ ماده ۲.'); }
-    else {
-      var dur = (mar || dep > 0) ? row[3] : row[2], rest = Math.max(0, dur - used);
-      rows.push(['حداکثر مدت با این سابقه', fa(dur) + ' ماه']);
-      if (used) rows.push(['مانده پس از ' + fa(used) + ' ماه استفاده‌شده', fa(rest) + ' ماه']);
-      rows.push(['جمع مقرری برای مدت مانده', T(ben * 30 * rest)]);
-    }
-    if (ben < min) { rows.push(['اگر کف حداقل دستمزد اعمال شود', T(min) + ' در روز']); nt.push('مقرری محاسبه‌شده از حداقل دستمزد کمتر است. ماده ۷ می‌گوید مجموع نباید از حداقل دستمزد کمتر و از ۸۰ درصد متوسط مزد بیشتر باشد، و در این حالت دو شرط با هم نمی‌خوانند. متن قانون اولویتی نمی‌دهد.'); }
-    nt.push('روش محاسبه: ۵۵ درصد متوسط مزد، به‌اضافه ۱۰ درصد حداقل دستمزد برای هر تحت تکفل تا چهار نفر، و سقف ۸۰ درصد. ماده ۷ بند ب.');
-    nt.push('متوسط مزد: جمع دریافتی مشمول حق بیمه در ۹۰ روز آخر تقسیم بر روزهای کار. ماده ۷ تبصره ۱.');
-    nt.push('اگر زن و شوهر هر دو بیکار باشند، فقط یکی از آن‌ها از افزایش فرزندان بهره می‌برد. تبصره ۴.');
-    return labRes(rows, nt);
+    return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateUnemployment({
+      minimumDailyWage: labCfg().minR, insuredMonths: parseNum(lv('b-hist')),
+      married: lv('b-mar', '0') === '1', dependents: Math.min(parseNum(lv('b-dep')), 4),
+      usedMonths: parseNum(lv('b-used')), averageDailyWage: parseNum(lv('b-avg')),
+      last90Total: parseNum(lv('b-tot')), workDays: parseNum(lv('b-days', '90')) || 90
+    }));
   }
-  /* مستمری بازنشستگی - ماده ۷۶ و ۷۷ قانون تأمین اجتماعی */
   function calcRetire() {
-    var male = lv('r-sex', 'm') === 'm', age = parseNum(lv('r-age')), yrs = parseNum(lv('r-years')), hard = Math.min(parseNum(lv('r-hard')), yrs);
-    var avg = parseNum(lv('r-avg')) || parseNum(lv('r-tot')) / 24;
-    if (!avg || !yrs) return NEED;
-    var eff = yrs + hard * 0.5, used = Math.min(eff, 35), pen = avg * used / 30;
-    var rows = [['متوسط مزد ماهانه، دو سال آخر', T(avg)], ['سابقه پرداخت حق بیمه', fa(yrs) + ' سال']];
-    if (hard) rows.push(['سابقه با ضریب کار سخت و زیان‌آور', fa(eff) + ' سال، هر سال کار سخت یک‌ونیم سال']);
-    rows.push(['سال‌های محاسبه‌شده', fa(used) + ' از حداکثر ۳۵']);
-    rows.push(['مستمری ماهانه', T(pen)]); rows.push(['مستمری سالانه، دوازده ماه', T(pen * 12)]);
-    var routes = [];
-    if (yrs >= 20 && age >= (male ? 60 : 55)) routes.push('سن ' + (male ? 'مرد ۶۰' : 'زن ۵۵') + ' سال با حداقل ۲۰ سال سابقه');
-    if (yrs >= 30 && age >= (male ? 50 : 45)) routes.push('۳۰ سال سابقه با سن ' + (male ? '۵۰' : '۴۵') + ' سال');
-    if (yrs >= 35) routes.push('۳۵ سال سابقه، بدون شرط سنی');
-    if (hard >= 20) routes.push('۲۰ سال کار سخت و زیان‌آور، به شرط توالی ۲۰ سال یا تناوب ۲۵ سال');
-    rows.push(['برآورد شرایط بازنشستگی', routes.length ? 'با اطلاعات واردشده این مسیر محتمل است: ' + routes.join(' - ') : 'با اطلاعات واردشده هیچ‌کدام از مسیرهای شناخته‌شده محتمل نیست']);
-    var nt = ['احراز قطعی شرایط بازنشستگی با سازمان تأمین اجتماعی است. این بخش فقط برآورد است و مسیرهای انتقالی و استثناها را در نظر نمی‌گیرد. مبلغ مستمری جدا از احراز شرایط حساب شده است.', 'فرمول: یک‌سی‌ام متوسط مزد ضرب در سنوات پرداخت حق بیمه، حداکثر ۳۵ سی‌ام. ماده ۷۷. متوسط مزد: جمع مزد مشمول بیمه در دو سال آخر تقسیم بر ۲۴.'];
-    if (eff > 35) nt.push('سابقه بیش از ۳۵ سال است و مستمری به سقف ۳۵ سی‌ام رسید.');
-    nt.push('حداقل سابقه عمومی طبق جزء ۳ بند ب تبصره ۲ ماده ۷۶ به ۲۰ سال رسیده است. زنان با ۲۰ سال سابقه و ۴۲ سال سن در صورت پرداخت حق بیمه ۲۰ روز اضافه، طبق تبصره ۴ می‌توانند بازنشسته شوند.');
-    nt.push('افزایش سالانه و حداقل مستمری ۱۴۰۵ در این عدد لحاظ نشده است. اگر مستمری واقعی را از سازمان دارید، آن را ملاک قرار دهید.');
-    return labRes(rows, nt);
+    return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateRetirement({
+      male: lv('r-sex', 'm') === 'm', age: parseNum(lv('r-age')), insuredYears: parseNum(lv('r-years')),
+      hazardousYears: parseNum(lv('r-hard')), averageMonthlyWage: parseNum(lv('r-avg')),
+      last24Total: parseNum(lv('r-tot'))
+    }));
   }
-  /* ازکارافتادگی - ماده ۷۱ تا ۷۵ */
   function calcDisab() {
-    var kind = lv('d-kind', 'work'), pct = parseNum(lv('d-pct')), yrs = parseNum(lv('d-years')), dep = lv('d-dep', '0') === '1', minP = parseNum(lv('d-min'));
-    var avg = parseNum(lv('d-avg')) || (parseNum(lv('d-tot')) && parseNum(lv('d-days')) ? parseNum(lv('d-tot')) / parseNum(lv('d-days')) * 30 : 0);
-    if (!avg || (kind !== 'work' && kind !== 'nonwork' && !pct)) return NEED;
-    if (kind !== 'nonwork' && !yrs) yrs = 0;
-    var raw = avg * yrs / 30, lo = avg * 0.5, hi = avg, tot = Math.min(Math.max(raw, lo), hi), help = 0;
-    if (dep && tot < avg * 0.6) { help = Math.min(tot * 0.1, avg * 0.6 - tot); }
-    var totP = tot + help;
-    var names = { work: 'ازکارافتادگی کلی ناشی از کار - ماده ۷۱ و ۷۲', nonwork: 'ازکارافتادگی کلی غیرناشی از کار - ماده ۷۵', partial: 'ازکارافتادگی جزئی ناشی از کار - ماده ۷۳', organ: 'نقص عضو ناشی از کار - ماده ۷۴' };
-    var rows = [['نوع', names[kind]], ['متوسط مزد ماهانه، ۷۲۰ روز آخر', T(avg)]];
-    var nt = ['متوسط مزد: جمع مزد مشمول بیمه در ۷۲۰ روز قبل از حادثه یا بیماری، تقسیم بر روزهای کار، ضرب در ۳۰. ماده ۷۲ تبصره ۲.'];
-    rows.push(['مستمری پایه، یک‌سی‌ام ضرب در ' + fa(yrs) + ' سال', T(raw)]);
-    rows.push(['مستمری کلی پس از کف ۵۰ و سقف ۱۰۰ درصد', T(tot)]);
-    if (help) rows.push(['کمک ۱۰ درصد برای تحت تکفل', T(help)]);
-    if (dep && !help) nt.push('کمک ۱۰ درصد تحت تکفل فقط وقتی داده می‌شود که مستمری از ۶۰ درصد متوسط مزد کمتر باشد و جمع از ۶۰ درصد نگذرد.');
-    var final;
-    if (kind === 'work' || kind === 'nonwork') {
-      final = totP; rows.push(['مستمری ماهانه', T(final)]);
-      if (kind === 'nonwork') nt.push('شرط ماده ۷۵: حداقل حق بیمه یک سال کار، شامل ۹۰ روز در یک سال آخر، ظرف ده سال قبل از حادثه یا بیماری. تشخیص با کمیسیون پزشکی است.');
-      else nt.push('در ازکارافتادگی ناشی از کار مدت پرداخت حق بیمه شرط نیست.');
-    } else if (kind === 'partial') {
-      nt.push('ماده ۷۳ می‌گوید مستمری جزئی درصدی از مستمری کلی استحقاقی است. متن صریح نیست که کمک ۱۰ درصدی تحت تکفل در این مبنا بیاید یا نه. در این محاسبه آمده است.'); final = totP * pct / 100; rows.push(['درصد ازکارافتادگی', fa(pct) + ' درصد']); rows.push(['مستمری ماهانه، درصد ضرب در مستمری کلی', T(final)]);
-      if (pct < 33 || pct > 66) nt.push('ماده ۷۳ برای ۳۳ تا ۶۶ درصد است. عدد واردشده خارج از این محدوده است.');
-    } else {
-      final = 36 * totP * pct / 100; rows.push(['درصد نقص عضو', fa(pct) + ' درصد']); rows.push(['غرامت یک‌جا، ۳۶ برابر مستمری ضرب در درصد', T(final)]);
-      if (pct < 10 || pct > 33) nt.push('ماده ۷۴ برای ۱۰ تا ۳۳ درصد است. عدد واردشده خارج از این محدوده است.');
-    }
-    if (minP && kind !== 'organ' && final < minP) { rows.push(['اگر حداقل مستمری واردشده اعمال شود', T(minP)]); nt.push('مستمری محاسبه‌شده از حداقل مستمری وارد‌شده کمتر است. حداقل مستمری در متن‌های فرستاده‌شده نبود و باید از اعلام سازمان وارد شود.'); }
-    nt.push('تحت تکفل بودن همسر، فرزند، پدر و مادر طبق تبصره ۱ ماده ۷۲ است.');
-    return labRes(rows, nt);
+    return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateDisability({
+      kind: lv('d-kind', 'work'), percent: parseNum(lv('d-pct')), insuredYears: parseNum(lv('d-years')),
+      dependent: lv('d-dep', '0') === '1', minimumPension: parseNum(lv('d-min')),
+      averageMonthlyWage: parseNum(lv('d-avg')), wageTotal: parseNum(lv('d-tot')), workDays: parseNum(lv('d-days'))
+    }));
   }
-  /* بازماندگان - ماده ۸۰ تا ۸۴ */
   function calcSurv() {
-    var c = labCfg(), pen = parseNum(lv('v-pen')), sp = parseNum(lv('v-sp')), ch = parseNum(lv('v-ch')), orph = Math.min(parseNum(lv('v-orph')), ch), fat = lv('v-fa', '0') === '1' ? 1 : 0, mot = lv('v-mo', '0') === '1' ? 1 : 0, mode = lv('v-mode', 'pen'), yrs = parseNum(lv('v-yrs'));
-    var g = [];
-    if (sp) g.push({ n: sp > 1 ? 'هر همسر، از ' + fa(sp) + ' همسر دائم' : 'همسر', each: 0.5 / sp, cnt: sp });
-    if (ch - orph > 0) g.push({ n: 'هر فرزند', each: 0.25, cnt: ch - orph });
-    if (orph > 0) g.push({ n: 'هر فرزند فاقد پدر و مادر', each: 0.5, cnt: orph });
-    if (fat) g.push({ n: 'پدر', each: 0.2, cnt: 1 });
-    if (mot) g.push({ n: 'مادر', each: 0.2, cnt: 1 });
-    if (!g.length) return NEED;
-    var sumT = 0; g.forEach(function (s) { sumT += s.each * s.cnt; });
-    var k = sumT > 1 ? 1 / sumT : 1, rows = [], base, nt = [];
-    if (mode === 'lump') {
-      if (!yrs) return NEED;
-      base = yrs * c.minR * 30; rows.push(['غرامت یک‌جا، ' + fa(yrs) + ' ماه حداقل دستمزد', T(base)]);
-      g.forEach(function (s) { rows.push([s.n + (s.cnt > 1 ? ' - ' + fa(s.cnt) + ' نفر' : ''), T(base * s.each * k)]); });
-      nt.push('فوت با سابقه یک تا ده سال: برای هر سال سابقه، یک ماه حداقل دستمزد کارگر عادی در زمان فوت، یک‌جا و به نسبت سهام ماده ۸۳. ماده ۸۰ بند ۳ تبصره ۳.', 'حداقل دستمزد ماهانه از عدد ثبت‌شده‌ی ۱۴۰۵ حساب شد، یعنی روزانه ضرب در ۳۰. اگر فوت در سال دیگری بوده، عدد پایین صفحه را عوض کنید.');
-    } else {
-      if (!pen) return NEED;
-      base = pen; rows.push(['مستمری استحقاقی متوفی', T(pen)]);
-      var tot = 0;
-      g.forEach(function (s) { var each = pen * s.each * k; tot += each * s.cnt; rows.push([s.n + (s.cnt > 1 && s.n.indexOf('همسر') < 0 ? ' - ' + fa(s.cnt) + ' نفر' : ''), T(each) + ' در ماه']); });
-      rows.push(['جمع مستمری بازماندگان', T(tot)]);
-      nt.push('سهم‌ها طبق ماده ۸۳: همسر پنجاه درصد مستمری متوفی که بین چند همسر دائم مساوی تقسیم می‌شود، هر فرزند بیست‌وپنج درصد و اگر پدر و مادر را از دست داده باشد پنجاه درصد، پدر و مادر هر کدام بیست درصد.');
-      if (sumT > 1) nt.push('جمع سهم‌ها از ۱۰۰ درصد گذشت و سهم همه به نسبت کم شد، طبق همان ماده.');
-      nt.push('مستمری استحقاقی متوفی: اگر بازنشسته یا ازکارافتاده‌ی کلی بوده همان مستمری، و اگر در حال کار فوت کرده مستمری ازکارافتادگی کلی که برایش برقرار می‌شد. ماده ۸۳ تبصره. این عدد را از ماشین‌حساب‌های بازنشستگی و ازکارافتادگی بگیرید یا از سازمان.');
-    }
-    rows.push(['هزینه کفن و دفن، مصوبه شورای عالی', T(c.minR * 30)]);
-    nt.push('کفن و دفن: معادل حداقل دستمزد ماهانه‌ی سال فوت، طبق مصوبه‌ی ۱۳۸۶/۱۱/۲۰ شورای عالی تأمین اجتماعی. حداقل دستمزد ۱۴۰۵ ضرب در ۳۰ گرفته شد.');
-    nt.push('شرایط فوت بیمه‌شده طبق ماده ۸۰: بازنشسته، ازکارافتاده‌ی کلی مستمری‌بگیر، فوت با حداقل یک سال حق بیمه در ده سال آخر که ۹۰ روز آن در سال آخر باشد، یا فوت ناشی از کار. برای سابقه ۱۰ تا ۲۰ سال متن «به نسبت سنوات» می‌گوید و فرمول نسبت را نداده است.', 'شرایط همسر، فرزند و والدین طبق ماده ۸۱ و ۸۲ باید جداگانه احراز شود.');
-    return labRes(rows, nt);
+    return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateSurvivors({
+      minimumDailyWage: labCfg().minR, deceasedPension: parseNum(lv('v-pen')),
+      spouses: parseNum(lv('v-sp')), children: parseNum(lv('v-ch')),
+      orphanChildren: parseNum(lv('v-orph')), father: lv('v-fa', '0') === '1',
+      mother: lv('v-mo', '0') === '1', mode: lv('v-mode', 'pen'), years: parseNum(lv('v-yrs'))
+    }));
   }
-  /* غرامت دستمزد ایام بیماری - ماده ۶۲ و ۶۳ */
   function calcSick() {
     var c = labCfg(), cause = lv('k-cause', 'work'), hosp = lv('k-hosp', '0') === '1', dep = lv('k-dep', '0') === '1', days = parseNum(lv('k-days')), emp = lv('k-emp', '0') === '1';
     var avg = parseNum(lv('k-avg')) || parseNum(lv('k-tot')) / (parseNum(lv('k-wd', '90')) || 90);
