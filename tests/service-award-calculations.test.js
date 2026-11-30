@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {calculateServiceAward}=require('../js/service-award-calculations');
+const addMonths=(start,months)=>start+months*30;
+let r=calculateServiceAward({reason:'m24',startDay:0,endDay:359,wage:30000000,addMonths});
+assert.equal(r.status,'ok');assert.equal(r.years,1);assert.equal(r.remainingDays,0);assert.equal(r.amount,30000000);assert.equal(r.eligible,true);
+r=calculateServiceAward({reason:'m24',startDay:0,endDay:389,wage:30000000,addMonths});
+assert.equal(r.years,1);assert.equal(r.remainingDays,30);assert.equal(r.yearLength,30);assert.equal(r.amount,60000000);
+r=calculateServiceAward({reason:'m24',startDay:0,endDay:389,wage:30000000,proportional:false,addMonths});
+assert.equal(r.amount,30000000);assert.ok(r.notes.some(x=>x.includes('کسر سال حساب نشد')));
+r=calculateServiceAward({reason:'m32',startDay:0,endDay:359,wage:30000000,addMonths});
+assert.equal(r.multiplier,2);assert.equal(r.amount,60000000);
+r=calculateServiceAward({reason:'m24',startDay:0,endDay:329,wage:30000000,addMonths});
+assert.equal(r.eligible,false);assert.equal(r.amount,0);assert.equal(r.rows[4][1],'کمتر از یک سال - مشمول نیست');
+assert.equal(calculateServiceAward({reason:'m31',startDay:null,endDay:20,wage:1,addMonths}).status,'missing');
+assert.equal(calculateServiceAward({reason:'m31',startDay:30,endDay:20,wage:1,addMonths}).status,'invalid-range');
+assert.equal(calculateServiceAward({reason:'m27',startDay:0,endDay:359,wage:0,addMonths}).status,'missing');
+console.log('Service award calculation regression tests passed.');
