@@ -58,6 +58,10 @@
   }
 
   function validateBackup(value) {
+    if (root.DaftarBackupPayload) return root.DaftarBackupPayload.validatePayload(value);
+    if (typeof require === 'function') {
+      try { return require('./backup-payload').validatePayload(value); } catch (ignored) {}
+    }
     return !!value && typeof value === 'object' && !Array.isArray(value) &&
       Array.isArray(value.cases) && value.cases.length <= 10000 &&
       value.cases.every(function (record) {
