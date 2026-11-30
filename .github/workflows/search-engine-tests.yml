@@ -22,6 +22,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Run Google Drive auth regression tests
+        run: node tests/google-drive-auth.test.js
+      - name: Run Google Drive client regression tests
+        run: node tests/google-drive-client.test.js
       - name: Run search engine regression tests
         run: node tests/search-engine.test.js
       - name: Run case storage regression tests
