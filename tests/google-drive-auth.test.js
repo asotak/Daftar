@@ -6,7 +6,8 @@ const storage = { getItem: k => data.get(k) || null, setItem: (k,v) => data.set(
 let callback, promptSeen, revokeSeen;
 const gis = { initTokenClient: config => { callback=config.callback; return { requestAccessToken: opts => { promptSeen=opts && opts.prompt; } }; },
   revoke: token => { revokeSeen=token; } };
-const fetch = async () => ({ ok:true, json:async()=>({sub:'google-sub-1',email:'owner@example.com',email_verified:true}) });
+let profileSub = 'google-sub-1';
+const fetch = async () => ({ ok:true, json:async()=>({sub:profileSub,email:profileSub === 'google-sub-1' ? 'owner@example.com' : 'other@example.com',email_verified:true}) });
 const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch,storage});
 (async()=>{
   const connected = auth.connect();
@@ -17,6 +18,7 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   assert.equal(JSON.parse(data.get(Auth.STORAGE_KEY)).sub,'google-sub-1');
   const same = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,fetch,storage});
   assert.equal(same.getAccount().sub,'google-sub-1');
+  profileSub = 'google-sub-2';
   const mismatch = same.authorize();
   await callback({access_token:'token-two',expires_in:3600,scope:'openid email '+Auth.DRIVE_SCOPE});
   await assert.rejects(mismatch,/google-account-mismatch-disconnect-first/);
