@@ -1,0 +1,68 @@
+/* Daftar case persistence adapter.
+ * Keeps the legacy localStorage key and JSON payload unchanged.
+ * No migration, renaming, or data normalization is performed here.
+ */
+(function (root) {
+  'use strict';
+
+  function create(options) {
+    options = options || {};
+    var storageRef = options.storage || null;
+    var getStorage = options.getStorage;
+    var defaultKey = options.key || 'daftar-parvandeh-v1';
+    var onError = typeof options.onError === 'function' ? options.onError : function () {};
+
+    function storage() {
+      return typeof getStorage === 'function' ? getStorage() : storageRef;
+    }
+    function failed(error, operation) {
+      try { onError(error, operation); } catch (ignored) {}
+    }
+    function getRaw(key) {
+      try { return storage().getItem(key || defaultKey); }
+      catch (error) { failed(error, 'read'); return null; }
+    }
+    function setRaw(raw, key) {
+      try { storage().setItem(key || defaultKey, String(raw)); return true; }
+      catch (error) { failed(error, 'write'); return false; }
+    }
+    function remove(key) {
+      try { storage().removeItem(key || defaultKey); return true; }
+      catch (error) { failed(error, 'remove'); return false; }
+    }
+    function keys(prefix) {
+      var result = [];
+      try {
+        var target = storage();
+        for (var i = 0; i < target.length; i++) {
+          var key = target.key(i);
+          if (key && (!prefix || key.indexOf(prefix) === 0)) result.push(key);
+        }
+      } catch (error) { failed(error, 'keys'); }
+      return result;
+    }
+    function load() {
+      var raw = getRaw();
+      if (!raw) return null;
+      try { return JSON.parse(raw); }
+      catch (error) { failed(error, 'parse'); return null; }
+    }
+    function save(value) {
+      try { return setRaw(JSON.stringify(value)); }
+      catch (error) { failed(error, 'serialize'); return false; }
+    }
+
+    return {
+      getRaw: getRaw,
+      setRaw: setRaw,
+      remove: remove,
+      keys: keys,
+      load: load,
+      save: save
+    };
+  }
+
+  var api = { create: create };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.DaftarCaseStore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
