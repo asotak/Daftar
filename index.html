@@ -140,6 +140,7 @@ body { margin: 0; }
 <script src="js/financial-repository.js"></script>
 <script src="js/calculation-repository.js"></script>
 <script src="js/case-item-repository.js"></script>
+<script src="js/backup-manager.js"></script>
 <script src="js/legal-calculations.js"></script>
 <script src="js/labor-calculations.js"></script>
 <script src="js/social-insurance-calculations.js"></script>
@@ -284,14 +285,13 @@ body { margin: 0; }
   if (!DB.idle || DB.idle < 1) DB.idle = 45;
   normalize();
   function save() { try { if (typeof ui !== 'undefined' && ui && ui.caseId && typeof cById === 'function') { var tc0 = cById(ui.caseId); if (tc0) tc0.touched = Date.now(); } } catch (e0) {} if (!CaseStore.save(DB)) storageOK = false; }
+  var BackupManager = window.DaftarBackupManager;
   function snapshotBeforeDestructive(label) {
-    try { var raw = CaseStore.getRaw(); if (!raw) return; var key = 'daftar-recovery-' + label + '-' + Date.now(); CaseStore.setRaw(raw, key); var keys = CaseStore.keys('daftar-recovery-'); keys.sort(); while (keys.length > 5) { CaseStore.remove(keys.shift()); } } catch (e) { storageOK = false; }
+    var result = BackupManager.snapshot(CaseStore, label, { maxSnapshots: 5 });
+    if (!result.ok) storageOK = false;
+    return result.ok;
   }
-  function validBackup(o) {
-    if (!o || typeof o !== 'object' || !Array.isArray(o.cases) || o.cases.length > 10000) return false;
-    return o.cases.every(function (c) { return c && typeof c === 'object' && !Array.isArray(c) && typeof c.id === 'string' && c.id.length > 0 && (!c.parties || Array.isArray(c.parties)) && (!c.sessions || Array.isArray(c.sessions)) && (!c.deadlines || Array.isArray(c.deadlines)) && (!c.notes || Array.isArray(c.notes));
-    });
-  }
+  function validBackup(o) { return BackupManager.validBackup(o); }
   save();
   var cById = function (id) { return DaftarCaseRepository.findById(DB.cases, id); };
 
