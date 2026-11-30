@@ -29,7 +29,7 @@
             var apiReason = apiError && Array.isArray(apiError.errors) && apiError.errors[0] && apiError.errors[0].reason;
             if (typeof apiReason === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(apiReason)) reason = apiReason;
             var apiMessage = apiError && typeof apiError.message === 'string' ? apiError.message : '';
-            apiMessage = apiMessage.replace(/[\\x00-\\x1f\\x7f]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 160);
+            apiMessage = apiMessage.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
           } catch (ignored) {}
         }
         if (status === 401) throw new Error('google-token-expired-reauthorize');
@@ -59,8 +59,8 @@
       // envelope is JSON/base64) and terminate the final boundary explicitly.
       var body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
         JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: ' + MIME +
-        '\r\n\r\n' + encryptedText + '\r\n--' + boundary + '--\r\n';
-      var response = await request(API + '/files?uploadType=multipart&fields=' +
+        '\r\n\r\n' + encryptedText + '\r\n--' + boundary + '--';
+      var response = await request(UPLOAD_API + '/files?uploadType=multipart&fields=' +
         encodeURIComponent('id,name,mimeType,createdTime,modifiedTime'), {
           method: 'POST',
           headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
