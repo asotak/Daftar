@@ -9,7 +9,7 @@ const fetch = async (url, init) => {
   if (url.includes('/files?spaces=')) return response({files:[{id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME,appProperties:{daftarBackup:'1'}},{id:'other',mimeType:'application/pdf'}]});
   if (url.includes('uploadType=multipart')) return response({id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME});
   if (url.includes('alt=media')) return response(null,envelope);
-  return response({id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME,appProperties:{daftarBackup:'1'},trashed:false});
+  return response({id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME,appProperties:{daftarBackup:'1'},trashed:false,parents:['appDataFolder']});
 };
 (async()=>{
   const api=Client.create({getAccessToken:()=> 'ephemeral-token',fetch,validateEnvelope:value=>{if(value!==envelope)throw new Error('invalid-envelope');}});
