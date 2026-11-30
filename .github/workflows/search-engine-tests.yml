@@ -42,6 +42,8 @@ jobs:
         run: node tests/financial-repository.test.js
       - name: Run calculation repository regression tests
         run: node tests/calculation-repository.test.js
+      - name: Run case item repository regression tests
+        run: node tests/case-item-repository.test.js
       - name: Run legal calculation regression tests
         run: node tests/legal-calculations.test.js
       - name: Run labor calculation regression tests
