@@ -25,7 +25,8 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
   var isNavigation = e.request.mode === 'navigate';
   e.respondWith((async function () {
-    var cache = await caches.open(CACHE);\n    var cached = await cache.match(e.request);
+    var cache = await caches.open(CACHE);
+    var cached = await cache.match(e.request);
     try {
       var controller = new AbortController();
       var timer = setTimeout(function () { controller.abort(); }, 8000);
