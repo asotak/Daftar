@@ -133,6 +133,7 @@ body { margin: 0; }
 <script src="js/case-store.js"></script>
 <script src="js/case-repository.js"></script>
 <script src="js/party-repository.js"></script>
+<script src="js/session-repository.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1424,7 +1425,7 @@ body { margin: 0; }
     else if (a === 'labsave') { var sel = document.querySelector('[data-labcase]'), lc = sel && cById(sel.value); if (!lc) return toast('ابتدا پرونده را انتخاب کنید'); if (!ui.labText) return toast('نتیجه‌ای برای ثبت نیست'); ui.labcase = lc.id; ui.deskCase = lc.id; if (!Array.isArray(lc.calculations)) lc.calculations = []; var calcTitle = ({sanavat:'حق سنوات و پایان کار',talabat:'برگه مطالبات کارگر',mozd:'مزد و مزایای ۱۴۰۵',bikari:'بیمه بیکاری',retire:'مستمری بازنشستگی',disab:'ازکارافتادگی',surv:'مستمری بازماندگان',sick:'غرامت ایام بیماری',otime:'اضافه‌کار و کار شب',leave:'بازخرید مرخصی'})[ui.lab] || 'محاسبه کار و بیمه'; lc.calculations.push({id:uid(), created:Date.now(), date:today(), title:calcTitle, tool:ui.lab, text:ui.labText}); lc.notes.push({ id: uid(), date: today(), kind: 'محاسبه - ' + calcTitle, text: ui.labText }); lc.touched = Date.now(); save(); toast('محاسبه در پرونده ثبت شد'); render(); }
     else if (a === 'backtocase') { var bcid = b.getAttribute('data-id'); if (bcid && cById(bcid)) go('cases', bcid, 'calculations'); }
     else if (a === 'sesstodl' && c) {
-      var sx1 = c.sessions.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+      var sx1 = DaftarSessionRepository.findById(c.sessions, b.getAttribute('data-id'));
       if (sx1) {
         ui.sub = 'dl';
         ui.preStart = D.fmt(sx1.date);
@@ -1436,10 +1437,10 @@ body { margin: 0; }
       }
     }
     else if (a === 'sesstotl' && c) {
-      var sx2 = c.sessions.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0];
+      var sx2 = DaftarSessionRepository.findById(c.sessions, b.getAttribute('data-id'));
       if (sx2) {
         var tlTitle = 'نتیجه جلسه' + (sx2.result ? ': ' + sx2.result.trim() : (sx2.note ? ': ' + sx2.note.trim() : ''));
-        c.events.push({ id: uid(), date: sx2.date, title: tlTitle });
+        c.events.push(DaftarSessionRepository.toTimelineEvent(sx2, uid(), tlTitle));
         save();
         toast('در تایم‌لاین پرونده ثبت شد');
       }
@@ -1470,14 +1471,14 @@ body { margin: 0; }
         save(); render(); return toast(hit.length ? 'ثبت شد - این نام در پرونده دیگر هم هست: ' + hit.join('، ') : 'ثبت شد');
       }
       if (l === 'events') { if (!v.title.trim()) return toast('عنوان را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); c.events.push({ id: uid(), date: dt, title: v.title.trim() }); }
-      if (l === 'sessions') { if (dt == null) return toast('تاریخ نامعتبر است'); c.sessions.push({ id: uid(), date: dt, time: v.time.trim(), place: v.place.trim(), note: v.note.trim(), done: false }); }
+      if (l === 'sessions') { if (dt == null) return toast('تاریخ نامعتبر است'); DaftarSessionRepository.add(c.sessions, { id: uid(), date: dt, time: v.time.trim(), place: v.place.trim(), note: v.note.trim(), done: false }); }
       if (l === 'notes') { if (!v.text.trim()) return toast('متن را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); c.notes.push({ id: uid(), date: dt, kind: v.kind, text: v.text.trim() }); }
       if (l === 'docs') { if (!v.name.trim()) return toast('عنوان مدرک را بنویسید'); c.docs.push({ id: uid(), name: v.name.trim(), kind: v.kind, status: v.status, where: v.where.trim() }); }
       if (l === 'payments' || l === 'expenses') { var am = parseNum(v.amount); if (!am) return toast('مبلغ را بنویسید'); if (dt == null) return toast('تاریخ نامعتبر است'); c[l].push({ id: uid(), date: dt, amount: am, note: v.note.trim(), who: v.who }); }
       save(); render(); toast('ثبت شد');
     }
-    else if (a === 'rm' && c) { var ll = b.getAttribute('data-l'); if (ll === 'parties') c.parties = DaftarPartyRepository.removeById(c.parties, b.getAttribute('data-id')); else c[ll] = c[ll].filter(function (x) { return x.id !== b.getAttribute('data-id'); }); if (ll === 'charges') syncCharge(c); save(); render(); }
-    else if (a === 'done' && c) { (c[b.getAttribute('data-l') || 'deadlines']).forEach(function (d) { if (d.id === b.getAttribute('data-id')) d.done = !d.done; }); save(); render(); }
+    else if (a === 'rm' && c) { var ll = b.getAttribute('data-l'); if (ll === 'parties') c.parties = DaftarPartyRepository.removeById(c.parties, b.getAttribute('data-id')); else if (ll === 'sessions') c.sessions = DaftarSessionRepository.removeById(c.sessions, b.getAttribute('data-id')); else c[ll] = c[ll].filter(function (x) { return x.id !== b.getAttribute('data-id'); }); if (ll === 'charges') syncCharge(c); save(); render(); }
+    else if (a === 'done' && c) { var doneList = b.getAttribute('data-l') || 'deadlines'; if (doneList === 'sessions') DaftarSessionRepository.toggleDone(c.sessions, b.getAttribute('data-id')); else (c[doneList]).forEach(function (d) { if (d.id === b.getAttribute('data-id')) d.done = !d.done; }); save(); render(); }
     else if (a === 'rmcalc' && c) { var rid=b.getAttribute('data-id'), oldCalc=(c.calculations || []).find(function(x){return x.id===rid;}); if (!oldCalc) return toast('نتیجه محاسبه پیدا نشد'); c.calculations=c.calculations.filter(function(x){return x.id!==rid;}); c.notes=(c.notes || []).filter(function(n){return !(n.text===oldCalc.text && n.kind==='محاسبه - '+(oldCalc.title || 'محاسبه حقوقی'));}); c.touched=Date.now(); save(); render(); toast('نتیجه محاسبه از پرونده حذف شد'); }
     else if (a === 'adddl') {
       var p = b.getAttribute('data-p'), x = readDl(p); if (x.err) return toast(x.err);
@@ -1540,7 +1541,7 @@ body { margin: 0; }
     }
     if (el.id === 'cl-title' || el.id === 'cl-val') updateClaimForm();
     if (el.hasAttribute('data-dlnote') && c) { c.deadlines.forEach(function (d) { if (d.id === el.getAttribute('data-dlnote')) d.note = el.value; }); save(); return; }
-    if (el.hasAttribute('data-sessres') && c) { c.sessions.forEach(function (s) { if (s.id === el.getAttribute('data-sessres')) s.result = el.value; }); save(); return; }
+    if (el.hasAttribute('data-sessres') && c) { DaftarSessionRepository.updateResult(c.sessions, el.getAttribute('data-sessres'), el.value); save(); return; }
     if (el.hasAttribute('data-near')) { var nn = parseNum(el.value); if (nn > 0 && nn < 100) { DB.near = nn; save(); } return; }
     if (el.hasAttribute('data-idle')) { var ni = parseNum(el.value); if (ni > 0 && ni < 1000) { DB.idle = ni; save(); } return; }
     if (el.id === 'q') { ui.q = el.value; document.getElementById('caseList').innerHTML = caseListHtml(); return; }
