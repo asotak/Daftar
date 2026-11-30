@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
   var API = 'https://www.googleapis.com/drive/v3';
+  var UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
   var MIME = 'application/vnd.daftar.encrypted-backup+json';
   var PREFIX = 'Daftar-backup-';
   function create(options) {
@@ -27,10 +28,12 @@
             var apiError = payload && payload.error;
             var apiReason = apiError && Array.isArray(apiError.errors) && apiError.errors[0] && apiError.errors[0].reason;
             if (typeof apiReason === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(apiReason)) reason = apiReason;
+            var apiMessage = apiError && typeof apiError.message === 'string' ? apiError.message : '';
+            apiMessage = apiMessage.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
           } catch (ignored) {}
         }
         if (status === 401) throw new Error('google-token-expired-reauthorize');
-        throw new Error('google-drive-request-failed-' + (status || 'unknown') + (reason ? '-' + reason : ''));
+        throw new Error('google-drive-request-failed-' + (status || 'unknown') + (reason ? '-' + reason : '') + (apiMessage ? '|' + apiMessage : ''));
       }
       return response;
     }
@@ -51,13 +54,12 @@
         ? fileName : PREFIX + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
       var boundary = 'daftar_' + Math.random().toString(36).slice(2);
       var metadata = { name: safeName, mimeType: MIME, parents: ['appDataFolder'], appProperties: { daftarBackup: '1', format: '1' } };
-      // Google Drive's multipart parser expects CRLF framing, including after
-      // the closing delimiter. Keep the payload ASCII-safe (the encrypted
-      // envelope is JSON/base64) and terminate the final boundary explicitly.
+      // Match Google's documented multipart framing exactly. The final delimiter
+      // is preceded by CRLF and is not followed by an extra line ending.
       var body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
         JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: ' + MIME +
-        '\r\n\r\n' + encryptedText + '\r\n--' + boundary + '--\r\n';
-      var response = await request(API + '/files?uploadType=multipart&fields=' +
+        '\r\n\r\n' + encryptedText + '\r\n--' + boundary + '--';
+      var response = await request(UPLOAD_API + '/files?uploadType=multipart&fields=' +
         encodeURIComponent('id,name,mimeType,createdTime,modifiedTime'), {
           method: 'POST',
           headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
