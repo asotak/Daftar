@@ -16,3 +16,9 @@ This branch is the first safe migration step toward a modular web/PWA/Android ap
 - Move one responsibility at a time; do not rewrite the entire 250 KB application in one risky change.
 - Keep the web/PWA entry point compatible while preparing a Capacitor Android wrapper.
 - Search must remain independent from UI, storage and calculation modules so it can index cases, clients, documents, notes and deadlines later.
+
+## Persian date utilities
+
+- `js/date-utils.js` owns the existing Jalali/Gregorian conversion and date parsing helpers (`SDate`).
+- The module is loaded before the main application script and keeps the same browser global API, so existing callers continue to use `window.SDate` unchanged.
+- It also exports through CommonJS for isolated Node regression tests.
