@@ -86,3 +86,11 @@ The application continues to own party validation and workflow concerns, includi
 - The general calculator UI remains responsible for input collection, notices, display, and saving results to the existing case model.
 - Regression coverage: `node tests/legal-calculations.test.js`.
 - This extraction preserves the existing formula and assumptions; it does not establish legal entitlement under Civil Code Article 522 or cheque case law.
+
+## Labor calculation engine
+
+- \`js/labor-calculations.js\` contains pure calculation logic for the worker claims worksheet: proportional annual bonus, wage arrears, unused leave, approved overtime/other claims, advances already paid, and the remaining balance.
+- The module returns structured rows and legal-context notes without reading the DOM, formatting currency, or modifying case storage.
+- The existing worksheet UI continues to collect inputs, format the output, and save results through the current calculation/note repositories.
+- Regression coverage: \`node tests/labor-calculations.test.js\`.
+- The extraction preserves the worksheet's current assumptions and does not independently verify legal entitlement or current-year wage rates.
