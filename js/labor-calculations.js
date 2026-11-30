@@ -12,9 +12,9 @@ function calculateWorkerClaims(input){
   var gross=arrears+bonus+leave+overtime+other,net=gross-paid;
   var rows=[
     ['مزد روزانه مبنا',wage,false],
-    ['مزد معوقه، '+arrearsDays+' روز',arrears,false],
+    ['مزد معوقه، '+arrearsDays+' روز',arrears],
     ['عیدی و پاداش متناسب با کارکرد',bonus,false],
-    ['بازخرید مرخصی مانده، '+leaveDays+' روز',leave,false],
+    ['بازخرید مرخصی مانده، '+leaveDays+' روز',leave],
     ['اضافه‌کاری و سایر اقلام تأییدشده',overtime,false],
     ['سایر مطالبات واردشده',other,false],
     ['جمع مطالبات پیش از کسورات',gross,false],
