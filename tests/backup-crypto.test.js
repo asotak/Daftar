@@ -29,6 +29,22 @@ const BackupManager = require('../js/backup-manager');
   const invalidEnvelope = JSON.parse(first); invalidEnvelope.salt = 'AB==';
   assert.equal(Crypto.validateEncryptedBackup(JSON.stringify(invalidEnvelope)), false);
   assert.deepEqual(await Crypto.decryptBackup(first, password), backup);
+
+  const attachmentBytes = Buffer.from([7, 8, 9, 250]);
+  const backupWithAttachment = {
+    cases: backup.cases,
+    backupFormat: 'daftar-backup-payload',
+    backupVersion: 2,
+    attachments: [{
+      id: 'att-crypto', caseId: 'case-1', name: 'evidence.pdf',
+      type: 'application/pdf', size: attachmentBytes.length, createdAt: 123,
+      documentKind: 'اصل', data: attachmentBytes.toString('base64')
+    }]
+  };
+  assert.equal(Crypto.validateBackup(backupWithAttachment), true);
+  const encryptedWithAttachment = await Crypto.encryptBackup(backupWithAttachment, password, { iterations: 100000 });
+  assert.deepEqual(await Crypto.decryptBackup(encryptedWithAttachment, password), backupWithAttachment);
+
   await assert.rejects(() => Crypto.decryptBackup(first, 'a different sufficiently long password'), /decryption-failed/);
 
   const tampered = JSON.parse(first);

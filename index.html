@@ -295,10 +295,43 @@ body { margin: 0; }
   function save() { try { if (typeof ui !== 'undefined' && ui && ui.caseId && typeof cById === 'function') { var tc0 = cById(ui.caseId); if (tc0) tc0.touched = Date.now(); } } catch (e0) {} if (!CaseStore.save(DB)) storageOK = false; }
   var BackupManager = window.DaftarBackupManager;
   var BackupCrypto = window.DaftarBackupCrypto;
+  var BackupPayload = window.DaftarBackupPayload;
+  var attachmentStore = window.DaftarDocumentFileStore.create();
+  var attachmentLists = Object.create(null);
+  var attachmentLoading = Object.create(null);
+  function refreshAttachmentList(caseId) {
+    if (!caseId || attachmentLoading[caseId]) return;
+    attachmentLoading[caseId] = true;
+    attachmentStore.listByCase(caseId).then(function (items) {
+      attachmentLists[caseId] = items;
+      delete attachmentLoading[caseId];
+      if (ui.caseId === caseId && ui.sub === 'docs') render();
+    }).catch(function () {
+      delete attachmentLoading[caseId];
+      attachmentLists[caseId] = null;
+      if (ui.caseId === caseId && ui.sub === 'docs') render();
+    });
+  }
+  function attachmentErrorText(error) {
+    var code = error && error.message || '';
+    var messages = {
+      'attachment-file-size-limit': 'حجم هر فایل باید بیشتر از صفر و حداکثر ۲۰ مگابایت باشد',
+      'attachment-file-type-not-allowed': 'نوع این فایل پشتیبانی نمی‌شود؛ PDF، تصویر، متن یا فایل‌های Office انتخاب کنید',
+      'attachment-case-count-limit': 'تعداد فایل‌های این پرونده به سقف ۵۰۰ عدد رسیده است',
+      'attachment-total-count-limit': 'تعداد کل فایل‌های برنامه به سقف ۵۰۰۰ عدد رسیده است',
+      'attachment-total-size-limit': 'حجم کل فایل‌های پیوست از سقف ۳۲ مگابایت بیشتر می‌شود',
+      'attachment-indexeddb-unavailable': 'ذخیره‌سازی امن فایل در این مرورگر در دسترس نیست',
+      'attachment-db-open-blocked': 'پایگاه فایل‌ها در دستگاه مشغول است؛ صفحه‌های دیگر برنامه را ببندید',
+      'backup-attachments-too-large': 'حجم کل پیوست‌ها از سقف ۳۲ مگابایت بیشتر است',
+      'backup-too-large': 'حجم پشتیبان از حد مجاز رمزگذاری بیشتر است'
+    };
+    return messages[code] || 'عملیات فایل ناموفق بود: ' + code;
+  }
   var googleDriveAuth = window.DaftarGoogleDriveAuth.create({
     clientId: window.DAFTAR_GOOGLE_CLIENT_ID || ''
   });
   var driveBackupList = [];
+  var restorePreview = null;
   function driveClient() {
     return window.DaftarGoogleDriveClient.create({
       getAccessToken: function () { return googleDriveAuth.getAccessToken(); },
@@ -340,7 +373,8 @@ body { margin: 0; }
     DB.lastBackup = Date.now();
     save();
     if (!storageOK) throw new Error('storage-write-failed');
-    var snapshotText = JSON.stringify(DB);
+    var payload = await BackupPayload.create(DB, attachmentStore);
+    var snapshotText = JSON.stringify(payload);
     if (!BackupCrypto.validateBackup(JSON.parse(snapshotText))) throw new Error('invalid-backup-payload');
     return BackupCrypto.encryptBackup(snapshotText, password);
   }
@@ -892,7 +926,16 @@ body { margin: 0; }
       h += '<section class="card stack"><div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">محاسبات ثبت‌شده</h2><button class="btn primary sm" data-act="casecalc" data-id="' + c.id + '">محاسبه جدید</button></div>' + (calcs.length ? calcs.map(function(x){ return '<div class="item static"><span class="t">' + esc(x.title || 'محاسبه حقوقی') + '</span><span class="pill acc">' + dstr(x.date || today()) + '</span><button class="btn sm danger" data-act="rmcalc" data-id="' + esc(x.id || '') + '">حذف نتیجه</button><span class="s" style="white-space:pre-wrap;color:var(--ink)">' + esc(x.text || '') + '</span></div>'; }).join('') : '<div class="empty">هنوز محاسبه‌ای برای این پرونده ثبت نشده است.</div>') + '</section>';
     }
     if (ui.sub === 'docs') {
-      h += '<section class="card"><h2>افزودن مدرک</h2><div class="stack" data-form="docs">' + field('d-name', 'عنوان مدرک', '', 'data-k="name"') + '<div class="two"><label class="field"><span>نوع</span><select id="d-kind" data-k="kind">' + opts(DOCK) + '</select></label><label class="field"><span>وضعیت</span><select id="d-st" data-k="status">' + opts(DOCS) + '</select></label></div>' + field('d-where', 'محل نگهداری', '', 'data-k="where"') + '<div class="btns"><button class="btn primary" data-act="add" data-l="docs">افزودن</button></div></div><p class="muted" style="margin-bottom:0">فقط فهرست مدارک ثبت می‌شود، نه خود فایل‌ها.</p></section>';
+      if (!attachmentLists[c.id] && !attachmentLoading[c.id]) refreshAttachmentList(c.id);
+      h += '<section class="card stack"><h2 style="margin:0">پیوست واقعی پرونده</h2><p class="muted" style="margin:0">فایل‌ها به‌صورت باینری در حافظه امن همین دستگاه ذخیره می‌شوند؛ حداکثر ۲۰ مگابایت برای هر فایل و ۵۰۰ فایل برای هر پرونده. برای انتقال به دستگاه دیگر، از پشتیبان کامل استفاده کنید.</p><label class="field"><span>نوع مدرک</span><select id="attachment-kind">' + opts(DOCK) + '</select></label><label class="field"><span>انتخاب یک یا چند فایل</span><input id="case-attachments" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,application/pdf,image/*"></label><p class="muted" style="margin:0">فرمت‌های مجاز: PDF، JPG، PNG، WebP، GIF، متن و فایل‌های Word، Excel و PowerPoint.</p>' +
+        (attachmentLists[c.id] === null ? '<div class="alert bad">خواندن فهرست فایل‌ها ناموفق بود؛ فضای ذخیره‌سازی را بررسی کنید.</div>' :
+        !attachmentLists[c.id] ? '<div class="empty">در حال خواندن فایل‌های پیوست…</div>' :
+        attachmentLists[c.id].length ? attachmentLists[c.id].map(function (a) {
+          var previewable = a.type === 'application/pdf' || a.type.indexOf('image/') === 0;
+          return '<div class="item static"><span class="t">' + esc(a.name) + '</span><span class="pill">' + fa(Math.ceil(a.size / 1024)) + ' کیلوبایت</span><span class="s">' + esc(a.type) + ' - ' + esc(DOCK[a.documentKind] || a.documentKind || 'پیوست') + '</span><div class="btns" style="grid-column:1/-1">' +
+            (previewable ? '<button class="btn sm" data-act="attachment-open" data-id="' + esc(a.id) + '">نمایش</button>' : '') +
+            '<button class="btn sm" data-act="attachment-download" data-id="' + esc(a.id) + '">دریافت فایل</button><button class="btn sm danger" data-act="attachment-remove" data-id="' + esc(a.id) + '">حذف پیوست</button></div></div>';
+        }).join('') : '<div class="empty">هنوز فایلی به این پرونده پیوست نشده است.</div>') + '</section>';
       h += '<section class="card"><h2>فهرست مدارک</h2>' + (c.docs.length ? c.docs.map(function (d) { return '<div class="item static"><span class="t">' + esc(d.name) + '</span><button class="btn sm danger" data-act="rm" data-l="docs" data-id="' + d.id + '">حذف</button><span class="s">' + esc(d.kind) + (d.where ? ' - ' + esc(d.where) : '') + '</span><label class="field" style="grid-column:1/-1"><select id="ds-' + d.id + '" data-docst="' + d.id + '" aria-label="وضعیت مدرک">' + opts(DOCS, d.status) + '</select></label></div>'; }).join('') : '<div class="empty">مدرکی ثبت نشده است.</div>') + '</section>';
     }
     if (ui.sub === 'dl') {
@@ -1374,7 +1417,7 @@ body { margin: 0; }
       driveSettingsHtml() +
       '<section class="card stack"><h2 style="margin:0">پشتیبان رمزگذاری‌شده</h2><p class="muted" style="margin:0">پرونده‌ها پیش از ساخت فایل، روی همین دستگاه با رمز شما رمزگذاری می‌شوند. رمز باید حداقل ۱۲ نویسه داشته باشد. این رمز در برنامه ذخیره نمی‌شود؛ اگر آن را فراموش کنید، بازیابی ممکن نیست.</p><label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-enc-pass" autocomplete="new-password" maxlength="256"></label><label class="field"><span>تکرار رمز</span><input type="password" id="bk-enc-confirm" autocomplete="new-password" maxlength="256"></label><div class="btns"><button class="btn primary" data-act="export-encrypted">ساخت و دریافت فایل رمزگذاری‌شده</button></div><p class="muted" style="margin:0">فایل خروجی را می‌توانید به گوشی دیگر منتقل کنید؛ برای بازیابی در آن گوشی به همین رمز نیاز دارید.</p></section>'
       '<section class="card stack"><h2 style="margin:0">بازیابی پشتیبان رمزگذاری‌شده</h2><p class="muted" style="margin:0">فایل رمزگذاری‌شده را انتخاب کنید یا متن آن را بچسبانید. پس از واردکردن رمز و رمزگشایی موفق، اطلاعات برای بررسی نهایی آماده می‌شود؛ جایگزینی فقط با تأیید جداگانه شما انجام خواهد شد.</p><label class="field"><span>فایل رمزگذاری‌شده</span><input type="file" id="bk-enc-file" accept=".json,application/json"></label><label class="field"><span>یا متن فایل رمزگذاری‌شده</span><textarea class="big" id="bk-enc-in"></textarea></label><label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-dec-pass" autocomplete="current-password" maxlength="256"></label><div class="btns"><button class="btn" data-act="decrypt-prepare">رمزگشایی و آماده‌سازی بازیابی</button></div></section>' +
-      '<section class="card stack"><h2 style="margin:0">بازیابی پشتیبان معمولی</h2><p class="muted" style="margin:0">فایل پشتیبان معمولی را انتخاب کنید یا متن آن را اینجا بچسبانید. بازیابی، اطلاعات فعلی را جایگزین می‌کند.</p><label class="field"><span>فایل پشتیبان</span><input type="file" id="bk-file" accept=".json,application/json"></label><label class="field"><span>یا متن پشتیبان</span><textarea class="big" id="bk-in"></textarea></label><div class="btns">' + (ui.confirm === 'imp' ? '<button class="btn danger" data-act="doimport">تأیید جایگزینی</button><button class="btn" data-act="cancel">انصراف</button>' : '<button class="btn" data-act="import">بازیابی از متن</button>') + '</div></section>' +
+      '<section class="card stack"><h2 style="margin:0">بازیابی پشتیبان معمولی</h2><p class="muted" style="margin:0">فایل پشتیبان معمولی را انتخاب کنید یا متن آن را اینجا بچسبانید. بازیابی، اطلاعات فعلی و همه فایل‌های پیوست را با محتوای پشتیبان جایگزین می‌کند؛ در پشتیبان‌های قدیمی، فایل‌های پیوست فعلی نیز حذف خواهند شد.</p><label class="field"><span>فایل پشتیبان</span><input type="file" id="bk-file" accept=".json,application/json"></label><label class="field"><span>یا متن پشتیبان</span><textarea class="big" id="bk-in"></textarea></label>' + (ui.confirm === 'imp' && restorePreview ? '<div class="alert">' + fa(restorePreview.cases) + ' پرونده و ' + fa(restorePreview.attachments) + ' فایل پیوست در این نسخه وجود دارد. ' + (restorePreview.legacy ? 'این پشتیبان قدیمی فایل پیوست ندارد؛ با تأیید، فایل‌های فعلی نیز حذف می‌شوند.' : 'پس از تأیید، اطلاعات و فایل‌های پیوست فعلی با این نسخه جایگزین می‌شوند.') + '</div>' : '') + '<div class="btns">' + (ui.confirm === 'imp' ? '<button class="btn danger" data-act="doimport">تأیید جایگزینی</button><button class="btn" data-act="cancel">انصراف</button>' : '<button class="btn" data-act="import">بازیابی از متن</button>') + '</div></section>' +
       '<section class="card stack"><h2 style="margin:0">میز محاسبات حقوقی</h2><p class="muted" style="margin:0">مرکز ابزارهای محاسباتی کار، بیمه، ارث، خسارات، اسناد تجاری و سایر دعاوی.</p><div class="btns"><button class="btn primary" data-act="deskopen">ورود به میز محاسبات</button></div></section>' +
       '<section class="card stack"><h2 style="margin:0">نصاب تجدیدنظر</h2><p class="muted" style="margin:0">طبق متن ماده ۳۳۱ آ.د.م، دعاوی مالی با خواسته بیش از سه میلیون ریال قابل تجدیدنظر است. اگر این مبلغ در قانون جاری تغییر کرده، اینجا اصلاح شود تا راهنمای اعتراض بر همان اساس کار کند.</p>' + field('lim', 'نصاب - ریال', money(DB.limit), 'data-limit data-sep class="ltr" inputmode="numeric"') + '</section>' +
       '<section class="card stack"><h2 style="margin:0">وضعیت خودکار پرونده‌ها</h2><p class="muted" style="margin:0">پرونده‌ای که مهلت بازش از این تعداد روز نزدیک‌تر باشد قرمز می‌شود، و پرونده‌ای که بدون مهلت و جلسه‌ی باز این مدت دست نخورد راکد حساب می‌شود.</p><div class="two">' + field('nr', 'مهلت نزدیک - روز', fa(DB.near), 'data-near class="ltr" inputmode="numeric"') + field('id', 'راکد پس از - روز', fa(DB.idle), 'data-idle class="ltr" inputmode="numeric"') + '</div></section>' +
@@ -1440,6 +1483,92 @@ body { margin: 0; }
       if (button) button.disabled = false;
     }
   }
+  async function exportPlainBackup() {
+    var button = app.querySelector('[data-act="export"]');
+    try {
+      if (button) button.disabled = true;
+      DB.lastBackup = Date.now();
+      save();
+      if (!storageOK) throw new Error('storage-write-failed');
+      var payload = await BackupPayload.create(DB, attachmentStore);
+      var json = JSON.stringify(payload);
+      var ta = document.getElementById('bk-out');
+      if (ta) { ta.hidden = false; ta.value = json; ta.focus(); ta.select(); }
+      var url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      var link = document.createElement('a');
+      link.href = url; link.download = 'daftar-parvandeh-backup.json';
+      document.body.appendChild(link); link.click(); link.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      try {
+        await navigator.clipboard.writeText(json);
+        toast('پشتیبان کامل شامل فایل‌های پیوست ساخته و کپی شد');
+      } catch (clipboardError) {
+        toast('پشتیبان کامل شامل فایل‌های پیوست ساخته شد');
+      }
+    } catch (error) {
+      toast(error && error.message === 'storage-write-failed'
+        ? 'ذخیره اطلاعات ناموفق بود؛ پشتیبان ساخته نشد'
+        : attachmentErrorText(error));
+    } finally { if (button) button.disabled = false; }
+  }
+
+  async function applyPreparedBackupRestore() {
+    var oldDB = DB, oldRaw = null, oldAttachments = null;
+    var rollbackOK = true;
+    try {
+      var read = CaseStore.getRawResult();
+      if (!read.ok) throw new Error('storage-read-failed');
+      oldRaw = read.value;
+      var parsed = JSON.parse(document.getElementById('bk-in').value);
+      var decoded = BackupPayload.decode(parsed);
+      if (!validBackup(decoded.database)) throw new Error('invalid-backup');
+      oldAttachments = await attachmentStore.listAll();
+      if (!snapshotBeforeDestructive('before-restore')) throw new Error('snapshot-failed');
+      DB = decoded.database;
+      normalize();
+      save();
+      var dbCheck = CaseStore.getRawResult();
+      if (!dbCheck.ok || !dbCheck.value) throw new Error('storage-verification-failed');
+      var checkedDB = JSON.parse(dbCheck.value);
+      if (!validBackup(checkedDB) || JSON.stringify(checkedDB) !== JSON.stringify(DB)) {
+        throw new Error('storage-integrity-failed');
+      }
+      await attachmentStore.replaceAll(decoded.attachments);
+      var checkedAttachments = await attachmentStore.listAll();
+      if (checkedAttachments.length !== decoded.attachments.length ||
+          !decoded.attachments.every(function (item) {
+            return checkedAttachments.some(function (stored) {
+              return stored.id === item.id && stored.caseId === item.caseId &&
+                stored.size === item.size && stored.type === item.type;
+            });
+          })) throw new Error('attachment-restore-verification-failed');
+      attachmentLists = Object.create(null);
+      ui.confirm = '';
+      restorePreview = null;
+      toast('بازیابی کامل شد؛ اطلاعات پرونده و ' + decoded.attachments.length + ' فایل پیوست بازیابی شد');
+      render();
+    } catch (error) {
+      DB = oldDB;
+      if (oldAttachments) {
+        try { await attachmentStore.replaceAll(oldAttachments); }
+        catch (attachmentRollbackError) { rollbackOK = false; }
+      }
+      if (oldRaw === null) rollbackOK = CaseStore.remove() && rollbackOK;
+      else rollbackOK = CaseStore.setRaw(oldRaw) && rollbackOK;
+      if (rollbackOK) {
+        var rollbackRead = CaseStore.getRawResult();
+        rollbackOK = rollbackRead.ok && rollbackRead.value === oldRaw;
+      }
+      if (!rollbackOK) storageOK = false;
+      ui.confirm = '';
+      restorePreview = null;
+      render();
+      toast(rollbackOK
+        ? (error && error.message === 'snapshot-failed' ? 'نسخه بازیابی ساخته نشد؛ هیچ اطلاعاتی تغییر نکرد' : 'بازیابی انجام نشد؛ اطلاعات قبلی بازگردانده شد')
+        : 'خطا در بازیابی و بازگردانی؛ برنامه را نبندید و از نسخه‌های پشتیبان استفاده کنید');
+    }
+  }
+
   async function decryptBackupForRestore() {
     var input = document.getElementById('bk-enc-in');
     var pass = document.getElementById('bk-dec-pass');
@@ -1452,6 +1581,7 @@ body { margin: 0; }
       if (button) button.disabled = true;
       var restored = await BackupCrypto.decryptBackup(input.value.trim(), password);
       if (!validBackup(restored)) throw new Error('invalid-backup');
+      restorePreview = { cases: restored.cases.length, attachments: Array.isArray(restored.attachments) ? restored.attachments.length : 0, legacy: restored.backupFormat !== BackupPayload.FORMAT };
       ui.confirm = 'imp';
       render();
       var plainInput = document.getElementById('bk-in');
@@ -1542,7 +1672,7 @@ body { margin: 0; }
     else if (a === 'fs') { ui.fs = b.getAttribute('data-v'); render(); }
     else if (a === 'newcase') { var n = blankCase(); DaftarCaseRepository.create(DB.cases, n); save(); go('cases', n.id, 'info'); }
     else if (a === 'askdel') { ui.confirm = 'del'; render(); }
-    else if (a === 'cancel') { ui.confirm = ''; render(); }
+    else if (a === 'cancel') { ui.confirm = ''; restorePreview = null; render(); }
     else if (a === 'delcase') { DB.cases = DaftarCaseRepository.removeById(DB.cases, ui.caseId); save(); toast('پرونده حذف شد'); go('cases'); }
     else if (a === 'add' && c) {
       var l = b.getAttribute('data-l'), v = formVals(l), dt = D.parse(v.date);
@@ -1580,6 +1710,25 @@ body { margin: 0; }
       if (p === 'calc') { if (!Array.isArray(tc.calculations)) tc.calculations = []; DaftarCalculationRepository.add(tc.calculations, { id: uid(), created: Date.now(), date: today(), title: 'محاسبه مهلت: ' + deadlineTitle, tool: 'deadline', text: 'مبدأ: ' + dstr(x.start) + '\nآخرین روز مهلت: ' + dstr(x.r.end) + '\nمبنای قانونی: ' + (x.rule.ref || 'طبق قاعده انتخاب‌شده') + (x.note ? '\nیادداشت: ' + x.note : '') }); }
       save(); toast('مهلت و نتیجه محاسبه در پرونده ثبت شد'); render();
     }
+    else if (a === 'attachment-remove' && c) {
+      attachmentStore.remove(b.getAttribute('data-id'), c.id).then(function (removed) {
+        if (!removed) return toast('فایل پیوست پیدا نشد');
+        delete attachmentLists[c.id];
+        refreshAttachmentList(c.id);
+        toast('پیوست حذف شد');
+      }).catch(function (error) { toast(attachmentErrorText(error)); });
+    }
+    else if ((a === 'attachment-open' || a === 'attachment-download') && c) {
+      attachmentStore.get(b.getAttribute('data-id')).then(function (record) {
+        if (!record || record.caseId !== c.id) return toast('فایل پیوست پیدا نشد');
+        var url = URL.createObjectURL(record.blob), link = document.createElement('a');
+        link.href = url;
+        if (a === 'attachment-open') { link.target = '_blank'; link.rel = 'noopener'; }
+        else link.download = record.name;
+        document.body.appendChild(link); link.click(); link.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      }).catch(function (error) { toast(attachmentErrorText(error)); });
+    }
     else if (a === 'drive-connect') { connectGoogleDrive(); }
     else if (a === 'drive-backup') { backupToGoogleDrive(); }
     else if (a === 'drive-list') { listGoogleDriveBackups(); }
@@ -1587,42 +1736,20 @@ body { margin: 0; }
     else if (a === 'drive-disconnect') { disconnectGoogleDrive(); }
     else if (a === 'export-encrypted') { createEncryptedBackup(); }
     else if (a === 'decrypt-prepare') { decryptBackupForRestore(); }
-    else if (a === 'export') {
-      DB.lastBackup = Date.now(); save();
-      var json = JSON.stringify(DB), ta = document.getElementById('bk-out'); ta.hidden = false; ta.value = json; ta.focus(); ta.select();
-      try { var u = URL.createObjectURL(new Blob([json], { type: 'application/json' })), an = document.createElement('a'); an.href = u; an.download = 'daftar-parvandeh-backup.json'; document.body.appendChild(an); an.click(); an.remove(); } catch (er) {}
-      try { navigator.clipboard.writeText(json).then(function () { toast('پشتیبان کپی شد و فایل ساخته شد'); }, function () { toast('متن پشتیبان را انتخاب و کپی کنید'); }); } catch (er2) { toast('متن پشتیبان را انتخاب و کپی کنید'); }
+    else if (a === 'export') { exportPlainBackup(); }
+    else if (a === 'import') {
+      var importText = document.getElementById('bk-in').value;
+      var importPayload;
+      try { importPayload = JSON.parse(importText); }
+      catch (importError) { return toast('متن پشتیبان JSON معتبر نیست'); }
+      if (!BackupPayload.validatePayload(importPayload)) return toast('ساختار پشتیبان معتبر نیست یا فایل‌های پیوست آسیب دیده‌اند');
+      restorePreview = { cases: importPayload.cases.length, attachments: Array.isArray(importPayload.attachments) ? importPayload.attachments.length : 0, legacy: importPayload.backupFormat !== BackupPayload.FORMAT };
+      ui.confirm = 'imp';
+      render();
+      var importTarget = document.getElementById('bk-in');
+      if (importTarget) importTarget.value = importText;
     }
-    else if (a === 'import') { ui.confirm = 'imp'; var keep = document.getElementById('bk-in').value; render(); document.getElementById('bk-in').value = keep; }
-    else if (a === 'doimport') {
-      var oldDBForRestore = DB, oldRawForRestore = null;
-      try {
-        var oldRead = CaseStore.getRawResult();
-        if (!oldRead.ok) throw new Error('storage-read-failed');
-        oldRawForRestore = oldRead.value;
-        var o = JSON.parse(document.getElementById('bk-in').value);
-        if (!validBackup(o)) throw new Error('invalid-backup');
-        if (!snapshotBeforeDestructive('before-restore')) throw new Error('snapshot-failed');
-        DB = o; normalize(); save();
-        var checkRead = CaseStore.getRawResult();
-        if (!checkRead.ok || !checkRead.value) throw new Error('storage-verification-failed');
-        var checkDB = JSON.parse(checkRead.value);
-        if (!validBackup(checkDB) || JSON.stringify(checkDB) !== JSON.stringify(DB)) throw new Error('storage-integrity-failed');
-        ui.confirm = ''; toast('بازیابی شد؛ نسخه قبلی در پشتیبان بازیابی محلی نگه‌داری شد'); render();
-      } catch (er3) {
-        DB = oldDBForRestore;
-        var rollbackOK = oldRawForRestore === null
-          ? CaseStore.remove()
-          : CaseStore.setRaw(oldRawForRestore);
-        if (rollbackOK) {
-          var rollbackRead = CaseStore.getRawResult();
-          rollbackOK = rollbackRead.ok && rollbackRead.value === oldRawForRestore;
-        }
-        if (!rollbackOK) storageOK = false;
-        ui.confirm = ''; render();
-        toast(rollbackOK ? 'بازیابی انجام نشد؛ اطلاعات قبلی بازگردانده شد' : 'خطا در بازیابی و بازگردانی ذخیره‌سازی؛ برنامه را نبندید و از نسخه پشتیبان استفاده کنید');
-      }
-    }
+    else if (a === 'doimport') { applyPreparedBackupRestore(); }
     else if (a === 'wipe') { ui.confirm = 'wipe'; render(); }
     else if (a === 'dowipe') {
       if (!snapshotBeforeDestructive('before-wipe')) { ui.confirm = ''; render(); return toast('نسخه بازیابی ساخته نشد؛ اطلاعات پاک نشد'); }
@@ -1711,6 +1838,27 @@ body { margin: 0; }
     else if (el.id === 'bk-file' && el.files[0]) { var fr = new FileReader(); fr.onload = function () { document.getElementById('bk-in').value = String(fr.result); toast('فایل خوانده شد - دکمه بازیابی را بزنید'); }; fr.onerror = function () { toast('خواندن فایل ناموفق بود'); }; fr.readAsText(el.files[0]); }
     else if (el.id === 'bk-enc-file' && el.files[0]) { var efr = new FileReader(); efr.onload = function () { var target = document.getElementById('bk-enc-in'); if (target) target.value = String(efr.result); toast('فایل رمزگذاری‌شده خوانده شد؛ رمز را وارد کنید'); }; efr.onerror = function () { toast('خواندن فایل رمزگذاری‌شده ناموفق بود'); }; efr.readAsText(el.files[0]); }
     var f = el.closest('[data-form]'); if (f && (f.getAttribute('data-form') === 'calc' || f.getAttribute('data-form') === 'cd')) updatePrev(f.getAttribute('data-form'));
+  });
+  app.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el || el.id !== 'case-attachments' || !el.files || !el.files.length) return;
+    var caseId = ui.caseId, files = Array.from(el.files);
+    var kindInput = document.getElementById('attachment-kind');
+    var documentKind = kindInput ? kindInput.value : '';
+    el.disabled = true;
+    (async function () {
+      var added = 0, failures = [];
+      for (var i = 0; i < files.length; i++) {
+        try { await attachmentStore.add(caseId, files[i], { documentKind: documentKind }); added++; }
+        catch (error) { failures.push(files[i].name + ': ' + attachmentErrorText(error)); }
+      }
+      el.value = '';
+      el.disabled = false;
+      delete attachmentLists[caseId];
+      refreshAttachmentList(caseId);
+      if (failures.length) toast((added ? added + ' فایل ذخیره شد؛ ' : '') + failures[0] + (failures.length > 1 ? ' (و ' + (failures.length - 1) + ' خطای دیگر)' : ''));
+      else toast(added + ' فایل با موفقیت به پرونده پیوست شد');
+    })();
   });
   app.addEventListener('focusout', function (e) { var el = e.target; if (el.hasAttribute && el.hasAttribute('data-fee')) { var c = ui.caseId && cById(ui.caseId); if (c) el.value = c.fee ? money(c.fee) : ''; } });
   app.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('item') && e.target.hasAttribute('data-act')) { e.preventDefault(); e.target.click(); } });

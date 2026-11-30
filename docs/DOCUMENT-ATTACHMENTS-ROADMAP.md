@@ -23,11 +23,13 @@ Repository: `asotak/Daftar`, default branch: `main`.
 ### Recent GitHub state
 
 - Google Drive backup diagnostics PR #4 is merged into `main` (merge commit `d8953d49b639a2f951fc8e93e4604ae7aebda55f`).
-- The current Service Worker cache version is `v53`.
+- The current Service Worker cache version is `v57` on the active feature branch.
 
-## Delivery plan
+## Delivery plan and current implementation status
 
 ### Phase 1 — binary attachment storage foundation
+
+**Implemented and merged in PR #5** (`1ce249f`): a dedicated IndexedDB Blob store and synthetic-file tests. The codec and backup validation foundation were added in PR #6 (`9162d40`).
 
 - Add a dedicated IndexedDB database/object store for binary files; do not overload the legacy string-only key/value driver.
 - Store Blob/File bytes with metadata: attachment ID, case ID, display name, MIME type, size, created timestamp, and optional document metadata.
@@ -38,6 +40,8 @@ Repository: `asotak/Daftar`, default branch: `main`.
 
 ### Phase 2 — connect the case document UI
 
+**Implemented on feature branch in PR #7; awaiting final CI and merge.** The current changes add multi-file upload, case association, attachment listing, image/PDF open, download, and explicit deletion while retaining old metadata-only document records.
+
 - Add multi-file selection for images and common office/PDF formats.
 - Associate every file with the currently open case.
 - Show attachment name, type, size, upload date, and preview/open/download controls.
@@ -45,6 +49,8 @@ Repository: `asotak/Daftar`, default branch: `main`.
 - Delete attachment bytes only after an explicit user action; handle metadata/file consistency safely.
 
 ### Phase 3 — full backup and restore
+
+**Implemented on feature branch in PR #7; awaiting final CI and merge.** The version 2 payload includes attachment bytes, validates ownership and limits, and is used by plain, encrypted, and Google Drive backup flows. Restore previews case/file counts, requires separate confirmation, snapshots case data, verifies both stores, and attempts rollback on failure. Legacy backups remain readable; restoring one intentionally replaces attachments with an empty set.
 
 - Extend backup format with a versioned attachment manifest and binary payload representation.
 - Include attachment bytes in encrypted backups, enforce total size limits, and validate every attachment on restore.
@@ -68,5 +74,5 @@ Repository: `asotak/Daftar`, default branch: `main`.
 
 - Work on feature branches and open pull requests; do not push unreviewed changes directly to `main`.
 - Do not use real client/case documents for development or tests.
-- Do not enable attachment upload in the live app until storage, UI, backup, restore, and regression tests are all complete.
+- Attachment upload is not released to `main` until PR #7's complete CI suite passes. After merge, the web/PWA feature will be active; continue to avoid real client data until end-to-end manual testing is complete.
 - Never claim a backup is complete unless both case data and attachment bytes are included and verified.

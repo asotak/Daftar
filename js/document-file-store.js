@@ -10,6 +10,8 @@
   var STORE_NAME = 'attachments';
   var MAX_FILE_BYTES = 20 * 1024 * 1024;
   var MAX_CASE_FILES = 500;
+  var MAX_TOTAL_FILES = 5000;
+  var MAX_TOTAL_BYTES = 32 * 1024 * 1024;
   var ALLOWED_TYPES = [
     'application/pdf',
     'image/jpeg', 'image/png', 'image/webp', 'image/gif',
@@ -101,10 +103,56 @@
         return (records || []).map(function (record) {
           return {
             id: record.id, caseId: record.caseId, name: record.name,
-            type: record.type, size: record.size, createdAt: record.createdAt
+            type: record.type, size: record.size, createdAt: record.createdAt,
+            documentKind: record.documentKind || ''
           };
         }).sort(function (a, b) { return a.createdAt - b.createdAt; });
       });
+    }
+
+    function listAll() {
+      return run('readonly', function (store, memory) {
+        if (adapter) return memory.listAll();
+        return store.getAll();
+      }).then(function (records) {
+        return (records || []).map(function (record) {
+          return {
+            id: record.id, caseId: record.caseId, name: record.name,
+            type: record.type, size: record.size, createdAt: record.createdAt,
+            blob: record.blob, documentKind: record.documentKind || ''
+          };
+        });
+      });
+    }
+    function replaceAll(records) {
+      if (!Array.isArray(records) || records.length > 5000) return Promise.reject(new Error('attachment-restore-invalid-list'));
+      var ids = Object.create(null), perCase = Object.create(null);
+      try {
+        records.forEach(function (record) {
+          if (!record || !validId(record.id) || !validId(record.caseId) || ids[record.id] ||
+              typeof record.name !== 'string' || !record.name.trim() || record.name.length > 240 ||
+              ALLOWED_TYPES.indexOf(record.type) < 0 ||
+              !Number.isSafeInteger(record.size) || record.size < 1 || record.size > MAX_FILE_BYTES ||
+              !Number.isFinite(record.createdAt) || typeof Blob === 'undefined' ||
+              !(record.blob instanceof Blob) || record.blob.size !== record.size ||
+              record.blob.type !== record.type) fail('attachment-restore-invalid-record');
+          ids[record.id] = true;
+          perCase[record.caseId] = (perCase[record.caseId] || 0) + 1;
+          if (perCase[record.caseId] > MAX_CASE_FILES) fail('attachment-case-count-limit');
+        });
+      } catch (error) { return Promise.reject(error); }
+      return run('readwrite', function (store, memory) {
+        if (adapter) return memory.replaceAll(records);
+        store.clear();
+        records.forEach(function (record) {
+          store.put({
+            id: record.id, caseId: record.caseId, name: safeName(record.name),
+            type: record.type, size: record.size, createdAt: record.createdAt,
+            blob: record.blob, documentKind: typeof record.documentKind === 'string' ? record.documentKind.slice(0, 80) : ''
+          });
+        });
+        return null;
+      }).then(function () { return true; });
     }
 
     return {
@@ -116,8 +164,12 @@
         var id = metadata.id || ('att-' + Date.now().toString(36) + '-' +
           Math.random().toString(36).slice(2, 10));
         if (!validId(id)) return Promise.reject(new Error('attachment-invalid-id'));
-        return list(caseId).then(function (items) {
+        return Promise.all([list(caseId), listAll()]).then(function (groups) {
+          var items = groups[0], all = groups[1];
           if (items.length >= MAX_CASE_FILES) fail('attachment-case-count-limit');
+          if (all.length >= MAX_TOTAL_FILES) fail('attachment-total-count-limit');
+          var totalBytes = all.reduce(function (sum, record) { return sum + record.size; }, 0);
+          if (totalBytes + info.size > MAX_TOTAL_BYTES) fail('attachment-total-size-limit');
           var record = {
             id: id, caseId: caseId, name: info.name, type: info.type,
             size: info.size, createdAt: Date.now(), blob: file,
@@ -149,6 +201,8 @@
         });
       },
       listByCase: list,
+      listAll: listAll,
+      replaceAll: replaceAll,
       remove: function (id, caseId) {
         if (!validId(id) || !validId(caseId)) return Promise.reject(new Error('attachment-invalid-id'));
         return this.get(id).then(function (record) {
@@ -168,7 +222,7 @@
 
   var api = {
     create: create,
-    limits: { maxFileBytes: MAX_FILE_BYTES, maxCaseFiles: MAX_CASE_FILES },
+    limits: { maxFileBytes: MAX_FILE_BYTES, maxCaseFiles: MAX_CASE_FILES, maxTotalFiles: MAX_TOTAL_FILES, maxTotalBytes: MAX_TOTAL_BYTES },
     allowedTypes: ALLOWED_TYPES.slice()
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
