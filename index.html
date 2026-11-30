@@ -209,6 +209,7 @@ body { margin: 0; }
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script src="js/search-engine.js"></script>
 <script>
 (function () {
   'use strict';
@@ -457,13 +458,13 @@ body { margin: 0; }
     (c.payments || []).forEach(function (x) { parts.push(x.note, x.who, x.amount); });
     (c.expenses || []).forEach(function (x) { parts.push(x.note, x.who, x.amount); });
     if (c.intake) parts.push(c.intake.facts, c.intake.wants, c.intake.sensitive, c.intake.opp);
-    return normT(parts.filter(Boolean).join(' '));
+    return window.DaftarSearch ? window.DaftarSearch.normalize(parts.filter(Boolean).join(' ')) : normT(parts.filter(Boolean).join(' '));
   }
   function caseListHtml() {
     var q = normT(ui.q), list = DB.cases.filter(function (c) {
       if (ui.fs && stateOf(c) !== ui.fs) return false;
       if (ui.fb && c.branch !== ui.fb) return false;
-      return !q || caseSearchText(c).indexOf(q) >= 0;
+      return !q || (window.DaftarSearch ? window.DaftarSearch.matches(caseSearchText(c), q) : caseSearchText(c).indexOf(q) >= 0);
     });
     if (!list.length) return '<div class="empty">' + (q || ui.fs || ui.fb ? 'موردی پیدا نشد.' : 'هنوز پرونده‌ای نیست.') + '</div>';
     return list.map(function (c) {
