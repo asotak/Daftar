@@ -1,0 +1,17 @@
+'use strict';
+const assert = require('node:assert/strict');
+const Notes = require('../js/note-repository');
+const first = { id: 'n1', date: 10, kind: 'اظهارات موکل', text: 'متن' };
+const notes = [first];
+const second = { id: 'n2', date: 11, kind: 'تماس', text: 'تماس تلفنی' };
+assert.equal(Notes.findById(notes, 'n1'), first);
+assert.equal(Notes.findById(notes, 'missing'), null);
+assert.equal(Notes.add(notes, second), second);
+assert.equal(Notes.add(null, second), null);
+assert.equal(Notes.add(notes, []), null);
+const remaining = Notes.removeById(notes, 'n1');
+assert.deepEqual(remaining, [second]);
+assert.equal(notes.length, 2, 'removeById must not mutate source array');
+assert.equal(Notes.removeById(notes, 'missing').length, 2);
+assert.deepEqual(Notes.removeById(null, 'n1'), []);
+console.log('Note repository regression tests passed.');
