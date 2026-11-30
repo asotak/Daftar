@@ -42,5 +42,7 @@ jobs:
         run: node tests/financial-repository.test.js
       - name: Run calculation repository regression tests
         run: node tests/calculation-repository.test.js
+      - name: Run legal calculation regression tests
+        run: node tests/legal-calculations.test.js
       - name: Run Persian date utility regression tests
         run: node tests/date-utils.test.js
