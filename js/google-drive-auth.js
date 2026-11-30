@@ -1,0 +1,135 @@
+/* Google Identity Services token-flow boundary for Daftar.
+ * Stores only the explicitly connected account identity; access tokens remain
+ * in memory and must be reacquired by a user gesture after expiry/reload.
+ */
+(function (root) {
+  'use strict';
+  var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+  var IDENTITY_SCOPE = 'openid email';
+  var STORAGE_KEY = 'daftar-google-drive-account-v1';
+
+  function create(options) {
+    options = options || {};
+    var clientId = String(options.clientId || '').trim();
+    var gis = options.gis || function () { return root.google && root.google.accounts && root.google.accounts.oauth2; };
+    var fetcher = options.fetch || root.fetch;
+    var storage = options.storage || root.localStorage;
+    var tokenClient = null;
+    var accessToken = null;
+    var tokenExpiresAt = 0;
+    var connectedAccount = null;
+    var pending = null;
+
+    function readAccount() {
+      try {
+        var raw = storage && storage.getItem(STORAGE_KEY);
+        var value = raw && JSON.parse(raw);
+        if (value && typeof value.sub === 'string' && value.sub && typeof value.email === 'string') return value;
+      } catch (error) {}
+      return null;
+    }
+    function writeAccount(value) {
+      connectedAccount = value;
+      try {
+        if (storage) {
+          if (value) storage.setItem(STORAGE_KEY, JSON.stringify(value));
+          else storage.removeItem(STORAGE_KEY);
+        }
+      } catch (error) { throw new Error('account-storage-unavailable'); }
+    }
+    connectedAccount = readAccount();
+
+    function ensureConfigured() {
+      if (!clientId) throw new Error('google-oauth-client-id-missing');
+      var api = typeof gis === 'function' ? gis() : gis;
+      if (!api || typeof api.initTokenClient !== 'function') throw new Error('google-identity-services-unavailable');
+      return api;
+    }
+    function requestToken(prompt) {
+      var api = ensureConfigured();
+      if (pending) throw new Error('google-auth-request-pending');
+      return new Promise(function (resolve, reject) {
+        pending = { resolve: resolve, reject: reject };
+        try {
+          if (!tokenClient) tokenClient = api.initTokenClient({
+            client_id: clientId,
+            scope: IDENTITY_SCOPE + ' ' + DRIVE_SCOPE,
+            callback: handleToken,
+            error_callback: function (error) {
+              var p = pending; pending = null;
+              if (p) p.reject(new Error(error && error.type || 'google-auth-failed'));
+            }
+          });
+          tokenClient.requestAccessToken(prompt ? { prompt: prompt } : {});
+        } catch (error) {
+          var p = pending; pending = null;
+          if (p) p.reject(error);
+        }
+      });
+    }
+    async function handleToken(response) {
+      var p = pending; pending = null;
+      if (!p) return;
+      if (!response || response.error || !response.access_token) {
+        p.reject(new Error(response && response.error || 'google-auth-failed'));
+        return;
+      }
+      try {
+        var granted = String(response.scope || '');
+        if (granted.indexOf(DRIVE_SCOPE) < 0 || granted.indexOf('openid') < 0 || granted.indexOf('email') < 0) {
+          throw new Error('google-required-scope-not-granted');
+        }
+        var result = await fetcher('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + response.access_token }
+        });
+        if (!result || !result.ok) throw new Error('google-account-identity-unavailable');
+        var profile = await result.json();
+        if (!profile || typeof profile.sub !== 'string' || !profile.sub ||
+            typeof profile.email !== 'string' || !profile.email || profile.email_verified !== true) {
+          throw new Error('google-account-identity-invalid');
+        }
+        var identity = { sub: profile.sub, email: profile.email };
+        if (connectedAccount && connectedAccount.sub !== identity.sub) {
+          accessToken = null; tokenExpiresAt = 0;
+          throw new Error('google-account-mismatch-disconnect-first');
+        }
+        if (!connectedAccount) writeAccount(identity);
+        accessToken = response.access_token;
+        tokenExpiresAt = Date.now() + Math.max(0, Number(response.expires_in) || 0) * 1000;
+        p.resolve({ account: connectedAccount, expiresAt: tokenExpiresAt });
+      } catch (error) { p.reject(error); }
+    }
+
+    return {
+      getAccount: function () { return connectedAccount && { sub: connectedAccount.sub, email: connectedAccount.email }; },
+      isConnected: function () { return !!connectedAccount; },
+      connect: async function () {
+        if (connectedAccount) throw new Error('google-account-already-connected');
+        return requestToken('select_account');
+      },
+      authorize: async function () {
+        if (!connectedAccount) throw new Error('google-account-not-connected');
+        if (accessToken && tokenExpiresAt > Date.now() + 30000) return { account: connectedAccount, expiresAt: tokenExpiresAt };
+        return requestToken();
+      },
+      getAccessToken: function () {
+        if (!accessToken || tokenExpiresAt <= Date.now()) throw new Error('google-token-expired-reauthorize');
+        return accessToken;
+      },
+      disconnect: function () {
+        var oldToken = accessToken;
+        accessToken = null; tokenExpiresAt = 0; tokenClient = null;
+        writeAccount(null);
+        var api = typeof gis === 'function' ? gis() : gis;
+        if (oldToken && api && typeof api.revoke === 'function') {
+          api.revoke(oldToken, function () {});
+        }
+        return true;
+      }
+    };
+  }
+
+  var api = { DRIVE_SCOPE: DRIVE_SCOPE, IDENTITY_SCOPE: IDENTITY_SCOPE, STORAGE_KEY: STORAGE_KEY, create: create };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.DaftarGoogleDriveAuth = api;
+})(typeof window !== 'undefined' ? window : globalThis);
