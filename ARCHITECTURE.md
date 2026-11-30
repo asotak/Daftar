@@ -50,3 +50,8 @@ This branch is the first safe migration step toward a modular web/PWA/Android ap
 - `removeById(collection, id)` returns a filtered array without mutating the original collection.
 
 The application continues to own party validation and workflow concerns, including name checks, national-ID validation, cross-case conflict warnings, ID generation, persistence, rendering, and notifications. The module does not change the stored party schema or localStorage format.
+
+
+## Session repository
+
+`js/session-repository.js` isolates in-memory session operations: adding and finding sessions, toggling completion, updating the result text, removing a session, and mapping a session to a deadline seed or timeline event. The application remains responsible for date validation, ID generation, persistence, rendering, navigation, and user notifications. The existing session record shape and stored data format are preserved.
