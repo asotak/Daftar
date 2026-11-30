@@ -33,6 +33,11 @@
     if (typeof value !== 'string' || !value.trim() || value.length > 240) fail('attachment-invalid-name');
     return value.trim().split('/').join('_').split('\\').join('_').replace(/[\x00-\x1f\x7f]/g, '_');
   }
+  function safeTitle(value) {
+    if (value == null) return '';
+    if (typeof value !== 'string' || value.length > 160) fail('attachment-invalid-title');
+    return value.trim();
+  }
   function normalizeFile(file) {
     if (!file || typeof file.size !== 'number' || typeof file.type !== 'string') fail('attachment-invalid-file');
     if (!Number.isFinite(file.size) || file.size < 1 || file.size > MAX_FILE_BYTES) fail('attachment-file-size-limit');
@@ -102,7 +107,7 @@
       }).then(function (records) {
         return (records || []).map(function (record) {
           return {
-            id: record.id, caseId: record.caseId, name: record.name,
+            id: record.id, caseId: record.caseId, name: record.name, title: record.title || '',
             type: record.type, size: record.size, createdAt: record.createdAt,
             documentKind: record.documentKind || ''
           };
@@ -117,7 +122,7 @@
       }).then(function (records) {
         return (records || []).map(function (record) {
           return {
-            id: record.id, caseId: record.caseId, name: record.name,
+            id: record.id, caseId: record.caseId, name: record.name, title: record.title || '',
             type: record.type, size: record.size, createdAt: record.createdAt,
             blob: record.blob, documentKind: record.documentKind || ''
           };
@@ -131,6 +136,7 @@
         records.forEach(function (record) {
           if (!record || !validId(record.id) || !validId(record.caseId) || ids[record.id] ||
               typeof record.name !== 'string' || !record.name.trim() || record.name.length > 240 ||
+              (record.title !== undefined && (typeof record.title !== 'string' || record.title.length > 160)) ||
               ALLOWED_TYPES.indexOf(record.type) < 0 ||
               !Number.isSafeInteger(record.size) || record.size < 1 || record.size > MAX_FILE_BYTES ||
               !Number.isFinite(record.createdAt) || typeof Blob === 'undefined' ||
@@ -146,7 +152,7 @@
         store.clear();
         records.forEach(function (record) {
           store.put({
-            id: record.id, caseId: record.caseId, name: safeName(record.name),
+            id: record.id, caseId: record.caseId, name: safeName(record.name), title: safeTitle(record.title),
             type: record.type, size: record.size, createdAt: record.createdAt,
             blob: record.blob, documentKind: typeof record.documentKind === 'string' ? record.documentKind.slice(0, 80) : ''
           });
@@ -171,7 +177,7 @@
           var totalBytes = all.reduce(function (sum, record) { return sum + record.size; }, 0);
           if (totalBytes + info.size > MAX_TOTAL_BYTES) fail('attachment-total-size-limit');
           var record = {
-            id: id, caseId: caseId, name: info.name, type: info.type,
+            id: id, caseId: caseId, name: info.name, title: safeTitle(metadata.title), type: info.type,
             size: info.size, createdAt: Date.now(), blob: file,
             documentKind: typeof metadata.documentKind === 'string' ? metadata.documentKind.slice(0, 80) : ''
           };
@@ -180,7 +186,7 @@
             return store.add(record);
           }).then(function () {
             return {
-              id: record.id, caseId: record.caseId, name: record.name,
+              id: record.id, caseId: record.caseId, name: record.name, title: record.title,
               type: record.type, size: record.size, createdAt: record.createdAt
             };
           });
@@ -194,7 +200,7 @@
         }).then(function (record) {
           if (!record) return null;
           return {
-            id: record.id, caseId: record.caseId, name: record.name,
+            id: record.id, caseId: record.caseId, name: record.name, title: record.title || '',
             type: record.type, size: record.size, createdAt: record.createdAt,
             blob: record.blob, documentKind: record.documentKind || ''
           };
@@ -202,6 +208,23 @@
       },
       listByCase: list,
       listAll: listAll,
+      updateTitle: function (id, caseId, title) {
+        if (!validId(id) || !validId(caseId)) return Promise.reject(new Error('attachment-invalid-id'));
+        var clean;
+        try { clean = safeTitle(title); } catch (error) { return Promise.reject(error); }
+        return this.get(id).then(function (record) {
+          if (!record || record.caseId !== caseId) return false;
+          record.title = clean;
+          return run('readwrite', function (store, memory) {
+            if (adapter) {
+              var records = memory.listAll();
+              records = records.map(function (item) { return item.id === id ? record : item; });
+              return memory.replaceAll(records);
+            }
+            return store.put(record);
+          }).then(function () { return true; });
+        });
+      },
       replaceAll: replaceAll,
       remove: function (id, caseId) {
         if (!validId(id) || !validId(caseId)) return Promise.reject(new Error('attachment-invalid-id'));
