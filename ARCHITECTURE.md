@@ -35,7 +35,8 @@ This branch is the first safe migration step toward a modular web/PWA/Android ap
 
 ## Case repository
 
-- `js/case-repository.js` provides a read-only `findById(cases, id)` lookup for the in-memory case list.
-- The legacy `cById` function delegates to this module, preserving its return behavior (`case` or `null`) and leaving case objects and persisted data untouched.
-- The module contains no UI, storage, mutation, or normalization logic; those responsibilities remain in the application until separately tested migrations.
+- `js/case-repository.js` owns the in-memory case collection primitives: `findById`, `create`, `updateById` and `removeById`.
+- Creating preserves the existing newest-first insertion order. Removing returns a filtered array, matching the prior delete behavior without mutating the old array.
+- The main case form's scalar fields, intake fields, fee, status and state now route through `updateById`. Existing validation, change logging, rendering and persistence remain in the application.
+- The repository does not write storage, normalize records, generate IDs, or define the case schema. Those remain explicit application responsibilities.
 - Run its isolated regression checks with `node tests/case-repository.test.js`.
