@@ -1,7 +1,14 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {calculateUnemployment,calculateRetirement,calculateDisability,calculateSurvivors}=require('../js/social-insurance-calculations');
-let r=calculateUnemployment({minimumDailyWage:100000,insuredMonths:36,averageDailyWage:200000,dependents:2,married:true,usedMonths:3});
+const {calculateSickness,calculateUnemployment,calculateRetirement,calculateDisability,calculateSurvivors}=require('../js/social-insurance-calculations');
+let r=calculateSickness({minimumDailyWage:100000,cause:'ill',days:10,averageDailyWage:200000});
+assert.equal(r.status,'ok');assert.equal(r.values.waitingDays,3);assert.equal(r.values.payableDays,7);assert.equal(r.values.totalBenefit,7*200000*2/3);
+r=calculateSickness({minimumDailyWage:100000,cause:'work',hospitalized:true,dependent:false,days:5,averageDailyWage:80000});
+assert.equal(r.values.dailyBenefit,50000);assert.equal(r.values.totalBenefit,250000);
+r=calculateSickness({minimumDailyWage:100000,cause:'work',days:5,averageDailyWage:200000,employerPays:true});
+assert.equal(r.values.totalBenefit,0);
+assert.equal(calculateSickness({days:0}).status,'missing');
+r=calculateUnemployment({minimumDailyWage:100000,insuredMonths:36,averageDailyWage:200000,dependents:2,married:true,usedMonths:3});
 assert.equal(r.status,'ok');assert.ok(Math.abs(r.values.dailyBenefit-130000)<1e-8);assert.equal(r.values.durationMonths,18);assert.equal(r.values.remainingMonths,15);
 assert.equal(calculateUnemployment({minimumDailyWage:100000,insuredMonths:4,averageDailyWage:200000}).values.durationMonths,0);
 assert.equal(calculateUnemployment({minimumDailyWage:100000,insuredMonths:10,averageDailyWage:100000,dependents:4}).values.dailyBenefit,80000);
