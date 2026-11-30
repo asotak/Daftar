@@ -1348,10 +1348,50 @@ body { margin: 0; }
     else if (a === 'import') { ui.confirm = 'imp'; var keep = document.getElementById('bk-in').value; render(); document.getElementById('bk-in').value = keep; }
     else if (a === 'doimport') {
       var oldDBForRestore = DB, oldRawForRestore = null;
-      try { oldRawForRestore = CaseStore.getRaw(); var o = JSON.parse(document.getElementById('bk-in').value); if (!validBackup(o)) throw 0; snapshotBeforeDestructive('before-restore'); DB = o; normalize(); save(); var checkRaw = CaseStore.getRaw(), checkDB = checkRaw && JSON.parse(checkRaw); if (!storageOK || !checkDB || checkDB.cases.length !== DB.cases.length || checkDB.cases.some(function (x, i) { return !DB.cases[i] || x.id !== DB.cases[i].id; })) throw 0; ui.confirm = ''; toast('بازیابی شد؛ نسخه قبلی در پشتیبان بازیابی محلی نگه‌داری شد'); render(); } catch (er3) { DB = oldDBForRestore; try { if (oldRawForRestore !== null) CaseStore.setRaw(oldRawForRestore); else CaseStore.remove(); } catch (restoreErr) {} ui.confirm = ''; render(); toast('پشتیبان نامعتبر است یا ذخیره‌سازی انجام نشد؛ اطلاعات فعلی حفظ شد'); }
+      try {
+        var oldRead = CaseStore.getRawResult();
+        if (!oldRead.ok) throw new Error('storage-read-failed');
+        oldRawForRestore = oldRead.value;
+        var o = JSON.parse(document.getElementById('bk-in').value);
+        if (!validBackup(o)) throw new Error('invalid-backup');
+        if (!snapshotBeforeDestructive('before-restore')) throw new Error('snapshot-failed');
+        DB = o; normalize(); save();
+        var checkRead = CaseStore.getRawResult();
+        if (!checkRead.ok || !checkRead.value) throw new Error('storage-verification-failed');
+        var checkDB = JSON.parse(checkRead.value);
+        if (!validBackup(checkDB) || JSON.stringify(checkDB) !== JSON.stringify(DB)) throw new Error('storage-integrity-failed');
+        ui.confirm = ''; toast('بازیابی شد؛ نسخه قبلی در پشتیبان بازیابی محلی نگه‌داری شد'); render();
+      } catch (er3) {
+        DB = oldDBForRestore;
+        var rollbackOK = oldRawForRestore === null
+          ? CaseStore.remove()
+          : CaseStore.setRaw(oldRawForRestore);
+        if (rollbackOK) {
+          var rollbackRead = CaseStore.getRawResult();
+          rollbackOK = rollbackRead.ok && rollbackRead.value === oldRawForRestore;
+        }
+        if (!rollbackOK) storageOK = false;
+        ui.confirm = ''; render();
+        toast(rollbackOK ? 'بازیابی انجام نشد؛ اطلاعات قبلی بازگردانده شد' : 'خطا در بازیابی و بازگردانی ذخیره‌سازی؛ برنامه را نبندید و از نسخه پشتیبان استفاده کنید');
+      }
     }
     else if (a === 'wipe') { ui.confirm = 'wipe'; render(); }
-    else if (a === 'dowipe') { snapshotBeforeDestructive('before-wipe'); DB = { cases: [], lastBackup: 0 }; save(); ui.confirm = ''; toast('همه اطلاعات پاک شد'); render(); }
+    else if (a === 'dowipe') {
+      if (!snapshotBeforeDestructive('before-wipe')) { ui.confirm = ''; render(); return toast('نسخه بازیابی ساخته نشد؛ اطلاعات پاک نشد'); }
+      var oldWipeDB = DB, oldWipeRaw = CaseStore.getRawResult();
+      if (!oldWipeRaw.ok) { ui.confirm = ''; render(); return toast('ذخیره‌سازی در دسترس نیست؛ اطلاعات پاک نشد'); }
+      DB = { cases: [], lastBackup: 0 }; save();
+      var wipeRead = CaseStore.getRawResult();
+      if (!wipeRead.ok || !wipeRead.value || JSON.stringify(JSON.parse(wipeRead.value)) !== JSON.stringify(DB)) {
+        DB = oldWipeDB;
+        var wipeRollback = oldWipeRaw.value === null ? CaseStore.remove() : CaseStore.setRaw(oldWipeRaw.value);
+        if (wipeRollback) { var wr = CaseStore.getRawResult(); wipeRollback = wr.ok && wr.value === oldWipeRaw.value; }
+        if (!wipeRollback) storageOK = false;
+        ui.confirm = ''; render();
+        return toast(wipeRollback ? 'پاک‌سازی ناموفق بود؛ اطلاعات قبلی بازگردانده شد' : 'خطای ذخیره‌سازی؛ بازیابی نسخه قبلی را بررسی کنید');
+      }
+      ui.confirm = ''; toast('همه اطلاعات پاک شد'); render();
+    }
   });
 
   /* قالب‌بندی خودکار تاریخ و ساعت: فقط رقم بزنید، / و : خودکار می‌آید */
