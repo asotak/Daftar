@@ -18,7 +18,11 @@ const fetch = async (url, init) => {
   assert.equal((await api.getBackup('FileId0123456789')).encryptedText,envelope);
   assert.ok(calls.every(x=>x.init.headers.Authorization==='Bearer ephemeral-token'));
   assert.ok(calls.some(x=>x.url.includes('spaces=appDataFolder')));
-  assert.ok(calls.some(x=>x.init.method==='POST' && x.init.body.includes(envelope)));
+  const uploadCall = calls.find(x=>x.init.method==='POST' && x.url.includes('uploadType=multipart'));
+  assert.ok(uploadCall && uploadCall.init.body.includes(envelope));
+  const boundaryMatch = /boundary=([^;]+)/.exec(uploadCall.init.headers['Content-Type']);
+  assert.ok(boundaryMatch, 'multipart content type declares its boundary');
+  assert.ok(uploadCall.init.body.endsWith('--' + boundaryMatch[1] + '--\\r\\n'), 'multipart closing delimiter ends with CRLF');
   await assert.rejects(()=>api.createBackup('{"cases":[]}'),/invalid-envelope/);
   await assert.rejects(()=>api.getBackup('../bad'),/invalid-drive-file-id/);
   const forbidden = Client.create({
