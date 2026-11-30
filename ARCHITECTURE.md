@@ -69,3 +69,12 @@ The application continues to own party validation and workflow concerns, includi
 ## Deadline repository
 
 `js/deadline-repository.js` isolates in-memory deadline operations: adding and finding deadlines, toggling completion, updating the note attached to a deadline, and removing a deadline. Legal rule selection and date calculation, validation, persistence, rendering, and notifications remain in the application. Existing deadline records and date semantics are preserved.
+
+
+## Financial repository
+
+`js/financial-repository.js` isolates in-memory payment and expense operations and computes collected totals and expense totals by payer. Amount validation, currency presentation, persistence, and UI feedback remain in the application. Existing record fields and monetary units are unchanged.
+
+## Calculation repository
+
+`js/calculation-repository.js` isolates adding, finding (by ID or tool), and removing saved calculation results. Calculation algorithms, legal assumptions, result generation, notes synchronization, persistence, and presentation remain outside the repository. Existing result records and IDs are preserved.
