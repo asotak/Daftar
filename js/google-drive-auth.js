@@ -78,7 +78,7 @@
       }
       try {
         var granted = typeof response.scope === 'string' && response.scope.trim()
-          ? response.scope.trim().split(/\\s+/) : null;
+          ? response.scope.trim().split(/\s+/) : null;
         if (granted && [DRIVE_SCOPE, 'openid', 'email'].some(function (scope) { return granted.indexOf(scope) < 0; })) {
           throw new Error('google-required-scope-not-granted');
         }
