@@ -78,3 +78,11 @@ The application continues to own party validation and workflow concerns, includi
 ## Calculation repository
 
 `js/calculation-repository.js` isolates adding, finding (by ID or tool), and removing saved calculation results. Calculation algorithms, legal assumptions, result generation, notes synchronization, persistence, and presentation remain outside the repository. Existing result records and IDs are preserved.
+
+## Legal calculation engine
+
+- `js/legal-calculations.js` contains pure calculation logic for index-based debt/cheque adjustment, including partial payments entered as `index=amount` lines.
+- The module accepts normalized numeric principal and index values, parses Persian/Arabic digits in partial-payment lines, validates monotonic index order and payment bounds, and returns calculation rows without touching the DOM or case storage.
+- The general calculator UI remains responsible for input collection, notices, display, and saving results to the existing case model.
+- Regression coverage: `node tests/legal-calculations.test.js`.
+- This extraction preserves the existing formula and assumptions; it does not establish legal entitlement under Civil Code Article 522 or cheque case law.
