@@ -40,3 +40,13 @@ This branch is the first safe migration step toward a modular web/PWA/Android ap
 - The main case form's scalar fields, intake fields, fee, status and state now route through `updateById`. Existing validation, change logging, rendering and persistence remain in the application.
 - The repository does not write storage, normalize records, generate IDs, or define the case schema. Those remain explicit application responsibilities.
 - Run its isolated regression checks with `node tests/case-repository.test.js`.
+
+
+## Party repository
+
+`js/party-repository.js` isolates the in-memory collection operations used for additional case parties:
+
+- `add(collection, record)` appends a record to an existing array and returns it; invalid inputs return `null`.
+- `removeById(collection, id)` returns a filtered array without mutating the original collection.
+
+The application continues to own party validation and workflow concerns, including name checks, national-ID validation, cross-case conflict warnings, ID generation, persistence, rendering, and notifications. The module does not change the stored party schema or localStorage format.
