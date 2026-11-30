@@ -1427,9 +1427,10 @@ body { margin: 0; }
     else if (a === 'sesstodl' && c) {
       var sx1 = DaftarSessionRepository.findById(c.sessions, b.getAttribute('data-id'));
       if (sx1) {
+        var deadlineSeed = DaftarSessionRepository.toDeadlineSeed(sx1);
         ui.sub = 'dl';
-        ui.preStart = D.fmt(sx1.date);
-        ui.preNote = [sx1.note, sx1.result].filter(Boolean).join(' - ');
+        ui.preStart = D.fmt(deadlineSeed.date);
+        ui.preNote = deadlineSeed.note;
         ui.confirm = '';
         render();
         window.scrollTo(0, 0);
