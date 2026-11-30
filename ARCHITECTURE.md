@@ -162,10 +162,11 @@ The application continues to own party validation and workflow concerns, includi
 - If two-way sync is ever requested, design it as a separate project with explicit conflict handling, versioning, tombstones, and recovery. Do not silently overwrite a newer device backup.
 - The user has not yet selected backup-only versus two-way sync; therefore this section records safety constraints only and authorizes no account connection or cloud transfer.
 
-## Client-side encrypted backup envelope (not connected to the UI or cloud)
+## Client-side encrypted backup export and restore
 
 - `js/backup-crypto.js` implements a versioned encrypted-backup envelope using PBKDF2-HMAC-SHA-256 (310,000 iterations by default) to derive an AES-256-GCM key. Each encryption uses a fresh 16-byte salt and 12-byte nonce; authenticated additional data binds the format, version, KDF parameters, and cipher identifier.
+- The live app loads the crypto module and provides separate encrypted export and encrypted restore controls in the backup settings. Export requires a confirmed passphrase; restore decrypts the selected/pasted file and then routes the recovered JSON through the existing explicit replacement confirmation, local recovery snapshot, write verification, and rollback flow.
 - Encryption accepts only a structurally valid Daftar backup payload, requires a passphrase of at least 12 Unicode code points, and limits plaintext to 50 MiB. Decryption validates envelope parameters and authenticated ciphertext before parsing and validating the recovered backup.
-- Wrong passphrases and ciphertext tampering fail closed with a generic decryption error. The module does not store passwords or keys, access local storage, make network requests, or connect to Google Drive.
-- The module is not loaded by the live application and no backup export/import flow has been changed. Integration must add explicit user interaction, safe passphrase confirmation/recovery messaging, encrypted-file download/import, and local recovery snapshot verification.
-- Regression coverage: `node tests/backup-crypto.test.js`. This Node WebCrypto test is not a substitute for browser and Android WebView testing.
+- Passphrases and derived keys are not persisted. Wrong passphrases and ciphertext tampering fail closed with a generic decryption error. This feature performs no network requests and is not connected to Google Drive; encrypted files must be transferred by the user.
+- The service-worker cache was advanced so the PWA fetches the new UI and crypto script together. Regression coverage: `node tests/backup-crypto.test.js` and `node tests/backup-ui-integration.test.js`.
+- Node WebCrypto and static UI integration tests do not replace real-browser, Android WebView, device file-picker, download, or large-backup testing.
