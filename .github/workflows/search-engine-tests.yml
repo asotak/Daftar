@@ -44,6 +44,8 @@ jobs:
         run: node tests/calculation-repository.test.js
       - name: Run case item repository regression tests
         run: node tests/case-item-repository.test.js
+      - name: Run backup manager regression tests
+        run: node tests/backup-manager.test.js
       - name: Run legal calculation regression tests
         run: node tests/legal-calculations.test.js
       - name: Run labor calculation regression tests
