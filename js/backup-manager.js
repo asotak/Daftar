@@ -20,7 +20,11 @@
     if (!store || typeof store.getRaw !== 'function' ||
         typeof store.setRaw !== 'function' || typeof store.keys !== 'function' ||
         typeof store.remove !== 'function') return { ok: false, reason: 'invalid-store' };
-    var raw = store.getRaw();
+    var read = typeof store.getRawResult === 'function'
+      ? store.getRawResult()
+      : { ok: true, value: store.getRaw() };
+    if (!read.ok) return { ok: false, reason: 'snapshot-read-failed' };
+    var raw = read.value;
     if (!raw) return { ok: true, skipped: true, key: null };
     var prefix = options.prefix || 'daftar-recovery-';
     var max = Number.isInteger(options.maxSnapshots) && options.maxSnapshots > 0 ? options.maxSnapshots : 5;
