@@ -103,3 +103,11 @@ The application continues to own party validation and workflow concerns, includi
 - The module returns structured rows and notes. The UI remains responsible for formatting and rendering.
 - Regression coverage: \`node tests/service-award-calculations.test.js\`.
 - This is a behavior-preserving extraction, not a legal review of eligibility, wage basis, or partial-year doctrine.
+
+## Overtime and leave calculation engines
+
+- The labor calculation module now also exposes \`calculateOvertime\` for overtime, night work, night overtime, Friday work, and shift premiums.
+- \`calculateLeaveRedemption\` calculates accrued leave, carried leave subject to the existing nine-day-per-year cap, used days, remaining days, and redemption amount.
+- The existing worksheet remains responsible for collecting inputs, Persian number formatting, and rendering results.
+- Regression tests cover normal and shift-work overtime, leave accrual, hazardous-work leave, and carry-over caps.
+- Existing coefficients and explanatory legal notes were retained; this extraction does not independently validate their legal interpretation.
