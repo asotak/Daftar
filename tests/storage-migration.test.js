@@ -30,5 +30,46 @@ function sourceFor(values, failKey) {
   assert.equal(failed.ok, false);
   assert.equal(failed.sourcePreserved, true);
   assert.deepEqual(await brokenTarget.keys(), []);
+  const unreadableSource = sourceFor(values, 'daftar-parvandeh-v1');
+  const unreadableTarget = Driver.createMemoryDriver();
+  const unreadable = await Migration.migrate({
+    source: unreadableSource, destination: unreadableTarget, prefix: 'daftar-',
+    createBackup: async () => ({ ok: true })
+  });
+  assert.equal(unreadable.ok, false);
+  assert.match(unreadable.error.message, /source-read-failed/);
+  assert.deepEqual(await unreadableTarget.keys(), []);
+
+  const mismatchTarget = Driver.createMemoryDriver();
+  const normalGet = mismatchTarget.get;
+  mismatchTarget.get = async function (key) {
+    const value = await normalGet(key);
+    return key === 'daftar-parvandeh-v1' ? value + '-corrupt' : value;
+  };
+  const mismatch = await Migration.migrate({
+    source, destination: mismatchTarget, prefix: 'daftar-',
+    createBackup: async () => ({ ok: true })
+  });
+  assert.equal(mismatch.ok, false);
+  assert.match(mismatch.error.message, /destination-verification-failed/);
+  assert.deepEqual(await mismatchTarget.keys(), []);
+
+  const rollbackFailureTarget = Driver.createMemoryDriver();
+  const baseRemove = rollbackFailureTarget.remove;
+  rollbackFailureTarget.set = async function (key, value) {
+    await originalSet.call(rollbackFailureTarget, key, value);
+    throw new Error('write-failed');
+  };
+  rollbackFailureTarget.remove = async function (key) {
+    if (key === 'daftar-parvandeh-v1') throw new Error('remove-failed');
+    return baseRemove(key);
+  };
+  const rollbackFailure = await Migration.migrate({
+    source, destination: rollbackFailureTarget, prefix: 'daftar-',
+    createBackup: async () => ({ ok: true })
+  });
+  assert.equal(rollbackFailure.ok, false);
+  assert.equal(rollbackFailure.rollbackErrors.length, 1);
+  assert.equal(rollbackFailure.rollbackErrors[0].key, 'daftar-parvandeh-v1');
   console.log('storage-migration tests passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });
