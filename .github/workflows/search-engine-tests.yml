@@ -28,5 +28,7 @@ jobs:
         run: node tests/case-store.test.js
       - name: Run case repository regression tests
         run: node tests/case-repository.test.js
+      - name: Run party repository regression tests
+        run: node tests/party-repository.test.js
       - name: Run Persian date utility regression tests
         run: node tests/date-utils.test.js
