@@ -60,3 +60,12 @@ The application continues to own party validation and workflow concerns, includi
 ## Document repository
 
 `js/document-repository.js` isolates in-memory document-list operations: adding a document entry, finding it by ID, updating its status, and removing it. The application remains responsible for required-field validation, ID generation, persistence, rendering, and notifications. The current feature stores document metadata only (not file contents); this module preserves that behavior and the existing record shape.
+
+
+## Note repository
+
+`js/note-repository.js` isolates in-memory note operations: adding, finding, and removing note records. Note text, type, date, validation, persistence, rendering, and notifications remain application responsibilities; the existing note record shape is unchanged.
+
+## Deadline repository
+
+`js/deadline-repository.js` isolates in-memory deadline operations: adding and finding deadlines, toggling completion, updating the note attached to a deadline, and removing a deadline. Legal rule selection and date calculation, validation, persistence, rendering, and notifications remain in the application. Existing deadline records and date semantics are preserved.
