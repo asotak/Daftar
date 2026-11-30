@@ -139,6 +139,7 @@ body { margin: 0; }
 <script src="js/deadline-repository.js"></script>
 <script src="js/financial-repository.js"></script>
 <script src="js/calculation-repository.js"></script>
+<script src="js/legal-calculations.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1187,28 +1188,14 @@ body { margin: 0; }
     function f(k){ var el=document.getElementById('g-'+k); if(!el) return 0; var v=String(el.value).replace(/[۰-۹]/g,function(x){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(x);}).replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x);}).replace(/[٬,]/g,'').trim(); var z=Number(v); return isFinite(z)?z:0; }
     var t=ui.genTool, title=(GEN_TOOLS.find(function(x){return x[0]===t;})||GEN_TOOLS[0])[1], rows=[], notes=[], total=0;
     if(t==='delay'||t==='cheque') {
-      var p=f('principal'), a=f('idx1'), b=f('idx2');
-      if(!(p>0&&a>0&&b>0)) return toast('اصل مبلغ و هر دو شاخص باید بزرگ‌تر از صفر باشند');
-      var balance=p, prevIndex=a, partialsEl=document.getElementById('g-partials'), partialText=partialsEl?partialsEl.value.trim():'';
-      if(partialText) {
-        var lines=partialText.split(/\r?\n/).filter(function(line){return line.trim();});
-        for(var pi=0;pi<lines.length;pi++) {
-          var parts=lines[pi].split('=');
-          if(parts.length!==2) return toast('قالب پرداخت جزئی درست نیست؛ هر سطر را به شکل شاخص=مبلغ وارد کنید');
-          function cleanNum(v){var z=Number(String(v).replace(/[۰-۹]/g,function(x){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(x);}).replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x);}).replace(/[٬,]/g,'').trim());return isFinite(z)?z:NaN;}
-          var payIndex=cleanNum(parts[0]), payAmount=cleanNum(parts[1]);
-          if(!(payIndex>0&&payAmount>=0&&payIndex>=prevIndex&&payIndex<=b)) return toast('شاخص پرداخت‌ها باید مثبت، صعودی و حداکثر برابر شاخص نهایی باشد؛ مبلغ نیز نامنفی باشد');
-          balance=balance*payIndex/prevIndex;
-          if(payAmount>balance) return toast('مبلغ یکی از پرداخت‌های جزئی از مانده تعدیل‌شده بیشتر است');
-          balance-=payAmount; prevIndex=payIndex;
-          rows.push(['مانده پس از پرداخت با شاخص '+payIndex,balance]);
-        }
-      }
-      total=balance*b/prevIndex;
-      rows.unshift(['اصل مبلغ',p],['شاخص مبنا',fa(a)],['شاخص انتهایی',fa(b)]);
+      var p=f('principal'), a=f('idx1'), b=f('idx2'), partialsEl=document.getElementById('g-partials'), partialText=partialsEl?partialsEl.value.trim():'';
+      var indexed=DaftarLegalCalculations.calculateIndexedDebt(p,a,b,partialText,t);
+      if(indexed.error) return toast(indexed.error);
+      total=indexed.total; rows.unshift(['اصل مبلغ',p],['شاخص مبنا',fa(a)],['شاخص انتهایی',fa(b)]);
+      indexed.rows.forEach(function(row){rows.push(row);});
       rows.push(['مانده تعدیل‌شده نهایی',total],['افزایش/کاهش نسبت به اصل',total-p]);
       notes.push(t==='cheque'?'روش شاخصی چک با مبدأ تاریخ مندرج در چک و رأی وحدت رویه ۸۱۲؛ استحقاق و وضعیت سند باید جداگانه احراز شود.':'روش شاخصی دین عادی با فرض احراز شرایط ماده ۵۲۲؛ این محاسبه به‌تنهایی استحقاق خسارت را ثابت نمی‌کند.');
-      if(partialText) notes.push('پرداخت‌های جزئی در این مدل در تاریخ شاخصی خود از مانده تعدیل‌شده کسر شده‌اند؛ این فرض فقط وقتی قابل استفاده است که پرداخت به اصل همین دین منظور شده باشد.');
+      if(indexed.hasPartials) notes.push('پرداخت‌های جزئی در این مدل در تاریخ شاخصی خود از مانده تعدیل‌شده کسر شده‌اند؛ این فرض فقط وقتی قابل استفاده است که پرداخت به اصل همین دین منظور شده باشد.');
     }
     else if(t==='penalty') {
       var pr=f('rate'), pc=f('count'), po=f('other'), pp=f('paid'), grossPenalty=pr*pc+po;
