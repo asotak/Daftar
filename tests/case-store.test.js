@@ -37,6 +37,7 @@ assert.equal(store.getRaw(), JSON.stringify(legacyPayload));
 assert.deepEqual(store.getRawResult(), { ok: true, value: JSON.stringify(legacyPayload) });
 assert.equal(store.setRaw('{"recovery":true}', 'daftar-recovery-test'), true);
 assert.deepEqual(store.keys('daftar-recovery-'), ['daftar-recovery-test']);
+assert.deepEqual(store.keysResult('daftar-recovery-'), { ok: true, keys: ['daftar-recovery-test'] });
 assert.equal(store.getRaw('daftar-recovery-test'), '{"recovery":true}');
 assert.equal(store.remove('daftar-recovery-test'), true);
 assert.deepEqual(store.keys('daftar-recovery-'), []);
@@ -55,6 +56,7 @@ assert.equal(unavailable.getRawResult().ok, false);
 assert.equal(unavailable.save(legacyPayload), false);
 assert.ok(errors.includes('read'));
 assert.ok(errors.includes('write'));
+assert.equal(unavailable.keysResult().ok, false, 'key enumeration failures are distinguishable from empty storage');
 
 var circular = {};
 circular.self = circular;
