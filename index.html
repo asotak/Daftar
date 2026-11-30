@@ -985,7 +985,7 @@ body { margin: 0; }
     });
     if (result.error) return NEED;
     return labRes(result.rows.map(function (row) {
-      return [row[0], row[2] ? fa(row[1]) : T(row[1])];
+      return [fa(row[0]), T(row[1])];
     }), result.notes);
   }
   function calcBikari() {
