@@ -111,3 +111,10 @@ The application continues to own party validation and workflow concerns, includi
 - The existing worksheet remains responsible for collecting inputs, Persian number formatting, and rendering results.
 - Regression tests cover normal and shift-work overtime, leave accrual, hazardous-work leave, and carry-over caps.
 - Existing coefficients and explanatory legal notes were retained; this extraction does not independently validate their legal interpretation.
+
+## Social insurance calculation engines
+
+- \`js/social-insurance-calculations.js\` contains independent calculation functions for unemployment benefits, retirement pensions, disability benefits, and survivors' shares.
+- The existing UI remains responsible for reading form values and formatting currency; the module returns structured rows, notes, and numeric summaries.
+- Regression tests cover the principal branches, caps, dependent additions, eligibility estimates, and missing inputs.
+- These calculations preserve the previous worksheet formulas and notes; they are estimates and do not replace eligibility decisions by the Social Security Organization.
