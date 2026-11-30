@@ -9,13 +9,17 @@ const fetch = async (url, init) => {
   if (url.includes('/files?spaces=')) return response({files:[{id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME,appProperties:{daftarBackup:'1'}},{id:'other',mimeType:'application/pdf'}]});
   if (url.includes('uploadType=multipart')) return response({id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME});
   if (url.includes('alt=media')) return response(null,envelope);
-  return response({id:'FileId0123456789',name:'Daftar-backup-a.json',mimeType:Client.MIME,appProperties:{daftarBackup:'1'},trashed:false});
+  // Google files.get may omit optional name/appProperties even though listBackups verified them.
+  return response({id:'FileId0123456789',mimeType:Client.MIME,trashed:false});
 };
 (async()=>{
   const api=Client.create({getAccessToken:()=> 'ephemeral-token',fetch,validateEnvelope:value=>{if(value!==envelope)throw new Error('invalid-envelope');}});
   assert.equal((await api.listBackups()).length,1);
   assert.equal((await api.createBackup(envelope)).mimeType,Client.MIME);
-  assert.equal((await api.getBackup('FileId0123456789')).encryptedText,envelope);
+  const restored = await api.getBackup('FileId0123456789');
+  assert.equal(restored.encryptedText,envelope);
+  assert.equal(restored.name,'Daftar-backup-a.json');
+  await assert.rejects(()=>api.getBackup('OtherFileId012345'),/google-drive-backup-not-in-current-list/);
   assert.ok(calls.every(x=>x.init.headers.Authorization==='Bearer ephemeral-token'));
   assert.ok(calls.some(x=>x.url.includes('spaces=appDataFolder')));
   const uploadCall = calls.find(x=>x.init.method==='POST' && x.url.includes('uploadType=multipart'));
@@ -45,7 +49,7 @@ const fetch = async (url, init) => {
     fetch:async()=>{ throw new Error('Failed to fetch'); },
     validateEnvelope:()=>{}
   });
-  await assert.rejects(()=>networkFailure.getBackup('FileId0123456789'),/google-drive-network-error\|Failed to fetch/);
+  await assert.rejects(()=>networkFailure.listBackups(),/google-drive-network-error\|Failed to fetch/);
   const textError = Client.create({
     getAccessToken:()=> 'ephemeral-token',
     fetch:async()=>({ok:false,status:404,text:async()=>JSON.stringify({error:{message:'File not found',errors:[{reason:'notFound'}]}})}),
