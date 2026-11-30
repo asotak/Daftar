@@ -26,6 +26,7 @@ assert.equal(index.search('حقوقی', { limit: 0 }).length, 0);
 var cases = [{
   id: 'c1', title: 'پرونده مریم احمدی', caseNo: '۱۴۰۵/۱۲۳', phone: '09120000000',
   opponent: 'شرکت نمونه', claims: [{ title: 'مطالبه وجه قرارداد' }],
+  charges: [{ id: 'ch1', title: 'تصرف عدوانی', note: 'شرح اتهام آزمایشی' }],
   parties: [{ id: 'p1', name: 'علی رضایی', role: 'شاهد', note: 'شماره تماس شاهد' }],
   notes: [{ id: 'n1', kind: 'اظهارات موکل', text: 'قرارداد اجاره و خسارت' }],
   docs: [{ id: 'd1', name: 'سند مالکیت', kind: 'سند رسمی', where: 'پوشه بایگانی' }],
