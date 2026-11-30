@@ -43,11 +43,15 @@ var cases = [{
 var original = JSON.stringify(cases);
 var records = GlobalSearch.createRecords(cases);
 assert.ok(records.some(function (r) { return r.result.kind === 'طرف پرونده'; }));
+assert.ok(records.some(function (r) { return r.result.kind === 'خواسته'; }));
+assert.ok(records.some(function (r) { return r.result.kind === 'اتهام'; }));
 assert.ok(records.some(function (r) { return r.result.kind === 'مدرک'; }));
 assert.ok(records.some(function (r) { return r.result.kind === 'یادداشت'; }));
 assert.ok(records.some(function (r) { return r.result.kind === 'جلسه'; }));
 assert.ok(records.some(function (r) { return r.result.kind === 'مهلت'; }));
 assert.equal(GlobalSearch.search(cases, 'علی رضایی')[0].kind, 'طرف پرونده');
+assert.equal(GlobalSearch.search(cases, 'وجه قرارداد')[0].kind, 'خواسته');
+assert.equal(GlobalSearch.search(cases, 'تصرف عدوانی')[0].kind, 'اتهام');
 assert.equal(GlobalSearch.search(cases, 'مالکیت')[0].sub, 'docs');
 assert.equal(GlobalSearch.search(cases, 'استماع شهادت')[0].sub, 'sess');
 assert.equal(GlobalSearch.search(cases, 'تجدیدنظرخواهی')[0].sub, 'dl');
