@@ -8,14 +8,20 @@
     var source = options.source, destination = options.destination;
     var backup = options.createBackup;
     var prefix = options.prefix || '';
-    if (!source || typeof source.keys !== 'function' ||
+    if (!source || (typeof source.keys !== 'function' && typeof source.keysResult !== 'function') ||
         typeof source.getRawResult !== 'function' ||
         !destination || !['get','set','remove','keys'].every(function (k) { return typeof destination[k] === 'function'; }) ||
         typeof backup !== 'function') return { ok: false, reason: 'invalid-options' };
 
     var sourceKeys, destinationKeys;
     try {
-      sourceKeys = source.keys(prefix).slice().sort();
+      var listed = typeof source.keysResult === 'function'
+        ? source.keysResult(prefix)
+        : { ok: true, keys: source.keys(prefix) };
+      if (!listed || listed.ok !== true || !Array.isArray(listed.keys)) {
+        throw new Error('source-key-list-failed');
+      }
+      sourceKeys = listed.keys.slice().sort();
       destinationKeys = await destination.keys();
     } catch (error) { return { ok: false, reason: 'preflight-failed', error: error }; }
     if (destinationKeys.length) return { ok: false, reason: 'destination-not-empty' };
