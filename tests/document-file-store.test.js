@@ -20,6 +20,8 @@ function memoryAdapter() {
 (async function () {
   const adapter = memoryAdapter();
   const store = Store.create({ adapter });
+  assert.equal(Store.limits.maxTotalBytes, 32 * 1024 * 1024);
+  assert.equal(Store.limits.maxTotalFiles, 5000);
   const file = new File(['synthetic test document'], 'sample.pdf', { type: 'application/pdf' });
   const added = await store.add('case-1', file, { id: 'att-1', documentKind: 'دادخواست' });
   assert.equal(added.name, 'sample.pdf');
