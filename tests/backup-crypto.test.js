@@ -24,6 +24,10 @@ const BackupManager = require('../js/backup-manager');
   assert.equal(envelope.format, 'daftar-encrypted-backup');
   assert.equal(envelope.version, 1);
   assert.equal(envelope.cipher, 'AES-256-GCM');
+  assert.equal(Crypto.validateEncryptedBackup(first), true);
+  assert.equal(Crypto.validateEncryptedBackup('not-json'), false);
+  const invalidEnvelope = JSON.parse(first); invalidEnvelope.salt = 'AB==';
+  assert.equal(Crypto.validateEncryptedBackup(JSON.stringify(invalidEnvelope)), false);
   assert.deepEqual(await Crypto.decryptBackup(first, password), backup);
   await assert.rejects(() => Crypto.decryptBackup(first, 'a different sufficiently long password'), /decryption-failed/);
 
