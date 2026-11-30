@@ -147,4 +147,16 @@ The application continues to own party validation and workflow concerns, includi
 - `js/indexeddb-driver.js` implements that contract with a versioned IndexedDB object store. It is intentionally not connected to the live application; the current synchronous `CaseStore` and legacy localStorage key remain authoritative.
 - `js/storage-migration.js` provides an explicit, backup-gated copy from the legacy adapter into an empty async destination. It verifies every value and the final key set, never deletes or rewrites source data, and attempts to remove partial destination writes after failure.
 - Migration must not be enabled as part of normal startup until application call sites are converted to async operations and device/browser restore tests are complete.
-- Run isolated checks with `node tests/storage-driver.test.js` and `node tests/storage-migration.test.js`.
+- Run isolated checks with `node tests/storage-driver.test.js`, `node tests/indexeddb-driver.test.js`, and `node tests/storage-migration.test.js`.
+- The IndexedDB regression test uses a deterministic API test double under Node; it does not replace real-browser, quota, private-mode, multi-tab, or Android WebView testing.
+
+## Future cloud backup boundary (design only)
+
+- Cloud storage is not a live application database and is not enabled by this branch. The local device remains authoritative and the app must remain usable offline.
+- A future Google Drive integration should begin as explicit, one-way backup and restore, not bidirectional synchronization. The user must initiate and approve account connection, upload, and restore.
+- Serialize a complete, validated application backup and encrypt it on-device before any network upload. Never upload case data, recovery snapshots, encryption keys, or credentials in plaintext.
+- Keep provider-specific OAuth and Drive API code behind a separate backup transport adapter; do not make CaseStore, repositories, or calculation modules depend on Google APIs.
+- Prefer the narrow Drive application-data area (appDataFolder) and the least-privilege OAuth scope that supports app-created backup files. Store provider file IDs and backup metadata separately from case records.
+- Verify downloaded ciphertext, authenticated decryption, backup schema, and payload integrity before offering restore. Take and verify a local recovery snapshot before destructive restore.
+- If two-way sync is ever requested, design it as a separate project with explicit conflict handling, versioning, tombstones, and recovery. Do not silently overwrite a newer device backup.
+- The user has not yet selected backup-only versus two-way sync; therefore this section records safety constraints only and authorizes no account connection or cloud transfer.
