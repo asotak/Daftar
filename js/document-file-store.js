@@ -29,7 +29,7 @@
   }
   function safeName(value) {
     if (typeof value !== 'string' || !value.trim() || value.length > 240) fail('attachment-invalid-name');
-    return value.trim().replace(/[\\/\\0-\\x1f\\x7f]/g, '_');
+    return value.trim().replace(/[\\\\\\/\\0-\\x1f\\x7f]/g, '_');
   }
   function normalizeFile(file) {
     if (!file || typeof file.size !== 'number' || typeof file.type !== 'string') fail('attachment-invalid-file');
