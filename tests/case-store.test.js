@@ -34,6 +34,7 @@ assert.equal(store.save(legacyPayload), true);
 assert.equal(storage.getItem(legacyKey), JSON.stringify(legacyPayload), 'payload is stored as unchanged JSON');
 assert.deepEqual(store.load(), legacyPayload, 'legacy payload round-trips');
 assert.equal(store.getRaw(), JSON.stringify(legacyPayload));
+assert.deepEqual(store.getRawResult(), { ok: true, value: JSON.stringify(legacyPayload) });
 assert.equal(store.setRaw('{"recovery":true}', 'daftar-recovery-test'), true);
 assert.deepEqual(store.keys('daftar-recovery-'), ['daftar-recovery-test']);
 assert.equal(store.getRaw('daftar-recovery-test'), '{"recovery":true}');
@@ -50,6 +51,7 @@ var unavailable = CaseStore.create({
   onError: function (error, operation) { errors.push(operation); }
 });
 assert.equal(unavailable.load(), null);
+assert.equal(unavailable.getRawResult().ok, false);
 assert.equal(unavailable.save(legacyPayload), false);
 assert.ok(errors.includes('read'));
 assert.ok(errors.includes('write'));
