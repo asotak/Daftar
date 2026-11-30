@@ -46,5 +46,7 @@ jobs:
         run: node tests/legal-calculations.test.js
       - name: Run labor calculation regression tests
         run: node tests/labor-calculations.test.js
+      - name: Run service award calculation regression tests
+        run: node tests/service-award-calculations.test.js
       - name: Run Persian date utility regression tests
         run: node tests/date-utils.test.js
