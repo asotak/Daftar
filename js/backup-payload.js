@@ -71,6 +71,7 @@
           typeof a.id !== 'string' || !/^[A-Za-z0-9._:-]{1,160}$/.test(a.id) || ids[a.id] ||
           typeof a.caseId !== 'string' || !cases[a.caseId] ||
           typeof a.name !== 'string' || !a.name.trim() || a.name.length > 240 ||
+          (a.title !== undefined && (typeof a.title !== 'string' || a.title.length > 160)) ||
           typeof a.type !== 'string' || TYPES.indexOf(a.type) < 0 ||
           (a.documentKind !== undefined && (typeof a.documentKind !== 'string' || a.documentKind.length > 80)) ||
           !Number.isSafeInteger(a.size) || a.size < 1 || a.size > MAX_ATTACHMENT_BYTES ||
@@ -99,7 +100,7 @@
         var bytes = await blobBytes(record.blob);
         if (bytes.byteLength !== record.size) fail('backup-attachment-size-mismatch');
         attachments.push({
-          id: record.id, caseId: record.caseId, name: record.name,
+          id: record.id, caseId: record.caseId, name: record.name, title: record.title || '',
           type: record.type, size: record.size, createdAt: record.createdAt,
           documentKind: typeof record.documentKind === 'string' ? record.documentKind.slice(0, 80) : '',
           data: bytesToBase64(bytes)
@@ -119,7 +120,7 @@
     var attachments = (value.attachments || []).map(function (a) {
       var bytes = base64ToBytes(a.data);
       return {
-        id: a.id, caseId: a.caseId, name: a.name, type: a.type,
+        id: a.id, caseId: a.caseId, name: a.name, title: a.title || '', type: a.type,
         size: a.size, createdAt: a.createdAt, documentKind: a.documentKind || '',
         blob: new Blob([bytes], { type: a.type })
       };
