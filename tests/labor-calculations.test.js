@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {calculateWorkerClaims}=require('../js/labor-calculations');
+const {calculateWorkerClaims,calculateOvertime,calculateLeaveRedemption}=require('../js/labor-calculations');
 let r=calculateWorkerClaims({wage:1000000,minWage:800000,worked:365,yearDays:365,arrearsDays:10,leaveDays:5,overtime:200000,other:50000,paid:300000});
 assert.equal(r.error,undefined);
 assert.equal(r.values.bonus,Math.min(60000000,72000000));
