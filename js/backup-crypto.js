@@ -173,11 +173,27 @@
     }
   }
 
+  function validateEncryptedBackup(envelopeText) {
+    if (typeof envelopeText !== 'string' || envelopeText.length > Math.ceil(MAX_PLAINTEXT_BYTES * 1.5)) return false;
+    try {
+      var envelope = JSON.parse(envelopeText);
+      if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope) ||
+          envelope.format !== FORMAT || envelope.version !== VERSION ||
+          envelope.kdf !== 'PBKDF2-SHA-256' || envelope.cipher !== 'AES-256-GCM' ||
+          !Number.isInteger(envelope.iterations) ||
+          envelope.iterations < MIN_ITERATIONS || envelope.iterations > MAX_ITERATIONS) return false;
+      var salt = base64ToBytes(envelope.salt), iv = base64ToBytes(envelope.iv), ciphertext = base64ToBytes(envelope.ciphertext);
+      return salt.length === 16 && iv.length === 12 &&
+        ciphertext.length >= 16 && ciphertext.length <= MAX_PLAINTEXT_BYTES + 16;
+    } catch (error) { return false; }
+  }
+
   var api = {
     FORMAT: FORMAT,
     VERSION: VERSION,
     DEFAULT_ITERATIONS: DEFAULT_ITERATIONS,
     validateBackup: validateBackup,
+    validateEncryptedBackup: validateEncryptedBackup,
     encryptBackup: encryptBackup,
     decryptBackup: decryptBackup
   };
