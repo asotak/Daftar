@@ -79,9 +79,14 @@
         if (granted.indexOf(DRIVE_SCOPE) < 0 || granted.indexOf('openid') < 0 || granted.indexOf('email') < 0) {
           throw new Error('google-required-scope-not-granted');
         }
-        var result = await fetcher('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: 'Bearer ' + response.access_token }
-        });
+        var result;
+        try {
+          result = await fetcher('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: 'Bearer ' + response.access_token }
+          });
+        } catch (networkError) {
+          throw new Error('google-account-identity-network-error');
+        }
         if (!result || !result.ok) throw new Error('google-account-identity-unavailable');
         var profile = await result.json();
         if (!profile || typeof profile.sub !== 'string' || !profile.sub ||
