@@ -101,7 +101,8 @@
         return (records || []).map(function (record) {
           return {
             id: record.id, caseId: record.caseId, name: record.name,
-            type: record.type, size: record.size, createdAt: record.createdAt
+            type: record.type, size: record.size, createdAt: record.createdAt,
+            documentKind: record.documentKind || ''
           };
         }).sort(function (a, b) { return a.createdAt - b.createdAt; });
       });
