@@ -31,3 +31,11 @@ This branch is the first safe migration step toward a modular web/PWA/Android ap
 - It does not migrate, rename, normalize, or delete case fields. Existing normalization and business logic remain in the legacy application for now.
 - Restore verification and rollback continue to run in the application, using the adapter for storage access.
 - Run its isolated regression checks with `node tests/case-store.test.js`.
+
+
+## Case repository
+
+- `js/case-repository.js` provides a read-only `findById(cases, id)` lookup for the in-memory case list.
+- The legacy `cById` function delegates to this module, preserving its return behavior (`case` or `null`) and leaving case objects and persisted data untouched.
+- The module contains no UI, storage, mutation, or normalization logic; those responsibilities remain in the application until separately tested migrations.
+- Run its isolated regression checks with `node tests/case-repository.test.js`.
