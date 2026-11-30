@@ -1446,10 +1446,10 @@ body { margin: 0; }
     else if (a === 'inhopen') { go('inhcalc'); }
     else if (a === 'gotodl') { ui.sub = 'dl'; ui.preRule = b.getAttribute('data-r'); ui.confirm = ''; render(); window.scrollTo(0, 0); }
     else if (a === 'fs') { ui.fs = b.getAttribute('data-v'); render(); }
-    else if (a === 'newcase') { var n = blankCase(); DB.cases.unshift(n); save(); go('cases', n.id, 'info'); }
+    else if (a === 'newcase') { var n = blankCase(); DaftarCaseRepository.create(DB.cases, n); save(); go('cases', n.id, 'info'); }
     else if (a === 'askdel') { ui.confirm = 'del'; render(); }
     else if (a === 'cancel') { ui.confirm = ''; render(); }
-    else if (a === 'delcase') { DB.cases = DB.cases.filter(function (x) { return x.id !== ui.caseId; }); save(); toast('پرونده حذف شد'); go('cases'); }
+    else if (a === 'delcase') { DB.cases = DaftarCaseRepository.removeById(DB.cases, ui.caseId); save(); toast('پرونده حذف شد'); go('cases'); }
     else if (a === 'add' && c) {
       var l = b.getAttribute('data-l'), v = formVals(l), dt = D.parse(v.date);
       if (l === 'claims') {
@@ -1544,10 +1544,10 @@ body { margin: 0; }
     if (el.hasAttribute('data-idle')) { var ni = parseNum(el.value); if (ni > 0 && ni < 1000) { DB.idle = ni; save(); } return; }
     if (el.id === 'q') { ui.q = el.value; document.getElementById('caseList').innerHTML = caseListHtml(); return; }
     if (el.id === 'global-q') { ui.globalQ = el.value; document.getElementById('globalSearchResults').innerHTML = globalSearchHtml(); return; }
-    if (el.hasAttribute('data-f') && c) { c[el.getAttribute('data-f')] = el.value; save(); if (el.id === 'f-branch') fixStatus(c); if (el.id === 'f-branch' || el.id === 'f-crime') { render(); return; } if (el.id === 'f-phone') { var cl = document.getElementById('call-links'); if (cl) cl.innerHTML = callLinks(el.value); } if (el.id === 'f-title' || el.id === 'f-opp') { var cw = document.getElementById('conflict-warn'); if (cw) cw.innerHTML = conflictWarnHtml(c); } }
-    else if (el.hasAttribute('data-in') && c) { c.intake[el.getAttribute('data-in')] = el.value; save(); }
+    if (el.hasAttribute('data-f') && c) { DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record[el.getAttribute('data-f')] = el.value; }); save(); if (el.id === 'f-branch') fixStatus(c); if (el.id === 'f-branch' || el.id === 'f-crime') { render(); return; } if (el.id === 'f-phone') { var cl = document.getElementById('call-links'); if (cl) cl.innerHTML = callLinks(el.value); } if (el.id === 'f-title' || el.id === 'f-opp') { var cw = document.getElementById('conflict-warn'); if (cw) cw.innerHTML = conflictWarnHtml(c); } }
+    else if (el.hasAttribute('data-in') && c) { DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record.intake[el.getAttribute('data-in')] = el.value; }); save(); }
     else if (el.hasAttribute('data-limit')) { var nl = parseNum(el.value); if (nl > 0) { DB.limit = nl; save(); } }
-    else if (el.hasAttribute('data-fee') && c) { c.fee = parseNum(el.value); save(); var kv = document.getElementById('kv'); if (kv) kv.innerHTML = kvHtml(c); }
+    else if (el.hasAttribute('data-fee') && c) { DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record.fee = parseNum(el.value); }); save(); var kv = document.getElementById('kv'); if (kv) kv.innerHTML = kvHtml(c); }
     var f = el.closest('[data-form]'); if (f && (f.getAttribute('data-form') === 'calc' || f.getAttribute('data-form') === 'cd')) updatePrev(f.getAttribute('data-form'));
   });
   app.addEventListener('change', function (e) {
@@ -1559,8 +1559,8 @@ body { margin: 0; }
     if (el.id === 'gen-case') { ui.deskCase=el.value; return; }
     if (el.id === 'inh-case') { ui.deskCase=el.value; ui.inhSeen=false; setupInh(); return; }
     if (el.id === 'fb') { ui.fb = el.value; render(); }
-    else if (el.id === 'f-status' && c) { if (c.status !== el.value) logChange(c, 'مرحله: ' + el.value); c.status = el.value; save(); render(); }
-    else if (el.id === 'f-state' && c) { c.state = el.value; logChange(c, 'وضعیت: ' + (el.value || 'خودکار')); save(); render(); }
+    else if (el.id === 'f-status' && c) { if (c.status !== el.value) logChange(c, 'مرحله: ' + el.value); DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record.status = el.value; }); save(); render(); }
+    else if (el.id === 'f-state' && c) { DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record.state = el.value; }); logChange(c, 'وضعیت: ' + (el.value || 'خودکار')); save(); render(); }
     else if (el.hasAttribute('data-docst') && c) { c.docs.forEach(function (d) { if (d.id === el.getAttribute('data-docst')) d.status = el.value; }); save(); }
     else if (el.id === 'sum-money') { ui.sumMoney = el.checked; render(); }
     else if (el.id === 'sum-notes') { ui.sumNotes = el.checked; render(); }
