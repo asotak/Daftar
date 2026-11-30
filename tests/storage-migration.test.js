@@ -56,8 +56,9 @@ function sourceFor(values, failKey) {
 
   const rollbackFailureTarget = Driver.createMemoryDriver();
   const baseRemove = rollbackFailureTarget.remove;
+  const rollbackBaseSet = rollbackFailureTarget.set;
   rollbackFailureTarget.set = async function (key, value) {
-    await originalSet.call(rollbackFailureTarget, key, value);
+    await rollbackBaseSet(key, value);
     throw new Error('write-failed');
   };
   rollbackFailureTarget.remove = async function (key) {
