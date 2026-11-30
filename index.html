@@ -409,6 +409,8 @@ body { margin: 0; }
     if (message === 'google-auth-failed') return 'ورود گوگل ناموفق شد؛ دوباره تلاش کنید';
     if (message.indexOf('google-drive-network-error') === 0) return 'ارتباط با Google Drive برقرار نشد' + (message.indexOf('|') >= 0 ? ': ' + message.split('|').slice(1).join('|') : '') + '؛ اینترنت و محدودیت شبکه را بررسی کنید';
     if (message === 'google-drive-backup-not-found') return 'فایل پشتیبان در فضای اختصاصی این حساب پیدا نشد یا مشخصات آن معتبر نیست';
+    if (message === 'google-drive-backup-not-in-current-list') return 'این نسخه در فهرست تأییدشده پشتیبان‌ها نیست؛ فهرست را دوباره دریافت و همان نسخه را انتخاب کنید';
+    if (message === 'google-drive-backup-metadata-mismatch') return 'مشخصات فایل دریافت‌شده با نسخه انتخاب‌شده مطابقت ندارد؛ فایل تغییری نکرده و بازیابی متوقف شد';
     if (message === 'invalid-drive-file-id') return 'شناسه فایل پشتیبان معتبر نیست؛ فهرست را تازه‌سازی و دوباره انتخاب کنید';
     if (message === 'encrypted-restore-input-missing') return 'بخش دریافت پشتیبان رمزگذاری‌شده در صفحه پیدا نشد؛ صفحه را تازه‌سازی کنید';
     if (message === 'crypto-unavailable') return 'رمزگذاری در این مرورگر در دسترس نیست';
