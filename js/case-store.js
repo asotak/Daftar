@@ -18,9 +18,13 @@
     function failed(error, operation) {
       try { onError(error, operation); } catch (ignored) {}
     }
+    function getRawResult(key) {
+      try { return { ok: true, value: storage().getItem(key || defaultKey) }; }
+      catch (error) { failed(error, 'read'); return { ok: false, value: null, error: error }; }
+    }
     function getRaw(key) {
-      try { return storage().getItem(key || defaultKey); }
-      catch (error) { failed(error, 'read'); return null; }
+      var result = getRawResult(key);
+      return result.ok ? result.value : null;
     }
     function setRaw(raw, key) {
       try { storage().setItem(key || defaultKey, String(raw)); return true; }
@@ -54,6 +58,7 @@
 
     return {
       getRaw: getRaw,
+      getRawResult: getRawResult,
       setRaw: setRaw,
       remove: remove,
       keys: keys,
