@@ -54,6 +54,8 @@ jobs:
         run: node tests/calculation-repository.test.js
       - name: Run case item repository regression tests
         run: node tests/case-item-repository.test.js
+      - name: Run versioned attachment backup payload regression tests
+        run: node tests/backup-payload.test.js
       - name: Run backup manager regression tests
         run: node tests/backup-manager.test.js
       - name: Run backup crypto regression tests

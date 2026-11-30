@@ -5,6 +5,10 @@
   function validBackup(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value) ||
         !Array.isArray(value.cases) || value.cases.length > 10000) return false;
+    if (typeof root.DaftarBackupPayload !== 'undefined') return root.DaftarBackupPayload.validatePayload(value);
+    if (typeof require === 'function') {
+      try { return require('./backup-payload').validatePayload(value); } catch (ignored) {}
+    }
     return value.cases.every(function (record) {
       return record && typeof record === 'object' && !Array.isArray(record) &&
         typeof record.id === 'string' && record.id.length > 0 &&
