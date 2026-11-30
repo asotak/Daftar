@@ -118,3 +118,10 @@ The application continues to own party validation and workflow concerns, includi
 - The existing UI remains responsible for reading form values and formatting currency; the module returns structured rows, notes, and numeric summaries.
 - Regression tests cover the principal branches, caps, dependent additions, eligibility estimates, and missing inputs.
 - These calculations preserve the previous worksheet formulas and notes; they are estimates and do not replace eligibility decisions by the Social Security Organization.
+
+
+## Sickness benefit calculation engine
+
+- `js/social-insurance-calculations.js` also exposes `calculateSickness` for wage-replacement benefits during illness or work incapacity.
+- It preserves the current UI assumptions for dependent rates, hospitalization, the three-day waiting period for ordinary non-hospitalized illness, minimum-wage floor, and employer-paid wage exclusion.
+- The UI continues to collect form inputs and format/display the structured result; regression coverage includes the waiting period, rate branches, employer exclusion, and missing inputs.
