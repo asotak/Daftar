@@ -31,10 +31,10 @@
         var key = sourceKeys[i], read = source.getRawResult(key);
         if (!read || read.ok !== true) throw new Error('source-read-failed:' + key);
         if (read.value === null || read.value === undefined) continue;
+        copied.push(key);
         await destination.set(key, String(read.value));
         var actual = await destination.get(key);
         if (actual !== String(read.value)) throw new Error('destination-verification-failed:' + key);
-        copied.push(key);
       }
       var finalKeys = (await destination.keys()).sort();
       if (finalKeys.length !== copied.length || finalKeys.some(function (key, i) { return key !== copied.slice().sort()[i]; })) {
