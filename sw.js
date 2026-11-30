@@ -1,21 +1,49 @@
-/* برای هر نسخه‌ی جدید، عدد VERSION را یکی زیاد کنید */
-var VERSION = 'v11';
+/* نسخه جدید را در هر انتشار افزایش دهید. */
+var VERSION = 'v21';
 var CACHE = 'daftar-' + VERSION;
-var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+var FILES = ['./', './index.html', './manifest.webmanifest', './manifest.webmanifest?v=3', './icon-192.png?v=3'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (cache) {
+    return Promise.all(FILES.map(function (url) {
+      return fetch(url, { cache: 'no-cache' }).then(function (response) {
+        if (!response.ok) throw new Error('Cache install failed: ' + url + ' (' + response.status + ')');
+        return cache.put(url, response);
+      });
+    }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k.indexOf('daftar-') === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+  e.waitUntil(caches.keys().then(function (keys) {
+    var appKeys = keys.filter(function (k) { return /^daftar-v\d+$/.test(k); }).sort();
+    var keep = appKeys.slice(-2).concat(CACHE);
+    return Promise.all(appKeys.filter(function (k) { return keep.indexOf(k) < 0; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
-  var u = new URL(e.request.url);
-  if (u.origin !== location.origin) return;
-  /* اول شبکه، اگر نبود نسخه‌ی ذخیره‌شده */
-  e.respondWith(fetch(e.request).then(function (r) {
-    var cp = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, cp); }); return r;
-  }).catch(function () { return caches.match(e.request).then(function (m) { return m || caches.match('./index.html'); }); }));
+  var url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  var isNavigation = e.request.mode === 'navigate';
+  e.respondWith((async function () {
+    var cached = await caches.match(e.request);
+    try {
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 8000);
+      var response;
+      try { response = await fetch(e.request, { signal: controller.signal }); }
+      finally { clearTimeout(timer); }
+      if (response && response.ok) {
+        var copy = response.clone();
+        e.waitUntil(caches.open(CACHE).then(function (cache) { return cache.put(e.request, copy); }).catch(function () {}));
+      }
+      if (response && response.ok) return response;
+      if (cached) return cached;
+      if (isNavigation) return (await caches.match('./index.html')) || response;
+      return response;
+    } catch (err) {
+      if (cached) return cached;
+      if (isNavigation) return caches.match('./index.html');
+      throw err;
+    }
+  })());
 });
