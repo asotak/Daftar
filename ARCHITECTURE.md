@@ -132,3 +132,10 @@ The application continues to own party validation and workflow concerns, includi
 - `js/case-item-repository.js` provides shared in-memory `add`, `findById`, and `removeById` primitives for case sub-record collections.
 - The application uses it for claims, charges, timeline events, change-log entries, and deadline-calculation records; domain validation, charge synchronization, ID generation, persistence, and UI behavior remain in the application.
 - The repository does not rename fields or alter the legacy JSON schema. Regression coverage: `node tests/case-item-repository.test.js`.
+
+
+## Backup manager
+
+- `js/backup-manager.js` centralizes backup payload validation and bounded pre-destructive recovery snapshots while delegating bytes and persistence to the existing `CaseStore` adapter.
+- It preserves the legacy JSON payload and `daftar-recovery-` localStorage namespace; the application remains responsible for user confirmation, file download/upload, and transactional restore verification.
+- Recovery snapshots are capped at five by default. Regression coverage: `node tests/backup-manager.test.js`.
