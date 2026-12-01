@@ -61,7 +61,7 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   assert.equal(nativeAuth.getAccessToken(), 'native-drive-token');
   const nativeReauth = await nativeAuth.authorize();
   assert.equal(nativeReauth.account.sub, 'google-sub-1');
-  assert.equal(nativeSignInCount, 2);
+  assert.equal(nativeSignInCount, 1, 'a still-valid native token should be reused until expiry');
   nativeAuth.disconnect();
   await Promise.resolve();
   assert.equal(nativeSignOutCount, 1);
