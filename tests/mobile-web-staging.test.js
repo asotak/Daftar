@@ -16,7 +16,7 @@ test('mobile asset staging copies entry point, JS modules and icons', () => {
   build();
   const expected = [
     'index.html', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
-    'js/google-drive-auth.js', 'js/document-file-store.js', 'js/backup-crypto.js'
+    'js/google-drive-auth.js', 'js/document-file-store.js', 'js/backup-crypto.js', 'js/google-drive-native-plugin.js'
   ];
   for (const relative of expected) assert.ok(fs.existsSync(path.join(output, relative)), relative);
   const stagedHtml = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
