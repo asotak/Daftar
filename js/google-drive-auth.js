@@ -52,9 +52,37 @@
       if (!plugin || typeof plugin.initialize !== 'function' || typeof plugin.signIn !== 'function') {
         throw new Error('google-native-sign-in-unavailable');
       }
-      if (!nativeReady) nativeReady = plugin.initialize({ clientId: clientId, scopes: [DRIVE_SCOPE, 'openid', 'email'] });
-      await nativeReady;
-      var response = await plugin.signIn();
+      function nativeFailure(stage, error) {
+        var details = {
+          stage: stage,
+          name: error && error.name ? String(error.name) : 'Error',
+          code: error && (error.code || error.errorCode) ? String(error.code || error.errorCode) : '',
+          message: error && error.message ? String(error.message) : String(error || 'unknown')
+        };
+        // Never log access tokens, account identifiers, or profile data.
+        try { if (root.console && typeof root.console.error === 'function') root.console.error('[Daftar Google Sign-In diagnostic]', details); } catch (ignore) {}
+        var diagnostic = 'google-native-' + stage + '-failed: ' + details.name +
+          (details.code ? ' [' + details.code + ']' : '') + ': ' + details.message;
+        var failure = new Error(diagnostic);
+        failure.stage = stage;
+        failure.nativeCode = details.code;
+        throw failure;
+      }
+      if (!nativeReady) {
+        nativeReady = Promise.resolve().then(function () {
+          return plugin.initialize({ clientId: clientId, scopes: [DRIVE_SCOPE, 'openid', 'email'] });
+        }).catch(function (error) {
+          nativeReady = null;
+          nativeFailure('initialize', error);
+        });
+      }
+      try { await nativeReady; } catch (error) {
+        if (error && error.stage === 'initialize') throw error;
+        nativeFailure('initialize', error);
+      }
+      var response;
+      try { response = await plugin.signIn(); }
+      catch (error) { nativeFailure('sign-in', error); }
       if (!response || !response.accessToken) throw new Error('google-required-scope-not-granted');
       var result;
       try {
