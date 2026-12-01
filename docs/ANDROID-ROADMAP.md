@@ -21,10 +21,11 @@
 ## Planned stages
 
 ### A. Android scaffolding
-- Capacitor version pinned to 8.6.3 in package metadata (stable package versions observed on npm on 2026-12-01).
+- Capacitor version pinned to 8.6.3 in package metadata.
 - Added `package.json` scripts for staging/testing and Capacitor sync.
 - Added `capacitor.config.ts` with `webDir: mobile/www`; the Android app staging target is isolated from root web files.
-- Native Android project and npm lockfile are not generated yet; these require package installation/tooling verification.
+- Added CI workflow to install pinned dependencies, stage app assets, generate a temporary Android project, sync, build debug APK, and upload APK artifact (7-day retention). This is a build probe; native generated project isn't yet checked into source.
+- npm lockfile still needs generation and commit; dependency installation/build verification is in CI.
 
 ### B. WebView compatibility
 - Verify safe-area layout, status/navigation bars, Android back navigation, file picker behavior, downloads, document viewing, and keyboard interactions.
@@ -37,8 +38,8 @@
 - Verify backup and restore, encrypted backup password handling, and attachment payloads.
 
 ### D. Automated build and device validation
-- Add CI checks for existing regression tests and Android build once scaffolding is ready.
-- Produce a test APK artifact for user installation.
+- Verify CI staging tests and debug Android build.
+- Produce a test APK artifact for user installation if CI succeeds.
 - Test backup/restore, offline operation, attachment open/download, app restart, and failure cases with synthetic data.
 
 ### E. Release
@@ -50,6 +51,7 @@
 
 - Branch created from `main`: `feature/android-capacitor`; draft PR #17 is open and unmerged.
 - Added `scripts/build-mobile-web.js` to stage a separate `mobile/www` bundle with root app files and JS modules while removing PWA manifest/service-worker registration from the Android bundle.
-- Added staging regression test and dedicated GitHub Actions workflow. **Both staging-tests and existing node-tests passed in GitHub Actions** on the initial PR head.
-- Added pinned Capacitor 8.6.3 package metadata and isolated Capacitor config. These new config files have not yet been installation/build-tested.
-- No native Android project, OAuth changes, or `main` branch changes have been made yet.
+- Added staging regression test and dedicated GitHub Actions workflow. Both initial staging-tests and node-tests passed. They were re-triggered after latest changes.
+- Added pinned Capacitor 8.6.3 package metadata and isolated Capacitor config. The npm installation and Android build are not yet verified.
+- Added Android debug-build workflow. It generates native project in the runner, builds debug APK, and uploads artifact if successful.
+- No changes to `main`, no OAuth work, and no native Android project committed yet.
