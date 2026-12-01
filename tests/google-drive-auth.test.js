@@ -28,6 +28,7 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   assert.equal(same.getAccount().sub,'google-sub-1');
   profileSub = 'google-sub-2';
   const mismatch = same.authorize();
+  assert.equal(promptSeen,'select_account','reauthorization must allow explicit account selection');
   await callback({access_token:'token-two',expires_in:3600,scope:'openid email '+Auth.DRIVE_SCOPE});
   await assert.rejects(mismatch,/google-account-mismatch-disconnect-first/);
   assert.throws(()=>same.getAccessToken(),/google-token-expired-reauthorize/);
