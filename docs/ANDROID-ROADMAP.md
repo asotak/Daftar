@@ -48,4 +48,8 @@
 
 ## Current status
 
-Branch created from `main`: `feature/android-capacitor`. This document is planning only; no runtime app files or main branch changes have been made yet.
+- Branch created from `main`: `feature/android-capacitor`.
+- Added `scripts/build-mobile-web.js` to stage a separate `mobile/www` bundle with root app files and JS modules while removing PWA manifest/service-worker registration from the Android bundle.
+- Added a staging regression test and dedicated GitHub Actions workflow.
+- Staging script/test have been exercised locally with synthetic fixture files; the GitHub Actions checks are still running.
+- No Android native project, Capacitor dependency, OAuth changes, or `main` branch changes have been made yet.
