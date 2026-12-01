@@ -57,7 +57,7 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   const nativeAuth = Auth.create({ clientId: 'test-client.apps.googleusercontent.com', nativeGoogle: nativePlugin, fetch: async () => ({ ok: true, json: async () => ({ sub: 'google-sub-1', email: 'owner@example.com', email_verified: true }) }), storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } });
   const nativeConnected = await nativeAuth.connect();
   assert.equal(nativeConnected.account.email, 'owner@example.com');
-  assert.equal(nativeInit.scopes[0], Auth.DRIVE_SCOPE);
+  assert.deepEqual(nativeInit.scopes, [Auth.DRIVE_SCOPE, 'openid', 'email']);
   assert.equal(nativeAuth.getAccessToken(), 'native-drive-token');
   const nativeReauth = await nativeAuth.authorize();
   assert.equal(nativeReauth.account.sub, 'google-sub-1');
