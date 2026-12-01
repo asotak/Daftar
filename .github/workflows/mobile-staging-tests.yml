@@ -1,0 +1,23 @@
+name: Mobile web staging tests
+
+on:
+  push:
+    branches:
+      - feature/android-capacitor
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  staging-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test Android asset staging
+        run: node --test tests/mobile-web-staging.test.js
