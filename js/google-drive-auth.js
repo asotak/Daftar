@@ -20,7 +20,7 @@
     var tokenExpiresAt = 0;
     var connectedAccount = null;
     var pending = null;
-    var nativeGoogle = options.nativeGoogle || root.DaftarNativeGoogleSignIn || null;
+    var nativeGoogle = options.nativeGoogle || null;
     var nativeReady = null;
 
     function readAccount() {
@@ -48,12 +48,13 @@
     }
     async function nativeSignIn() {
       if (!clientId) throw new Error('google-oauth-client-id-missing');
-      if (!nativeGoogle || typeof nativeGoogle.initialize !== 'function' || typeof nativeGoogle.signIn !== 'function') {
+      var plugin = nativeGoogle || root.DaftarNativeGoogleSignIn;
+      if (!plugin || typeof plugin.initialize !== 'function' || typeof plugin.signIn !== 'function') {
         throw new Error('google-native-sign-in-unavailable');
       }
-      if (!nativeReady) nativeReady = nativeGoogle.initialize({ clientId: clientId, scopes: [DRIVE_SCOPE] });
+      if (!nativeReady) nativeReady = plugin.initialize({ clientId: clientId, scopes: [DRIVE_SCOPE] });
       await nativeReady;
-      var response = await nativeGoogle.signIn();
+      var response = await plugin.signIn();
       if (!response || !response.accessToken) throw new Error('google-required-scope-not-granted');
       var result;
       try {
@@ -169,8 +170,9 @@
         var oldToken = accessToken;
         accessToken = null; tokenExpiresAt = 0; tokenClient = null; tokenApi = null;
         writeAccount(null);
-        if (isNativeAndroid() && nativeGoogle && typeof nativeGoogle.signOut === 'function') {
-          nativeGoogle.signOut().catch(function () {});
+        var nativePlugin = nativeGoogle || root.DaftarNativeGoogleSignIn;
+        if (isNativeAndroid() && nativePlugin && typeof nativePlugin.signOut === 'function') {
+          nativePlugin.signOut().catch(function () {});
           nativeReady = null;
         }
         var api = typeof gis === 'function' ? gis() : gis;
