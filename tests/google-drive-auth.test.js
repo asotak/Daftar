@@ -62,6 +62,19 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   const nativeReauth = await nativeAuth.authorize();
   assert.equal(nativeReauth.account.sub, 'google-sub-1');
   assert.equal(nativeSignInCount, 1, 'a still-valid native token should be reused until expiry');
+  const nativeFailureAuth = Auth.create({
+    clientId: 'test-client.apps.googleusercontent.com',
+    nativeGoogle: {
+      initialize: async () => {},
+      signIn: async () => { const error = new Error('activity is cancelled by the user'); error.code = 'SIGN_IN_CANCELED'; throw error; }
+    },
+    fetch,
+    storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+  });
+  await assert.rejects(nativeFailureAuth.connect(), error =>
+    /google-native-sign-in-failed/.test(error.message) &&
+    /SIGN_IN_CANCELED/.test(error.message) &&
+    /activity is cancelled by the user/.test(error.message));
   nativeAuth.disconnect();
   await Promise.resolve();
   assert.equal(nativeSignOutCount, 1);
