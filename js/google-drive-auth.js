@@ -52,7 +52,7 @@
       if (!plugin || typeof plugin.initialize !== 'function' || typeof plugin.signIn !== 'function') {
         throw new Error('google-native-sign-in-unavailable');
       }
-      if (!nativeReady) nativeReady = plugin.initialize({ clientId: clientId, scopes: [DRIVE_SCOPE] });
+      if (!nativeReady) nativeReady = plugin.initialize({ clientId: clientId, scopes: [DRIVE_SCOPE, 'openid', 'email'] });
       await nativeReady;
       var response = await plugin.signIn();
       if (!response || !response.accessToken) throw new Error('google-required-scope-not-granted');
