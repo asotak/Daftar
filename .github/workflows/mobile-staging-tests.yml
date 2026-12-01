@@ -16,5 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install npm packages
+        run: npm install
       - name: Test Android asset staging
         run: node --test tests/mobile-web-staging.test.js
