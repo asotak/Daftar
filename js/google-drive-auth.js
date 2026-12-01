@@ -122,7 +122,7 @@
       authorize: async function () {
         if (!connectedAccount) throw new Error('google-account-not-connected');
         if (accessToken && tokenExpiresAt > Date.now() + 30000) return { account: connectedAccount, expiresAt: tokenExpiresAt };
-        return requestToken();
+        return requestToken('select_account');
       },
       getAccessToken: function () {
         if (!accessToken || tokenExpiresAt <= Date.now()) throw new Error('google-token-expired-reauthorize');
