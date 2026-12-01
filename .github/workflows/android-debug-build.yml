@@ -21,6 +21,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Restore stable Android debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: daftar-android-debug-keystore-v1
       - name: Install npm packages
         run: npm install
       - name: Stage mobile assets
@@ -31,6 +36,8 @@ jobs:
         run: npx cap sync android
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
+      - name: Print Android debug certificate SHA-1
+        run: keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E 'SHA1:|SHA-1:'
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
