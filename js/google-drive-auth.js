@@ -20,6 +20,8 @@
     var tokenExpiresAt = 0;
     var connectedAccount = null;
     var pending = null;
+    var nativeGoogle = options.nativeGoogle || root.DaftarNativeGoogleSignIn || null;
+    var nativeReady = null;
 
     function readAccount() {
       try {
@@ -40,6 +42,41 @@
     }
     connectedAccount = readAccount();
 
+    function isNativeAndroid() {
+      try { return !!(root.Capacitor && root.Capacitor.isNativePlatform && root.Capacitor.isNativePlatform() && root.Capacitor.getPlatform && root.Capacitor.getPlatform() === 'android'); }
+      catch (error) { return false; }
+    }
+    async function nativeSignIn() {
+      if (!clientId) throw new Error('google-oauth-client-id-missing');
+      if (!nativeGoogle || typeof nativeGoogle.initialize !== 'function' || typeof nativeGoogle.signIn !== 'function') {
+        throw new Error('google-native-sign-in-unavailable');
+      }
+      if (!nativeReady) nativeReady = nativeGoogle.initialize({ clientId: clientId, scopes: [DRIVE_SCOPE] });
+      await nativeReady;
+      var response = await nativeGoogle.signIn();
+      if (!response || !response.accessToken) throw new Error('google-required-scope-not-granted');
+      var result;
+      try {
+        result = await fetcher('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + response.accessToken }
+        });
+      } catch (error) { throw new Error('google-account-identity-network-error'); }
+      if (!result || !result.ok) throw new Error('google-account-identity-unavailable');
+      var profile = await result.json();
+      if (!profile || !profile.sub || !profile.email || profile.email_verified !== true) {
+        throw new Error('google-account-identity-invalid');
+      }
+      var identity = { sub: String(profile.sub), email: String(profile.email) };
+      if (response.userId && String(response.userId) !== identity.sub) throw new Error('google-account-identity-invalid');
+      if (connectedAccount && connectedAccount.sub !== identity.sub) {
+        accessToken = null; tokenExpiresAt = 0;
+        throw new Error('google-account-mismatch-disconnect-first');
+      }
+      if (!connectedAccount) writeAccount(identity);
+      accessToken = response.accessToken;
+      tokenExpiresAt = Date.now() + 3600 * 1000;
+      return { account: connectedAccount, expiresAt: tokenExpiresAt };
+    }
     function ensureConfigured() {
       if (!clientId) throw new Error('google-oauth-client-id-missing');
       var api = typeof gis === 'function' ? gis() : gis;
@@ -117,12 +154,12 @@
       isConnected: function () { return !!connectedAccount; },
       connect: async function () {
         if (connectedAccount) throw new Error('google-account-already-connected');
-        return requestToken('consent select_account');
+        return isNativeAndroid() ? nativeSignIn() : requestToken('consent select_account');
       },
       authorize: async function () {
         if (!connectedAccount) throw new Error('google-account-not-connected');
         if (accessToken && tokenExpiresAt > Date.now() + 30000) return { account: connectedAccount, expiresAt: tokenExpiresAt };
-        return requestToken('select_account');
+        return isNativeAndroid() ? nativeSignIn() : requestToken('select_account');
       },
       getAccessToken: function () {
         if (!accessToken || tokenExpiresAt <= Date.now()) throw new Error('google-token-expired-reauthorize');
@@ -132,8 +169,12 @@
         var oldToken = accessToken;
         accessToken = null; tokenExpiresAt = 0; tokenClient = null; tokenApi = null;
         writeAccount(null);
+        if (isNativeAndroid() && nativeGoogle && typeof nativeGoogle.signOut === 'function') {
+          nativeGoogle.signOut().catch(function () {});
+          nativeReady = null;
+        }
         var api = typeof gis === 'function' ? gis() : gis;
-        if (oldToken && api && typeof api.revoke === 'function') {
+        if (!isNativeAndroid() && oldToken && api && typeof api.revoke === 'function') {
           api.revoke(oldToken, function () {});
         }
         return true;
