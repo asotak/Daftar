@@ -23,7 +23,7 @@
 ### A. Android scaffolding
 - Capacitor version pinned to 8.6.3 in package metadata.
 - Added `package.json` scripts for staging/testing and Capacitor sync.
-- Added `capacitor.config.ts` with `webDir: mobile/www`; the Android app staging target is isolated from root web files.
+- Added `capacitor.config.json` with `webDir: mobile/www`; the Android app staging target is isolated from root web files.
 - Added CI workflow to install pinned dependencies, stage app assets, generate a temporary Android project, sync, build debug APK, and upload APK artifact (7-day retention). This is a build probe; native generated project isn't yet checked into source.
 - npm lockfile still needs generation and commit; dependency installation/build verification is in CI.
 
@@ -52,6 +52,6 @@
 - Branch created from `main`: `feature/android-capacitor`; draft PR #17 is open and unmerged.
 - Added `scripts/build-mobile-web.js` to stage a separate `mobile/www` bundle with root app files and JS modules while removing PWA manifest/service-worker registration from the Android bundle.
 - Added staging regression test and dedicated GitHub Actions workflow. Both initial staging-tests and node-tests passed. They were re-triggered after latest changes.
-- Added pinned Capacitor 8.6.3 package metadata and isolated Capacitor config. The npm installation and Android build are not yet verified.
+- Added pinned Capacitor 8.6.3 package metadata and isolated JSON Capacitor config. The first CI attempt successfully staged assets and installed npm dependencies, then exposed that TypeScript is not installed for a TS config; switched to JSON config to avoid adding that dependency. The new CI attempt is pending.
 - Added Android debug-build workflow. It generates native project in the runner, builds debug APK, and uploads artifact if successful.
 - No changes to `main`, no OAuth work, and no native Android project committed yet.
