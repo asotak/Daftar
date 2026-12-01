@@ -5,6 +5,7 @@ const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'mobile', 'www');
 
 const files = ['index.html', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const esbuild = require('esbuild');
 
 function copyFile(relative) {
   const source = path.join(root, relative);
@@ -27,6 +28,7 @@ function build() {
   fs.cpSync(path.join(root, 'js'), path.join(output, 'js'), { recursive: true });
   const htmlPath = path.join(output, 'index.html');
   fs.writeFileSync(htmlPath, prepareHtml(fs.readFileSync(htmlPath, 'utf8')));
+  esbuild.buildSync({ entryPoints: [path.join(root, 'js', 'google-drive-native-plugin-entry.js')], outfile: path.join(output, 'js', 'google-drive-native-plugin.js'), bundle: true, platform: 'browser', format: 'iife', target: ['es2020'] });
   console.log('Prepared Capacitor web assets at mobile/www');
 }
 
