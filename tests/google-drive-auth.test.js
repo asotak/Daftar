@@ -45,6 +45,7 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   await callback({access_token:'token-scope',expires_in:3600,scope:'openid email'});
   await assert.rejects(scopeConnect,/google-required-scope-not-granted/);
   // Native Capacitor path: the plugin supplies an Android access token and account identity.
+  profileSub = 'google-sub-1';
   const previousCapacitor = global.Capacitor;
   global.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' };
   let nativeInit, nativeSignInCount = 0, nativeSignOutCount = 0;
