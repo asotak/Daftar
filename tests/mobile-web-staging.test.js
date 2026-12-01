@@ -8,7 +8,7 @@ test('mobile staging removes PWA manifest and service worker registration only',
   const source = '<head><link rel="manifest" href="manifest.webmanifest"><script>if(\'serviceWorker\' in navigator){window.addEventListener(\'load\',function(){navigator.serviceWorker.register(\'sw.js\').catch(function(){});});}</script></head>';
   const transformed = prepareHtml(source);
   assert.doesNotMatch(transformed, /rel="manifest"/);
-  assert.doesNotMatch(transformed, /serviceWorker\\.register/);
+  assert.doesNotMatch(transformed, /serviceWorker\.register/);
   assert.match(transformed, /<head>/);
 });
 
@@ -20,6 +20,6 @@ test('mobile asset staging copies entry point, JS modules and icons', () => {
   ];
   for (const relative of expected) assert.ok(fs.existsSync(path.join(output, relative)), relative);
   const stagedHtml = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
-  assert.doesNotMatch(stagedHtml, /manifest\\.webmanifest/);
-  assert.doesNotMatch(stagedHtml, /serviceWorker\\.register/);
+  assert.doesNotMatch(stagedHtml, /manifest\.webmanifest/);
+  assert.doesNotMatch(stagedHtml, /serviceWorker\.register/);
 });
