@@ -3,7 +3,7 @@
 ## Repository baseline (checked on 2026-12-01)
 
 - The app is a static, single-page HTML application; the main entry point is `index.html`.
-- There is currently no `package.json`, npm build step, or compiled web output directory.
+- Initially there was no `package.json`, npm build step, or compiled web output directory.
 - App modules and tests are plain JavaScript under `js/` and `tests/`.
 - The PWA uses `manifest.webmanifest` and `sw.js`; the service worker cache is versioned (`v63` at baseline).
 - The HTML loads Google Identity Services from `https://accounts.google.com/gsi/client`, so Drive sign-in needs special investigation in a native Android wrapper.
@@ -20,11 +20,11 @@
 
 ## Planned stages
 
-### A. Android scaffolding (next)
-- Choose a supported Capacitor version and Node/JDK/Android SDK requirements based on current official docs.
-- Add package metadata and dependency lockfile, reproducible scripts, and a dedicated Android web asset staging directory.
-- Keep the original root files untouched for GitHub Pages.
-- Add Capacitor config and Android project; determine a safe copy/build strategy for the root static app.
+### A. Android scaffolding
+- Capacitor version pinned to 8.6.3 in package metadata (stable package versions observed on npm on 2026-12-01).
+- Added `package.json` scripts for staging/testing and Capacitor sync.
+- Added `capacitor.config.ts` with `webDir: mobile/www`; the Android app staging target is isolated from root web files.
+- Native Android project and npm lockfile are not generated yet; these require package installation/tooling verification.
 
 ### B. WebView compatibility
 - Verify safe-area layout, status/navigation bars, Android back navigation, file picker behavior, downloads, document viewing, and keyboard interactions.
@@ -48,8 +48,8 @@
 
 ## Current status
 
-- Branch created from `main`: `feature/android-capacitor`.
+- Branch created from `main`: `feature/android-capacitor`; draft PR #17 is open and unmerged.
 - Added `scripts/build-mobile-web.js` to stage a separate `mobile/www` bundle with root app files and JS modules while removing PWA manifest/service-worker registration from the Android bundle.
-- Added a staging regression test and dedicated GitHub Actions workflow.
-- Staging script/test have been exercised locally with synthetic fixture files; the GitHub Actions checks are still running.
-- No Android native project, Capacitor dependency, OAuth changes, or `main` branch changes have been made yet.
+- Added staging regression test and dedicated GitHub Actions workflow. **Both staging-tests and existing node-tests passed in GitHub Actions** on the initial PR head.
+- Added pinned Capacitor 8.6.3 package metadata and isolated Capacitor config. These new config files have not yet been installation/build-tested.
+- No native Android project, OAuth changes, or `main` branch changes have been made yet.
