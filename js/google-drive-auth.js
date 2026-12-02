@@ -20,6 +20,8 @@
     var tokenExpiresAt = 0;
     var connectedAccount = null;
     var pending = null;
+    var nativeGoogle = options.nativeGoogle || null;
+    var nativeReady = null;
 
     function readAccount() {
       try {
@@ -40,6 +42,70 @@
     }
     connectedAccount = readAccount();
 
+    function isNativeAndroid() {
+      try { return !!(root.Capacitor && root.Capacitor.isNativePlatform && root.Capacitor.isNativePlatform() && root.Capacitor.getPlatform && root.Capacitor.getPlatform() === 'android'); }
+      catch (error) { return false; }
+    }
+    async function nativeSignIn() {
+      if (!clientId) throw new Error('google-oauth-client-id-missing');
+      var plugin = nativeGoogle || root.DaftarNativeGoogleSignIn;
+      if (!plugin || typeof plugin.initialize !== 'function' || typeof plugin.signIn !== 'function') {
+        throw new Error('google-native-sign-in-unavailable');
+      }
+      function nativeFailure(stage, error) {
+        var details = {
+          stage: stage,
+          name: error && error.name ? String(error.name) : 'Error',
+          code: error && (error.code || error.errorCode) ? String(error.code || error.errorCode) : '',
+          message: error && error.message ? String(error.message) : String(error || 'unknown')
+        };
+        // Never log access tokens, account identifiers, or profile data.
+        try { if (root.console && typeof root.console.error === 'function') root.console.error('[Daftar Google Sign-In diagnostic]', details); } catch (ignore) {}
+        var diagnostic = 'google-native-' + stage + '-failed: ' + details.name +
+          (details.code ? ' [' + details.code + ']' : '') + ': ' + details.message;
+        var failure = new Error(diagnostic);
+        failure.stage = stage;
+        failure.nativeCode = details.code;
+        throw failure;
+      }
+      if (!nativeReady) {
+        nativeReady = Promise.resolve().then(function () {
+          return plugin.initialize({ clientId: clientId, scopes: [DRIVE_SCOPE, 'openid', 'email'] });
+        }).catch(function (error) {
+          nativeReady = null;
+          nativeFailure('initialize', error);
+        });
+      }
+      try { await nativeReady; } catch (error) {
+        if (error && error.stage === 'initialize') throw error;
+        nativeFailure('initialize', error);
+      }
+      var response;
+      try { response = await plugin.signIn(); }
+      catch (error) { nativeFailure('sign-in', error); }
+      if (!response || !response.accessToken) throw new Error('google-required-scope-not-granted');
+      var result;
+      try {
+        result = await fetcher('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + response.accessToken }
+        });
+      } catch (error) { throw new Error('google-account-identity-network-error'); }
+      if (!result || !result.ok) throw new Error('google-account-identity-unavailable');
+      var profile = await result.json();
+      if (!profile || !profile.sub || !profile.email || profile.email_verified !== true) {
+        throw new Error('google-account-identity-invalid');
+      }
+      var identity = { sub: String(profile.sub), email: String(profile.email) };
+      if (response.userId && String(response.userId) !== identity.sub) throw new Error('google-account-identity-invalid');
+      if (connectedAccount && connectedAccount.sub !== identity.sub) {
+        accessToken = null; tokenExpiresAt = 0;
+        throw new Error('google-account-mismatch-disconnect-first');
+      }
+      if (!connectedAccount) writeAccount(identity);
+      accessToken = response.accessToken;
+      tokenExpiresAt = Date.now() + 3600 * 1000;
+      return { account: connectedAccount, expiresAt: tokenExpiresAt };
+    }
     function ensureConfigured() {
       if (!clientId) throw new Error('google-oauth-client-id-missing');
       var api = typeof gis === 'function' ? gis() : gis;
@@ -117,12 +183,12 @@
       isConnected: function () { return !!connectedAccount; },
       connect: async function () {
         if (connectedAccount) throw new Error('google-account-already-connected');
-        return requestToken('consent select_account');
+        return isNativeAndroid() ? nativeSignIn() : requestToken('consent select_account');
       },
       authorize: async function () {
         if (!connectedAccount) throw new Error('google-account-not-connected');
         if (accessToken && tokenExpiresAt > Date.now() + 30000) return { account: connectedAccount, expiresAt: tokenExpiresAt };
-        return requestToken();
+        return isNativeAndroid() ? nativeSignIn() : requestToken('select_account');
       },
       getAccessToken: function () {
         if (!accessToken || tokenExpiresAt <= Date.now()) throw new Error('google-token-expired-reauthorize');
@@ -132,8 +198,13 @@
         var oldToken = accessToken;
         accessToken = null; tokenExpiresAt = 0; tokenClient = null; tokenApi = null;
         writeAccount(null);
+        var nativePlugin = nativeGoogle || root.DaftarNativeGoogleSignIn;
+        if (isNativeAndroid() && nativePlugin && typeof nativePlugin.signOut === 'function') {
+          nativePlugin.signOut().catch(function () {});
+          nativeReady = null;
+        }
         var api = typeof gis === 'function' ? gis() : gis;
-        if (oldToken && api && typeof api.revoke === 'function') {
+        if (!isNativeAndroid() && oldToken && api && typeof api.revoke === 'function') {
           api.revoke(oldToken, function () {});
         }
         return true;

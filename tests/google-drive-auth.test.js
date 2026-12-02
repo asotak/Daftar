@@ -28,6 +28,7 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   assert.equal(same.getAccount().sub,'google-sub-1');
   profileSub = 'google-sub-2';
   const mismatch = same.authorize();
+  assert.equal(promptSeen,'select_account','reauthorization must allow explicit account selection');
   await callback({access_token:'token-two',expires_in:3600,scope:'openid email '+Auth.DRIVE_SCOPE});
   await assert.rejects(mismatch,/google-account-mismatch-disconnect-first/);
   assert.throws(()=>same.getAccessToken(),/google-token-expired-reauthorize/);
@@ -43,5 +44,41 @@ const auth = Auth.create({clientId:'test-client.apps.googleusercontent.com',gis,
   const scopeConnect = scopeAuth.connect();
   await callback({access_token:'token-scope',expires_in:3600,scope:'openid email'});
   await assert.rejects(scopeConnect,/google-required-scope-not-granted/);
+  // Native Capacitor path: the plugin supplies an Android access token and account identity.
+  profileSub = 'google-sub-1';
+  const previousCapacitor = global.Capacitor;
+  global.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' };
+  let nativeInit, nativeSignInCount = 0, nativeSignOutCount = 0;
+  const nativePlugin = {
+    initialize: async options => { nativeInit = options; },
+    signIn: async () => { nativeSignInCount++; return { userId: 'google-sub-1', email: 'owner@example.com', accessToken: 'native-drive-token' }; },
+    signOut: async () => { nativeSignOutCount++; }
+  };
+  const nativeAuth = Auth.create({ clientId: 'test-client.apps.googleusercontent.com', nativeGoogle: nativePlugin, fetch: async () => ({ ok: true, json: async () => ({ sub: 'google-sub-1', email: 'owner@example.com', email_verified: true }) }), storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } });
+  const nativeConnected = await nativeAuth.connect();
+  assert.equal(nativeConnected.account.email, 'owner@example.com');
+  assert.deepEqual(nativeInit.scopes, [Auth.DRIVE_SCOPE, 'openid', 'email']);
+  assert.equal(nativeAuth.getAccessToken(), 'native-drive-token');
+  const nativeReauth = await nativeAuth.authorize();
+  assert.equal(nativeReauth.account.sub, 'google-sub-1');
+  assert.equal(nativeSignInCount, 1, 'a still-valid native token should be reused until expiry');
+  const nativeFailureAuth = Auth.create({
+    clientId: 'test-client.apps.googleusercontent.com',
+    nativeGoogle: {
+      initialize: async () => {},
+      signIn: async () => { const error = new Error('activity is cancelled by the user'); error.code = 'SIGN_IN_CANCELED'; throw error; }
+    },
+    fetch,
+    storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+  });
+  await assert.rejects(nativeFailureAuth.connect(), error =>
+    /google-native-sign-in-failed/.test(error.message) &&
+    /SIGN_IN_CANCELED/.test(error.message) &&
+    /activity is cancelled by the user/.test(error.message));
+  nativeAuth.disconnect();
+  await Promise.resolve();
+  assert.equal(nativeSignOutCount, 1);
+  if (previousCapacitor === undefined) delete global.Capacitor; else global.Capacitor = previousCapacitor;
+
   console.log('Google Drive auth regression tests passed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
