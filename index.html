@@ -305,6 +305,28 @@ body { margin: 0; }
 @media(min-width:900px){nav.bar .nav-extra{min-height:43px}.workspace-list{box-shadow:0 8px 28px #172b4608}.workspace-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.workspace-shortcuts .btn{justify-content:flex-start;text-align:right}}
 @media(max-width:899px){nav.bar .nav-extra,.nav-group-secondary{display:none!important}.workspace-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.workspace-shortcuts .btn{justify-content:flex-start;text-align:right}.workspace-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.workspace-summary>div{padding:9px}.workspace-summary strong{font-size:16px}.workspace-row{align-items:flex-start;flex-direction:column;gap:8px}.workspace-row-side{width:100%;justify-content:space-between}}
 
+
+/* Mobile right drawer mirrors the desktop sidebar */
+.workspace-menu-toggle{display:none;width:38px;height:38px;flex:0 0 38px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--accent);font:inherit;font-size:20px;cursor:pointer}
+.mobile-menu-backdrop{display:none}
+@media(max-width:899px){
+.workspace-menu-toggle{display:grid;place-items:center}
+.mobile-menu-backdrop{display:block;position:fixed;inset:0;background:#101c2b70;z-index:20;opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+.mobile-menu-backdrop.is-open{opacity:1;visibility:visible}
+.mobile-side-menu{position:absolute;inset:0 0 0 auto;width:min(310px,86vw);height:100%;overflow-y:auto;background:#172b46;color:#fff;padding:0 14px max(20px,env(safe-area-inset-bottom));box-shadow:-12px 0 34px #0003;transform:translateX(105%);transition:transform .2s ease}
+.mobile-menu-backdrop.is-open .mobile-side-menu{transform:translateX(0)}
+.mobile-menu-heading{display:flex;align-items:center;justify-content:space-between;padding:18px 8px 14px;border-bottom:1px solid #ffffff24;font-size:18px}
+.mobile-menu-heading button{border:0;background:#ffffff16;color:#fff;border-radius:8px;width:34px;height:34px;font:inherit;font-size:23px}
+.mobile-side-menu .in{display:flex;flex-direction:column;gap:5px;padding-top:10px}
+.mobile-side-menu .nav-group-label{display:block!important;padding:14px 10px 4px;color:#91a5bd;font-size:11px;font-weight:700}
+.mobile-side-menu .nav-group-secondary{display:block!important;margin-top:8px;border-top:1px solid #ffffff20}
+.mobile-side-menu button{display:flex!important;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;border:0;border-right:3px solid transparent;border-radius:9px;background:transparent;color:#cbd6e4;text-align:right;font:inherit;font-size:13px}
+.mobile-side-menu button .nav-icon{display:inline-grid;place-items:center;width:22px;flex:0 0 22px;font-size:18px;color:#aebfd3}
+.mobile-side-menu button[aria-current=page]{color:#fff;background:#ffffff19;border-right-color:#91b9ed;font-weight:800}
+nav.bar .nav-extra,.nav-group-secondary{display:none!important}
+.workspace-shortcuts{display:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -1695,7 +1717,7 @@ body { margin: 0; }
     var tabs = [['today', 'امروز', '▦'], ['cases', 'پرونده‌ها', '▤'], ['search', 'جستجو', '⌕'], ['desk', 'محاسبات', '∑'], ['more', 'بیشتر', '⚙']];
     var crumb = ui.tab === 'cases' && ui.caseId ? 'فضای کاری　/　پرونده‌ها　/　جزئیات پرونده' : 'فضای کاری　/　' + ({today:'داشبورد',cases:'پرونده‌ها',search:'جستجوی سراسری',desk:'میز محاسبات',calc:'محاسبات',lab:'محاسبات کار و بیمه',general:'محاسبات عمومی',inhcalc:'محاسبه ارث',people:'اشخاص',sessions:'تقویم و جلسات',deadlines:'مهلت‌ها',documents:'اسناد و مدارک',finance:'امور مالی',more:'مدیریت و پشتیبان‌گیری'}[ui.tab] || 'فضای کاری');
     var navHtml = '<div class="nav-group-label">فضای کاری</div>' + tabs.slice(0,4).map(function (t) { var active = t[0] === ui.tab || (t[0] === 'desk' && ['calc','lab','general','inhcalc'].indexOf(ui.tab) >= 0); return '<button data-act="tab" data-t="' + t[0] + '"' + (active ? ' aria-current="page"' : '') + '><span class="nav-icon" aria-hidden="true">' + t[2] + '</span><span>' + t[1] + '</span></button>'; }).join('') + '<div class="nav-group-label nav-group-secondary">مدیریت دفتر</div>' + '<button data-act="tab" data-t="more"' + (ui.tab === 'more' ? ' aria-current="page"' : '') + '><span class="nav-icon" aria-hidden="true">⚙</span><span>پشتیبان‌گیری و تنظیمات</span></button>' + '<div class="nav-group-label nav-group-secondary">اطلاعات پرونده‌ها</div>' + [['people','اشخاص','♙'],['sessions','تقویم و جلسات','▦'],['deadlines','مهلت‌ها','◷'],['documents','اسناد و مدارک','▤'],['finance','امور مالی','﷼']].map(function(t){return '<button class="nav-extra" data-act="tab" data-t="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+t[2]+'</span><span>'+t[1]+'</span></button>';}).join('');
-    app.innerHTML = '<header class="workspace-topbar"><div class="workspace-crumb">' + crumb + '</div><div class="workspace-tools"><label class="workspace-search"><input id="workspace-search" type="search" autocomplete="off" aria-label="جستجوی سراسری" placeholder="جستجو در پرونده‌ها و اشخاص..." value="' + esc(ui.globalQ || '') + '"></label><button type="button" class="workspace-icon workspace-notify" data-act="tab" data-t="today" title="یادآوری‌ها و برنامه امروز" aria-label="یادآوری‌ها">♧</button><button type="button" class="workspace-icon" data-act="tab" data-t="more" title="پشتیبان‌گیری" aria-label="پشتیبان‌گیری">☁</button><div class="workspace-avatar" title="پروفایل کاربر" aria-label="پروفایل">ا</div></div></header><div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + navHtml + '</div></nav>';
+    app.innerHTML = '<header class="workspace-topbar"><button type="button" class="workspace-menu-toggle" data-act="mobile-menu-toggle" aria-label="باز کردن منوی اصلی" title="منوی اصلی">☰</button><div class="workspace-crumb">' + crumb + '</div><div class="workspace-tools"><label class="workspace-search"><input id="workspace-search" type="search" autocomplete="off" aria-label="جستجوی سراسری" placeholder="جستجو در پرونده‌ها و اشخاص..." value="' + esc(ui.globalQ || '') + '"></label><button type="button" class="workspace-icon workspace-notify" data-act="tab" data-t="today" title="یادآوری‌ها و برنامه امروز" aria-label="یادآوری‌ها">♧</button><button type="button" class="workspace-icon" data-act="tab" data-t="more" title="پشتیبان‌گیری" aria-label="پشتیبان‌گیری">☁</button><div class="workspace-avatar" title="پروفایل کاربر" aria-label="پروفایل">ا</div></div></header><div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + navHtml + '</div></nav><div class="mobile-menu-backdrop" data-act="mobile-menu-close"><aside class="mobile-side-menu" aria-label="منوی اصلی"><div class="mobile-menu-heading"><strong>دفتر</strong><button type="button" data-act="mobile-menu-close" aria-label="بستن منو">×</button></div><div class="in">' + navHtml + '</div></aside></div>';
     if (ui.preRule) { var pr = document.getElementById('cd-rule'); if (pr) { pr.value = ui.preRule; } ui.preRule = ''; }
     if (ui.preStart) { var ps = document.getElementById('cd-start'); if (ps) { ps.value = fa(ui.preStart); } ui.preStart = ''; }
     if (ui.preNote) { var pn = document.getElementById('cd-note'); if (pn) { pn.value = ui.preNote; } ui.preNote = ''; }
@@ -1874,7 +1896,9 @@ body { margin: 0; }
   app.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.getAttribute('data-act'), c = ui.caseId && cById(ui.caseId);
-    if (a === 'tab') go(b.getAttribute('data-t'));
+    if (a === 'mobile-menu-toggle') { var mm=app.querySelector('.mobile-menu-backdrop'); if(mm)mm.classList.add('is-open'); }
+    else if (a === 'mobile-menu-close') { var mmc=app.querySelector('.mobile-menu-backdrop'); if(mmc)mmc.classList.remove('is-open'); }
+    else if (a === 'tab') { var mmt=app.querySelector('.mobile-menu-backdrop'); if(mmt)mmt.classList.remove('is-open'); go(b.getAttribute('data-t')); }
     else if (a === 'today-search') { var quick = document.getElementById('today-search-q'); ui.globalQ = quick ? quick.value.trim() : ''; go('search'); }
     else if (a === 'globalopen') { var target = cById(b.getAttribute('data-id')); if (target) go('cases', target.id, b.getAttribute('data-s') || 'info'); }
     else if (a === 'open') go('cases', b.getAttribute('data-id'), 'info');

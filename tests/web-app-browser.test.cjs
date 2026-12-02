@@ -194,8 +194,6 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     const nav = await page.locator('#app nav.bar').boundingBox();
     assert.ok(nav && nav.y > 700 && nav.height < 120,
       'mobile navigation should remain a bottom bar');
-    await page.locator('[data-act="tab"][data-t="more"]').click();
-    await page.getByRole('heading', { name: 'بیشتر' }).waitFor();
     for (const [tab, heading] of [
       ['people', 'اشخاص'],
       ['sessions', 'تقویم و جلسات'],
@@ -203,9 +201,11 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
       ['documents', 'اسناد و مدارک'],
       ['finance', 'امور مالی']
     ]) {
-      await page.locator('.workspace-shortcuts [data-act="tab"][data-t="' + tab + '"]').click();
+      await page.locator('[data-act="mobile-menu-toggle"]').click();
+      await page.locator('.mobile-menu-backdrop.is-open').waitFor();
+      await page.locator('.mobile-side-menu [data-act="tab"][data-t="' + tab + '"]').click();
       await page.getByRole('heading', { name: heading }).waitFor();
-      await page.locator('[data-act="tab"][data-t="more"]').click();
+      await page.locator('.mobile-menu-backdrop:not(.is-open)').waitFor();
     }
     await page.locator('[data-act="tab"][data-t="cases"]').click();
     await page.getByRole('heading', { name: 'پرونده‌ها' }).waitFor();
