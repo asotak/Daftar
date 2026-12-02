@@ -2,6 +2,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
 
@@ -9,6 +11,10 @@ test('web preview works in desktop and mobile Chromium', async () => {
   const html = fs.readFileSync(path.resolve('web-preview.html'), 'utf8');
   const inlineScript = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(inlineScript, 'preview inline script must exist');
+  const syntaxFile = path.join(os.tmpdir(), `daftar-preview-${process.pid}.js`);
+  fs.writeFileSync(syntaxFile, inlineScript);
+  const syntaxCheck = spawnSync(process.execPath, ['--check', syntaxFile], { encoding: 'utf8' });
+  assert.equal(syntaxCheck.status, 0, `preview inline JavaScript syntax error:\n${syntaxCheck.stderr}`);
   new vm.Script(inlineScript, { filename: 'web-preview-inline.js' });
   const browser = await chromium.launch({ headless: true });
   try {
