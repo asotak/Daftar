@@ -41,9 +41,9 @@ jobs:
           path = Path("android/app/build.gradle")
           source = path.read_text()
           version_code = int(os.environ["VERSION_CODE"])
-          if not re.search(r"\\bversionCode\\s+\\d+", source):
+          if not re.search(r"\bversionCode\s+\d+", source):
               raise SystemExit("Could not find versionCode in generated app/build.gradle")
-          source, count = re.subn(r"(\\bversionCode\\s+)\\d+", rf"\\g<1>{version_code}", source, count=1)
+          source, count = re.subn(r"(\bversionCode\s+)\d+", rf"\g<1>{version_code}", source, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionCode")
           path.write_text(source)
@@ -66,7 +66,7 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
           test -s "$ANDROID_KEYSTORE_FILE"
           keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          export ANDROID_KEYSTORE_FILE
+          echo "ANDROID_KEYSTORE_FILE=$ANDROID_KEYSTORE_FILE" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -74,8 +74,8 @@ jobs:
 
           path = Path("android/app/build.gradle")
           source = path.read_text()
-          android_match = re.search(r"\\bandroid\\s*\\{", source)
-          build_types_match = re.search(r"\\bbuildTypes\\s*\\{", source)
+          android_match = re.search(r"\bandroid\s*\{", source)
+          build_types_match = re.search(r"\bbuildTypes\s*\{", source)
           if not android_match or not build_types_match:
               raise SystemExit("Could not find android/buildTypes blocks in generated Gradle file")
           signing = """
@@ -88,8 +88,8 @@ jobs:
                   }
               }
           """
-          source = source[:build_types_match.start()] + signing + "\\n" + source[build_types_match.start():]
-          build_types_match = re.search(r"\\bbuildTypes\\s*\\{", source)
+          source = source[:build_types_match.start()] + signing + "\n" + source[build_types_match.start():]
+          build_types_match = re.search(r"\bbuildTypes\s*\{", source)
           insertion = build_types_match.end()
           source = source[:insertion] + """
                   debug {
@@ -100,6 +100,11 @@ jobs:
           print("Configured debug APK to use the repository keystore")
           PY
       - name: Build debug APK
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/daftar-signing-keystore.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: cd android && ./gradlew assembleDebug
       - name: Verify APK signing certificate
         run: |
