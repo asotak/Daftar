@@ -9,6 +9,18 @@ test('web preview works in desktop and mobile Chromium', async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     await page.goto('file://' + path.resolve('web-preview.html'));
     await page.waitForLoadState('domcontentloaded');
+    const fixture = { cases: [{
+      id: 'browser-test-case-1', title: 'پرونده آزمایشی مرورگر', clientName: 'موکل آزمایشی',
+      caseNo: '۱۲۳۴۵', court: 'شعبه آزمایشی', status: 'در جریان',
+      state: 'در جریان', created: 1, touched: 1,
+      parties: [{ id: 'party-1', role: 'خواهان / شاکی', name: 'موکل آزمایشی' }],
+      notes: [{ id: 'note-1', text: 'یادداشت آزمایشی' }],
+      sessions: [], deadlines: [], docs: [], payments: [], expenses: [], log: []
+    }] };
+    await page.evaluate(value => localStorage.setItem('daftar-parvandeh-v1', JSON.stringify(value)), fixture);
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    const storedBefore = await page.evaluate(() => localStorage.getItem('daftar-parvandeh-v1'));
 
     assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
     assert.equal(await page.locator('#dashboard').isVisible(), true);
@@ -19,8 +31,9 @@ test('web preview works in desktop and mobile Chromium', async () => {
 
     await page.locator('#sideNav [data-page="cases"]').click();
     assert.equal(await page.locator('#cases').isVisible(), true);
-    await page.getByText('مطالبه وجه و خسارت تأخیر', { exact: true }).first().click();
+    await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).first().click();
     assert.equal(await page.locator('#caseDetail').isVisible(), true);
+    assert.match(await page.locator('.detailhead').innerText(), /موکل آزمایشی/);
     await page.locator('#caseNav [data-tab="timeline"]').click();
     assert.match(await page.locator('#caseTab').innerText(), /تایم‌لاین پرونده/);
 
@@ -30,6 +43,7 @@ test('web preview works in desktop and mobile Chromium', async () => {
     await page.locator('.mobile-nav [data-page="cases"]').click();
     assert.equal(await page.locator('#cases').isVisible(), true);
     assert.ok(await page.locator('body').evaluate(el => el.scrollWidth <= window.innerWidth + 1), 'mobile layout must not overflow horizontally');
+    assert.equal(await page.evaluate(() => localStorage.getItem('daftar-parvandeh-v1')), storedBefore, 'preview must not modify application data');
   } finally {
     await browser.close();
   }
