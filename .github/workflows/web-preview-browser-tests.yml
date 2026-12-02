@@ -27,3 +27,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test desktop and mobile preview
         run: node --test tests/web-preview-browser.test.cjs
+      - name: Test main web app over HTTP on desktop and mobile
+        run: node --test tests/web-app-browser.test.cjs
