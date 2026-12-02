@@ -413,17 +413,7 @@ body { margin: 0; }
   Object.keys(CLAIM_KIND).forEach(function (k) { CLAIM_KIND_N[normT(k)] = CLAIM_KIND[k]; });
   var DB = load();
   function blankCase() { return { id: uid(), created: Date.now(), title: '', phone: '', opponent: '', caseNo: '', archiveNo: '', court: '', claims: [], sessions: [], status: STATUS[0], state: '', charges: [], parties: [], events: [], log: [], touched: Date.now(), vakalat: '', intake: { facts: '', wants: '', sensitive: '', opp: '' }, notes: [], docs: [], deadlines: [], fee: 0, payments: [], expenses: [] }; }
-  function seed() {
-    var c = blankCase(), t = today();
-    c.sample = true; c.title = 'نمونه - آقای الف'; c.opponent = 'آقای ب'; c.caseNo = '۰۰۰۰۰۰۰'; c.archiveNo = '۰۰۰/۰۰'; c.court = 'شعبه نمونه دادگاه عمومی حقوقی'; c.claims.push({ id: uid(), kind: 'مالی', title: 'مطالبه وجه سفته', subject: 'وجه نقد', value: 500000000, prop: null }); c.sessions.push({ id: uid(), date: t + 9, time: '۰۹:۳۰', place: 'شعبه نمونه', note: 'جلسه نمونه', done: false }); c.status = STATUS[2];
-    c.intake.facts = 'این یک پرونده نمونه است تا شکل برنامه را ببینید. بعد از آشنایی آن را حذف کنید.';
-    c.notes.push({ id: uid(), date: t - 2, kind: NOTEK[0], text: 'نمونه اظهارات موکل در جلسه مشاوره.' });
-    c.docs.push({ id: uid(), name: 'تصویر سفته', kind: DOCK[2], status: DOCS[0], where: 'پوشه موکل' });
-    var r = RULE('civ_tajdid'), cr = calcRule(r, t - 5, 'in', 0);
-    c.deadlines.push({ id: uid(), title: r.t, ruleId: r.id, start: t - 5, end: cr.end, ref: r.ref, ver: r.ver, note: '', done: false });
-    c.fee = 20000000; DaftarFinancialRepository.add(c.payments, { id: uid(), date: t - 6, amount: 8000000, note: 'پیش‌پرداخت' });
-    return { cases: [c], lastBackup: 0 };
-  }
+  function seed() { return { cases: [], lastBackup: 0 }; }
   function normalize() {
     DB.cases.forEach(function (c) {
       ['notes', 'docs', 'deadlines', 'payments', 'expenses', 'sessions'].forEach(function (k) { if (!Array.isArray(c[k])) c[k] = []; });
