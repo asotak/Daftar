@@ -1,0 +1,106 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { test } = require('node:test');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.css': 'text/css; charset=utf-8'
+};
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    let pathname;
+    try { pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname); }
+    catch (_) { res.writeHead(400).end(); return; }
+    if (pathname === '/') pathname = '/index.html';
+    const file = path.resolve(root, '.' + pathname);
+    if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) {
+      res.writeHead(403).end(); return;
+    }
+    fs.readFile(file, (error, data) => {
+      if (error) { res.writeHead(404).end('Not found'); return; }
+      res.writeHead(200, {
+        'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
+        'Cache-Control': 'no-store'
+      });
+      res.end(data);
+    });
+  });
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => {
+    resolve({ server, origin: 'http://127.0.0.1:' + server.address().port });
+  }));
+}
+
+test('main Daftar web app works over HTTP on desktop and mobile', async t => {
+  const { server, origin } = await startServer();
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const browser = await chromium.launch({ headless: true });
+  t.after(() => browser.close());
+
+  async function openApp(viewport) {
+    const context = await browser.newContext({ viewport });
+    await context.addInitScript(() => localStorage.clear());
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    await page.route('https://**/*', route => route.abort());
+    const response = await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded' });
+    assert.equal(response.status(), 200);
+    await page.locator('#app nav.bar').waitFor({ state: 'visible' });
+    await page.waitForTimeout(150);
+    assert.deepEqual(pageErrors, [], 'main app must not throw browser JavaScript errors');
+    return { context, page, pageErrors };
+  }
+
+  const desktop = await openApp({ width: 1440, height: 1000 });
+  try {
+    const { page } = desktop;
+    await page.getByRole('heading', { name: 'امروز' }).waitFor();
+    const nav = await page.locator('#app nav.bar').boundingBox();
+    assert.ok(nav && nav.width >= 180 && nav.height >= 700,
+      'desktop navigation should be a full-height side rail');
+
+    await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.getByRole('heading', { name: 'پرونده‌ها' }).waitFor();
+    await page.locator('[data-act="newcase"]').click();
+    await page.getByRole('heading', { name: 'پرونده جدید' }).waitFor();
+    const title = page.locator('#f-title');
+    await title.fill('پرونده آزمایشی مرورگر');
+    await title.dispatchEvent('input');
+    await page.waitForFunction(() => {
+      const db = JSON.parse(localStorage.getItem('daftar-parvandeh-v1') || 'null');
+      return db && Array.isArray(db.cases) &&
+        db.cases.some(item => item.title === 'پرونده آزمایشی مرورگر');
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#app nav.bar').waitFor({ state: 'visible' });
+    await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
+    assert.deepEqual(desktop.pageErrors, [], 'desktop flow must remain free of JavaScript errors');
+  } finally {
+    await desktop.context.close();
+  }
+
+  const mobile = await openApp({ width: 390, height: 844 });
+  try {
+    const { page } = mobile;
+    await page.getByRole('heading', { name: 'امروز' }).waitFor();
+    const nav = await page.locator('#app nav.bar').boundingBox();
+    assert.ok(nav && nav.y > 700 && nav.height < 120,
+      'mobile navigation should remain a bottom bar');
+    await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.getByRole('heading', { name: 'پرونده‌ها' }).waitFor();
+    assert.deepEqual(mobile.pageErrors, [], 'mobile flow must remain free of JavaScript errors');
+  } finally {
+    await mobile.context.close();
+  }
+});
