@@ -8,7 +8,7 @@ test('web preview works in desktop and mobile Chromium', async () => {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const pageErrors = [];
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => pageErrors.push(error.stack || error.message));
     await page.goto('file://' + path.resolve('web-preview.html'));
     await page.waitForLoadState('domcontentloaded');
     const fixture = { cases: [{
