@@ -75,6 +75,20 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     const initialDatabase = await page.evaluate(() => JSON.parse(localStorage.getItem('daftar-parvandeh-v1') || 'null'));
     assert.ok(initialDatabase && Array.isArray(initialDatabase.cases));
     assert.equal(initialDatabase.cases.length, 0, 'a fresh install must not create a demo case');
+
+    for (const [tab, heading] of [
+      ['people', 'اشخاص'],
+      ['sessions', 'تقویم و جلسات'],
+      ['deadlines', 'مهلت‌ها و یادآوری‌ها'],
+      ['documents', 'اسناد و مدارک'],
+      ['finance', 'امور مالی']
+    ]) {
+      await page.locator('#app nav.bar [data-act="tab"][data-t="' + tab + '"]').click();
+      await page.getByRole('heading', { name: heading }).waitFor();
+    }
+    await page.locator('#app nav.bar [data-act="tab"][data-t="today"]').click();
+    await page.getByRole('heading', { name: 'امروز' }).waitFor();
+
     const nav = await page.locator('#app nav.bar').boundingBox();
     assert.ok(nav && nav.width >= 180 && nav.height >= 700,
       'desktop navigation should be a full-height side rail');
