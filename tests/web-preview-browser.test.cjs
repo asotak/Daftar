@@ -7,6 +7,8 @@ test('web preview works in desktop and mobile Chromium', async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto('file://' + path.resolve('web-preview.html'));
     await page.waitForLoadState('domcontentloaded');
     const fixture = { cases: [{
@@ -34,6 +36,17 @@ test('web preview works in desktop and mobile Chromium', async () => {
     assert.ok(await avatar.evaluate(img => img.naturalWidth > 0), 'profile image must decode');
 
     await page.locator('#sideNav [data-page="cases"]').click();
+    await page.waitForFunction(() => {
+      const section = document.getElementById('cases');
+      return Boolean(section && !section.classList.contains('hidden'));
+    }, null, { timeout: 3000 }).catch(async () => {
+      const state = await page.evaluate(() => ({
+        sectionClass: document.getElementById('cases')?.className,
+        navActive: document.querySelector('#sideNav [data-page="cases"]')?.className,
+        pageIds: [...document.querySelectorAll('.page')].map(node => ({ id: node.id, className: node.className }))
+      }));
+      throw new Error(`cases navigation did not reveal the section; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}`);
+    });
     assert.equal(await page.locator('#cases').isVisible(), true);
     await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).first().click();
     assert.equal(await page.locator('#caseDetail').isVisible(), true);
