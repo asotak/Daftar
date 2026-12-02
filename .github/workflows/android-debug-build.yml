@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Install npm packages
-        run: npm install
+        run: npm ci
       - name: Stage mobile assets
         run: npm run mobile:stage
       - name: Generate Android project (temporary CI scaffold)
