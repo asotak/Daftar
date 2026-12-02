@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8bb6e8;outline-offse
  .mobile-nav button{min-width:0;flex:1;padding:2px 0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
-</style>
+.data tbody tr[data-case-id]{cursor:pointer}.data tbody tr[data-case-id]:focus-visible{outline:2px solid #356fba;outline-offset:-2px}.data .emptyhint{white-space:normal}.readonly-note{margin:0 0 12px;padding:10px 12px;border:1px solid #dbe8f8;background:#f4f8fd;border-radius:9px;color:#365b83;font-size:11px}</style>
 </head>
 <body>
 <div class="shell">
@@ -84,14 +84,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #8bb6e8;outline-offse
   </section>
   <section id="cases" class="page hidden">
    <div class="pagehead"><div><div class="eyebrow">مدیریت اطلاعات حقوقی</div><h1>پرونده‌ها</h1><div class="sub">فهرست و مدیریت پرونده‌های دفتر</div></div><div class="actions"><button class="btn">خروجی فهرست</button><button class="btn primary">＋ پرونده جدید</button></div></div>
-   <div class="stats"><div class="card stat"><div class="stat-top">همه پرونده‌ها</div><strong>۱۵۶</strong></div><div class="card stat"><div class="stat-top">فعال</div><strong>۱۲۸</strong></div><div class="card stat"><div class="stat-top">مختومه</div><strong>۲۱</strong></div><div class="card stat"><div class="stat-top">بایگانی</div><strong>۰۷</strong></div></div>
+   <div class="stats" id="caseStats"><div class="card stat"><div class="stat-top">همه پرونده‌ها</div><strong>—</strong></div><div class="card stat"><div class="stat-top">در جریان</div><strong>—</strong></div><div class="card stat"><div class="stat-top">مختومه</div><strong>—</strong></div><div class="card stat"><div class="stat-top">راکد</div><strong>—</strong></div></div>
    <div class="card panel"><div class="toolbar"><div class="filters"><button class="filter active">همه</button><button class="filter">فعال</button><button class="filter">مختومه</button><button class="filter">بایگانی</button><button class="filter">نیازمند پیگیری</button></div><div class="searchbox"><span>⌕</span><input id="caseSearch" placeholder="جستجوی عنوان، موکل یا شماره..."></div></div>
-    <div class="tablewrap"><table class="data" id="caseTable"><thead><tr><th>عنوان پرونده</th><th>موکل</th><th>شماره پرونده</th><th>مرجع رسیدگی</th><th>آخرین فعالیت</th><th>وضعیت</th></tr></thead><tbody>
-    <tr><td><div class="case-title" onclick="showCase()">مطالبه وجه و خسارت تأخیر</div><div class="caseid">شناسه داخلی: C-1024</div></td><td>علی رضایی</td><td>۱۴۰۵۱۲۳۴</td><td>شعبه ۱۲ حقوقی</td><td>امروز</td><td><span class="pill green">فعال</span></td></tr>
-    <tr><td><div class="case-title" onclick="showCase()">الزام به تنظیم سند رسمی</div><div class="caseid">شناسه داخلی: C-1023</div></td><td>مریم احمدی</td><td>۱۴۰۵۱۱۸۸</td><td>شعبه ۷ حقوقی</td><td>دیروز</td><td><span class="pill amber">در انتظار</span></td></tr>
-    <tr><td><div class="case-title" onclick="showCase()">مطالبه مهریه</div><div class="caseid">شناسه داخلی: C-1022</div></td><td>سارا محمدی</td><td>۱۴۰۵۱۰۷۶</td><td>شعبه ۴ خانواده</td><td>۲ روز قبل</td><td><span class="pill green">فعال</span></td></tr>
-    <tr><td><div class="case-title" onclick="showCase()">مطالبه مطالبات کارگری</div><div class="caseid">شناسه داخلی: C-1021</div></td><td>حسین کریمی</td><td>۱۴۰۵۰۹۵۵</td><td>اداره کار</td><td>یک هفته قبل</td><td><span class="pill blue">کارشناسی</span></td></tr>
-    </tbody></table></div>
+    <div class="tablewrap"><table class="data" id="caseTable"><thead><tr><th>عنوان پرونده</th><th>موکل</th><th>شماره پرونده</th><th>مرجع رسیدگی</th><th>آخرین فعالیت</th><th>وضعیت</th></tr></thead><tbody id="caseRows"><tr><td colspan="6"><div class="emptyhint">در حال بررسی اطلاعات ذخیره‌شده در همین مرورگر…</div></td></tr></tbody></table></div>
    </div>
   </section>
   <section id="caseDetail" class="page hidden">
@@ -108,25 +103,98 @@ button:focus-visible,input:focus-visible{outline:3px solid #8bb6e8;outline-offse
 </div>
 <script>
 const labels={dashboard:"داشبورد",cases:"پرونده‌ها",caseDetail:"جزئیات پرونده",people:"اشخاص",calendar:"تقویم و جلسات",deadlines:"مهلت‌ها",documents:"اسناد و مدارک",finance:"امور مالی",calculations:"میز محاسبات",search:"جستجوی سراسری",backup:"پشتیبان‌گیری",settings:"تنظیمات"};
-function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));let target=document.getElementById(id);if(!target){target=document.getElementById("generic");document.getElementById("genericTitle").textContent=labels[id]||"بخش";}target.classList.remove("hidden");document.getElementById("crumb").textContent="فضای کاری　/　"+(labels[id]||"بخش");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));window.scrollTo(0,0)}
-function showCase(){showPage("caseDetail")}
-document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
-const filterButtons=[...document.querySelectorAll(".filter")];
+const CASE_STORAGE_KEY="daftar-parvandeh-v1";
+let liveCases=[],selectedCase=null,storageState="unknown";
+const faNum=n=>Number(n||0).toLocaleString("fa-IR");
+const safeText=v=>String(v==null?"":v);
+function readCases(){
+ try{
+  const raw=localStorage.getItem(CASE_STORAGE_KEY);
+  if(raw===null){storageState="empty";liveCases=[];return;}
+  const db=JSON.parse(raw);
+  if(!db||!Array.isArray(db.cases)){storageState="invalid";liveCases=[];return;}
+  liveCases=db.cases.filter(c=>c&&typeof c==="object"&&typeof c.id==="string");
+  storageState="ok";
+ }catch(e){storageState="error";liveCases=[];}
+}
+function clientName(c){
+ const p=Array.isArray(c.parties)?c.parties.find(x=>x&&(/خواهان|شاکی/.test(x.role||x.type||"")||x.isClient)):null;
+ return p?(p.name||p.fullName||p.title||"—"):(c.clientName||c.client||"—");
+}
+function caseStatus(c){return c.state||c.status||"نامشخص";}
+function statusClass(s){return /مختومه/.test(s)?"green":/راکد/.test(s)?"red":/مهلت نزدیک/.test(s)?"amber":/در جریان|دادرسی|تجدیدنظر|مشاوره|اجرای حکم/.test(s)?"blue":"");}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function renderCaseRows(){
+ const body=document.getElementById("caseRows");body.replaceChildren();
+ const stats=document.getElementById("caseStats");
+ const closed=liveCases.filter(c=>/مختومه/.test(caseStatus(c))).length;
+ const idle=liveCases.filter(c=>/راکد/.test(caseStatus(c))).length;
+ const active=liveCases.length-closed-idle;
+ [liveCases.length,active,closed,idle].forEach((n,i)=>stats.children[i].querySelector("strong").textContent=faNum(n));
+ if(storageState!=="ok"){
+  const row=el("tr"),cell=el("td");cell.colSpan=6;
+  cell.append(el("div","emptyhint",storageState==="empty"?"در این مبدأ، اطلاعاتی با کلید ذخیره‌سازی برنامه پیدا نشد. اگر پیش‌نمایش روی مبدأ جداگانه‌ای باز شده، داده‌های برنامه در دسترس آن نیست.":"خواندن اطلاعات ممکن نشد؛ ساختار ذخیره‌سازی معتبر نیست یا مرورگر دسترسی را محدود کرده است."));
+  row.append(cell);body.append(row);return;
+ }
+ if(!liveCases.length){const row=el("tr"),cell=el("td");cell.colSpan=6;cell.append(el("div","emptyhint","هنوز پرونده‌ای در ذخیره‌سازی این مرورگر وجود ندارد."));row.append(cell);body.append(row);return;}
+ liveCases.forEach(c=>{
+  const row=el("tr");row.dataset.caseId=c.id;row.tabIndex=0;
+  const title=el("div","case-title",c.title||"پرونده بدون عنوان");const id=el("div","caseid","شناسه داخلی: "+c.id);
+  const a=el("td");a.append(title,id);
+  const status=caseStatus(c),pill=el("span","pill "+statusClass(status),status);
+  [a,el("td", "",clientName(c)),el("td","",c.caseNo||"—"),el("td","",c.court||"—"),el("td","",c.touched?new Date(c.touched).toLocaleDateString("fa-IR"):"—")].forEach(x=>row.append(x));
+  const last=el("td");last.append(pill);row.append(last);
+  row.addEventListener("click",()=>showCase(c.id));
+  row.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showCase(c.id);}});
+  body.append(row);
+ });
+}
 function applyCaseFilters(){
  const active=filterButtons.find(b=>b.classList.contains("active"))?.textContent.trim()||"همه";
  const q=document.getElementById("caseSearch").value.trim().toLocaleLowerCase("fa");
- document.querySelectorAll("#caseTable tbody tr").forEach(row=>{
-  const text=row.innerText.toLocaleLowerCase("fa");
-  const status=row.querySelector(".pill")?.textContent.trim()||"";
-  const statusMatch=active==="همه"||(active==="فعال"&&status==="فعال")||(active==="مختومه"&&status==="مختومه")||(active==="بایگانی"&&status==="بایگانی")||(active==="نیازمند پیگیری"&&/در انتظار|کارشناسی/.test(status));
-  row.style.display=statusMatch&&text.includes(q)?"":"none";
+ document.querySelectorAll("#caseTable tbody tr[data-case-id]").forEach(row=>{
+  const c=liveCases.find(x=>x.id===row.dataset.caseId),status=caseStatus(c||{});
+  const match=active==="همه"||(active==="فعال"&&!/مختومه|راکد/.test(status))||(active==="مختومه"&&/مختومه/.test(status))||(active==="بایگانی"&&/راکد/.test(status))||(active==="نیازمند پیگیری"&&/مهلت نزدیک/.test(status));
+  row.style.display=match&&row.innerText.toLocaleLowerCase("fa").includes(q)?"":"none";
  });
 }
-filterButtons.forEach(b=>b.addEventListener("click",()=>{
- filterButtons.forEach(x=>x.classList.remove("active"));b.classList.add("active");applyCaseFilters();
-}));
-document.querySelectorAll("#caseNav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#caseNav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const titles={base:"اطلاعات اصلی پرونده",parties:"طرفین و اشخاص مرتبط",notes:"اظهارات و یادداشت‌ها",calc:"محاسبات پرونده",docs:"مدارک و پیوست‌ها",deadlines:"مهلت‌ها و یادآوری‌ها",meetings:"جلسات پرونده",finance:"امور مالی پرونده",timeline:"تایم‌لاین پرونده"};document.getElementById("caseTab").innerHTML="<h3>"+titles[b.dataset.tab]+"</h3><div class='emptyhint'>این قسمت در طرح نهایی به اطلاعات همان پرونده متصل خواهد شد. داده‌های این پیش‌نمایش ساختگی هستند.</div>"}));
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));let target=document.getElementById(id);if(!target){target=document.getElementById("generic");document.getElementById("genericTitle").textContent=labels[id]||"بخش";}target.classList.remove("hidden");document.getElementById("crumb").textContent="فضای کاری　/　"+(labels[id]||"بخش");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));window.scrollTo(0,0)}
+function showCase(id){
+ selectedCase=liveCases.find(c=>c.id===id)||null;
+ if(!selectedCase){showPage("cases");return;}
+ showPage("caseDetail");
+ const c=selectedCase,status=caseStatus(c),head=document.querySelector("#caseDetail .detailhead");
+ head.querySelector("h2").textContent=c.title||"پرونده بدون عنوان";
+ head.querySelector(".pill").textContent=status;head.querySelector(".pill").className="pill "+statusClass(status);
+ head.querySelector(".sub").textContent="موکل: "+clientName(c)+" · شناسه داخلی: "+c.id;
+ const meta=head.querySelector(".meta");meta.replaceChildren();
+ [["شماره پرونده",c.caseNo],["مرجع",c.court],["مرحله",c.status],["آخرین فعالیت",c.touched?new Date(c.touched).toLocaleDateString("fa-IR"):"—"]].forEach(([k,v])=>{const s=el("span");s.append(document.createTextNode(k+": "));s.append(el("b","",v||"—"));meta.append(s);});
+ renderCaseTab("base");
+}
+function renderCaseTab(tab){
+ const c=selectedCase;if(!c)return;
+ const root=document.getElementById("caseTab");root.replaceChildren();
+ const titles={base:"اطلاعات اصلی پرونده",parties:"طرفین و اشخاص مرتبط",notes:"اظهارات و یادداشت‌ها",calc:"محاسبات پرونده",docs:"مدارک و پیوست‌ها",deadlines:"مهلت‌ها و یادآوری‌ها",meetings:"جلسات پرونده",finance:"امور مالی پرونده",timeline:"تایم‌لاین پرونده"};
+ root.append(el("h3","",titles[tab]||"جزئیات"));
+ const addInfo=(label,value)=>{const box=el("div","info");box.append(el("small","",label),el("b","",value||"—"));grid.append(box);};
+ if(tab==="base"){
+  const grid=el("div","info-grid");addInfo("عنوان پرونده",c.title);addInfo("نام موکل",clientName(c));addInfo("شماره پرونده",c.caseNo);addInfo("شماره بایگانی",c.archiveNo);addInfo("مرجع رسیدگی",c.court);addInfo("مرحله",c.status);addInfo("وضعیت",caseStatus(c));addInfo("موضوع",Array.isArray(c.claims)?c.claims.map(x=>x.title).filter(Boolean).join("، "):c.charge);root.append(grid);
+ }else{
+  const map={parties:c.parties||[],notes:c.notes||[],calc:c.calculations||[],docs:c.docs||[],deadlines:c.deadlines||[],meetings:c.sessions||[],finance:[...(c.payments||[]),...(c.expenses||[])],timeline:c.log||[]};
+  const items=map[tab]||[];
+  if(!items.length){root.append(el("div","emptyhint","برای این پرونده در این بخش اطلاعاتی ثبت نشده است."));return;}
+  const list=el("div","stack");
+  items.forEach(item=>{const card=el("div","info");const title=item.name||item.title||item.text||item.kind||item.note||"مورد ثبت‌شده";card.append(el("b","",title));const details=Object.entries(item).filter(([k,v])=>!["id","blob","data"].includes(k)&&["string","number"].includes(typeof v)&&String(v).trim()&&k!=="title"&&k!=="name").slice(0,4).map(([k,v])=>k+": "+v).join(" · ");if(details)card.append(el("div","sub",details));list.append(card);});
+  root.append(list);
+ }
+}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+const filterButtons=[...document.querySelectorAll(".filter")];
+filterButtons.forEach(b=>b.addEventListener("click",()=>{filterButtons.forEach(x=>x.classList.remove("active"));b.classList.add("active");applyCaseFilters();}));
+document.querySelectorAll("#caseNav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#caseNav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");renderCaseTab(b.dataset.tab);}));
 document.getElementById("caseSearch").addEventListener("input",applyCaseFilters);
-document.getElementById("globalSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){showPage("cases");document.getElementById("caseSearch").value=e.target.value;document.getElementById("caseSearch").dispatchEvent(new Event("input"))}});
+document.getElementById("globalSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){showPage("cases");document.getElementById("caseSearch").value=e.target.value;applyCaseFilters();}});
+readCases();renderCaseRows();
+window.addEventListener("storage",e=>{if(e.key===CASE_STORAGE_KEY){readCases();renderCaseRows();applyCaseFilters();if(selectedCase){selectedCase=liveCases.find(c=>c.id===selectedCase.id)||null;if(selectedCase)renderCaseTab("base");}}});
 </script>
 </body></html>
