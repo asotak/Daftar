@@ -283,6 +283,12 @@ body { margin: 0; }
 }
 
 
+
+.workspace-add{margin-bottom:14px}
+.workspace-add h2{margin:0 0 10px}
+.workspace-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.workspace-add .btns{margin-top:8px}
+@media(max-width:520px){.workspace-form-grid{grid-template-columns:1fr}}
 /* Global workspace views: read from the existing case records and repositories */
 .workspace-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .workspace-summary>div{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px 16px;min-width:0}
@@ -1636,6 +1642,17 @@ body { margin: 0; }
   }
 
   function workspaceDate(v){if(v==null||v==='')return '—';try{return fa(D.fmt(v));}catch(e){return String(v);}}
+
+  function workspaceAddForm(kind){
+    var cases='<label class="field"><span>پرونده مرتبط</span><select id="ws-case"><option value="">انتخاب پرونده</option>'+DB.cases.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.title||'پرونده بدون نام')+'</option>';}).join('')+'</select></label>';
+    var f='<section class="card workspace-add"><h2>ثبت مورد جدید</h2>'+cases;
+    if(kind==='people')f+='<div class="workspace-form-grid"><label class="field"><span>نام شخص</span><input id="ws-name" type="text"></label><label class="field"><span>نقش</span><select id="ws-role"><option>موکل</option><option>خواهان</option><option>خوانده</option><option>شاکی</option><option>متهم</option><option>وکیل</option><option>شاهد</option><option>سایر</option></select></label><label class="field"><span>تلفن</span><input id="ws-phone" type="text" inputmode="tel"></label><label class="field"><span>سمت موکل دفتر؟</span><select id="ws-ours"><option value="yes">بله</option><option value="no">خیر</option></select></label></div>';
+    if(kind==='sessions')f+='<div class="workspace-form-grid"><label class="field"><span>تاریخ جلسه</span><input id="ws-date" type="text" data-date placeholder="۱۴۰۵/۰۱/۰۱"></label><label class="field"><span>ساعت</span><input id="ws-time" type="text" data-time placeholder="۱۰:۳۰"></label><label class="field"><span>محل / مرجع</span><input id="ws-place" type="text"></label><label class="field"><span>یادداشت</span><input id="ws-note" type="text"></label></div>';
+    if(kind==='deadlines')f+='<div class="workspace-form-grid"><label class="field"><span>عنوان مهلت</span><input id="ws-title" type="text"></label><label class="field"><span>تاریخ مبدأ</span><input id="ws-start" type="text" data-date placeholder="۱۴۰۵/۰۱/۰۱"></label><label class="field"><span>آخرین روز مهلت</span><input id="ws-end" type="text" data-date placeholder="۱۴۰۵/۰۱/۲۰"></label><label class="field"><span>توضیح</span><input id="ws-note" type="text"></label></div>';
+    if(kind==='documents')f+='<div class="workspace-form-grid"><label class="field"><span>عنوان مدرک</span><input id="ws-name" type="text"></label><label class="field"><span>نوع مدرک</span><input id="ws-kind" type="text"></label><label class="field"><span>وضعیت</span><select id="ws-status"><option>دریافت نشده</option><option>دریافت شده</option><option>ارائه شده</option><option>در انتظار</option></select></label><label class="field"><span>محل نگهداری / توضیح</span><input id="ws-where" type="text"></label></div>';
+    if(kind==='finance')f+='<div class="workspace-form-grid"><label class="field"><span>نوع ثبت</span><select id="ws-type"><option value="payments">دریافتی</option><option value="expenses">هزینه</option></select></label><label class="field"><span>مبلغ (ریال)</span><input id="ws-amount" type="text" inputmode="numeric"></label><label class="field"><span>تاریخ</span><input id="ws-date" type="text" data-date placeholder="۱۴۰۵/۰۱/۰۱"></label><label class="field"><span>شرح</span><input id="ws-note" type="text"></label><label class="field"><span>پرداخت‌کننده / ذی‌نفع</span><select id="ws-who"><option>موکل</option><option>وکیل</option></select></label></div>';
+    return f+'<div class="btns"><button class="btn primary" data-act="workspace-add" data-kind="'+kind+'">ثبت در پرونده انتخاب‌شده</button></div></section>';
+  }
   function workspaceCollectionView(kind){
     var rows=[],labels={people:['اشخاص','فهرست اشخاص ثبت‌شده در پرونده‌ها'],sessions:['تقویم و جلسات','جلسات ثبت‌شده در همه پرونده‌ها'],deadlines:['مهلت‌ها و یادآوری‌ها','مهلت‌های ثبت‌شده در پرونده‌ها'],documents:['اسناد و مدارک','فهرست مدارک ثبت‌شده در پرونده‌ها'],finance:['امور مالی','دریافتی‌ها و هزینه‌های ثبت‌شده در پرونده‌ها']};
     DB.cases.forEach(function(c){if(!c||!c.id)return;var base={id:c.id,title:c.title||'پرونده بدون نام'};
@@ -1648,6 +1665,7 @@ body { margin: 0; }
     if(kind==='sessions'||kind==='deadlines')rows.sort(function(a,b){return Number(a.x.date||a.x.end||0)-Number(b.x.date||b.x.end||0);});
     if(kind==='finance')rows.sort(function(a,b){return Number(b.x.date||0)-Number(a.x.date||0);});
     var h='<div class="top"><div><h1>'+labels[kind][0]+'</h1><p class="muted" style="margin:5px 0 0">'+labels[kind][1]+'؛ برای ویرایش، پرونده مرتبط را باز کنید.</p></div><span class="pill acc">'+fa(rows.length)+' مورد</span></div>';
+    h+=workspaceAddForm(kind);
     if(kind==='finance'){var income=rows.filter(function(r){return r.type==='دریافتی';}).reduce(function(n,r){return n+r.amount;},0),expense=rows.filter(function(r){return r.type==='هزینه';}).reduce(function(n,r){return n+r.amount;},0);h+='<section class="workspace-summary"><div><span>خالص ثبت‌شده</span><strong>'+money(income-expense)+'</strong><small>ریال</small></div><div><span>دریافتی</span><strong>'+money(income)+'</strong></div><div><span>هزینه</span><strong>'+money(expense)+'</strong></div></section>';}
     if(!rows.length)return h+'<section class="card empty">هنوز موردی در این بخش ثبت نشده است. این صفحه اطلاعات را از پرونده‌های موجود می‌خواند.</section>';
     return h+'<section class="card workspace-list">'+rows.map(function(r){var right=kind==='finance'?'<span class="pill '+(r.type==='دریافتی'?'ok':'warn')+'">'+r.type+'</span><strong>'+money(r.amount)+' ریال</strong>':'<span class="pill">'+esc(r.meta||'—')+'</span>';return '<article class="workspace-row"><div class="workspace-row-main"><strong>'+esc(r.title)+'</strong><span>'+esc(r.c.title)+'</span><small>'+esc(r.meta||'')+'</small></div><div class="workspace-row-side">'+right+'<button class="btn sm" data-act="open-workcase" data-id="'+esc(r.c.id)+'">مشاهده پرونده</button></div></article>';}).join('')+'</section>';
@@ -1873,6 +1891,18 @@ body { margin: 0; }
     else if (a === 'back') go('cases');
     else if (a === 'sub') { ui.sub = b.getAttribute('data-s'); ui.confirm = ''; render(); }
     
+
+    else if (a === 'workspace-add') {
+      var wk=b.getAttribute('data-kind'), wc=cById((document.getElementById('ws-case')||{}).value);
+      if(!wc)return toast('ابتدا پرونده مرتبط را انتخاب کنید');
+      var wv=function(id){var el=document.getElementById('ws-'+id);return el?el.value.trim():'';};
+      if(wk==='people'){if(!wv('name'))return toast('نام شخص را وارد کنید');DaftarPartyRepository.add(wc.parties,{id:uid(),name:wv('name'),role:wv('role'),ours:wv('ours')==='yes',phone:faToEn(wv('phone')),nid:'',note:''});}
+      else if(wk==='sessions'){var sd=D.parse(wv('date'));if(sd==null||!wv('place'))return toast('تاریخ و محل جلسه را وارد کنید');DaftarSessionRepository.add(wc.sessions,{id:uid(),date:sd,time:wv('time'),place:wv('place'),note:wv('note'),done:false});}
+      else if(wk==='deadlines'){var ds=D.parse(wv('start')),de=D.parse(wv('end'));if(!wv('title')||ds==null||de==null||de<ds)return toast('عنوان و تاریخ‌های معتبر مهلت را وارد کنید');DaftarDeadlineRepository.add(wc.deadlines,{id:uid(),title:wv('title'),ruleId:'custom',start:ds,end:de,ref:'',ver:'مهلت ثبت‌شده توسط کاربر',note:wv('note'),done:false});}
+      else if(wk==='documents'){if(!wv('name'))return toast('عنوان مدرک را وارد کنید');DaftarDocumentRepository.add(wc.docs,{id:uid(),name:wv('name'),kind:wv('kind'),status:wv('status'),where:wv('where')});}
+      else if(wk==='finance'){var wa=parseNum(wv('amount')),wd=D.parse(wv('date'));if(!wa||wd==null)return toast('مبلغ و تاریخ معتبر را وارد کنید');var wt=wv('type');DaftarFinancialRepository.add(wc[wt],{id:uid(),date:wd,amount:wa,note:wv('note'),who:wv('who')});}
+      wc.touched=Date.now();save();toast('اطلاعات در پرونده ذخیره شد');render();
+    }
     else if (a === 'open-workcase') { var wid=b.getAttribute('data-id'); if(wid && cById(wid)) go('cases',wid); }
     else if (a === 'deskopen') { ui.deskCase = ui.caseId || ui.deskCase || ''; ui.deskCategory=''; ui.deskSubcategory=''; go('desk'); }
     else if (a === 'casecalc') { ui.deskCase = b.getAttribute('data-id'); ui.labcase = ui.deskCase; ui.deskCategory=''; ui.deskSubcategory=''; go('desk'); }
