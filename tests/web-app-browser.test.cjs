@@ -116,10 +116,12 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     await page.locator('#bk-enc-in').fill(encryptedText);
     await page.locator('#bk-dec-pass').fill('Wrong-Password-42613');
     await page.locator('[data-act="decrypt-prepare"]').click();
-    await page.getByRole('button', { name: 'تأیید جایگزینی' }).waitFor({ state: 'detached' });
+    await page.getByRole('status').filter({ hasText: 'رمز اشتباه است یا فایل پشتیبان آسیب دیده است' }).waitFor();
     await page.locator('#bk-enc-in').waitFor();
     await page.locator('#bk-dec-pass').fill(backupPassword);
     await page.locator('[data-act="decrypt-prepare"]').click();
+    const restoreNotice = page.getByRole('status');
+    await restoreNotice.filter({ hasText: 'رمزگشایی موفق بود' }).waitFor();
     await page.getByRole('button', { name: 'تأیید جایگزینی' }).waitFor();
     await page.getByRole('button', { name: 'انصراف' }).click();
     await page.locator('[data-act="tab"][data-t="cases"]').click();
