@@ -61,7 +61,9 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     const response = await page.goto(origin + '/index.html', { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200);
     await page.locator('#app nav.bar').waitFor({ state: 'visible' });
-    await page.waitForTimeout(150);
+    await page.waitForFunction(async () => Boolean(await navigator.serviceWorker.getRegistration()), null, { timeout: 15000 });
+    const manifest = await page.request.get(origin + '/manifest.webmanifest');
+    assert.equal(manifest.status(), 200, 'PWA manifest must be served');
     assert.deepEqual(pageErrors, [], 'main app must not throw browser JavaScript errors');
     return { context, page, pageErrors };
   }
