@@ -155,6 +155,19 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     const nav = await page.locator('#app nav.bar').boundingBox();
     assert.ok(nav && nav.y > 700 && nav.height < 120,
       'mobile navigation should remain a bottom bar');
+    await page.locator('[data-act="tab"][data-t="more"]').click();
+    await page.getByRole('heading', { name: 'بیشتر' }).waitFor();
+    for (const [tab, heading] of [
+      ['people', 'اشخاص'],
+      ['sessions', 'تقویم و جلسات'],
+      ['deadlines', 'مهلت‌ها و یادآوری‌ها'],
+      ['documents', 'اسناد و مدارک'],
+      ['finance', 'امور مالی']
+    ]) {
+      await page.locator('.workspace-shortcuts [data-act="tab"][data-t="' + tab + '"]').click();
+      await page.getByRole('heading', { name: heading }).waitFor();
+      await page.locator('[data-act="tab"][data-t="more"]').click();
+    }
     await page.locator('[data-act="tab"][data-t="cases"]').click();
     await page.getByRole('heading', { name: 'پرونده‌ها' }).waitFor();
     assert.deepEqual(mobile.pageErrors, [], 'mobile flow must remain free of JavaScript errors');
