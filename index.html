@@ -206,6 +206,82 @@ body { margin: 0; }
   #app.wrap { max-width: 720px; margin-inline: auto; }
 }
 
+
+/* Design 2: persistent profile/cloud header; presentation only */
+.app-topbar{direction:ltr;display:flex;align-items:center;justify-content:flex-start;min-height:44px;margin:0 0 12px;padding:0 2px}
+.app-topbar-tools{display:flex;align-items:center;gap:9px}
+.app-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:2px solid #dce5ef;background:#e8eff8;color:#172b46;font-size:17px;font-weight:800;line-height:1;box-shadow:0 1px 3px #172b4612}
+.app-cloud{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:17px;line-height:1}
+@media(min-width:900px){.app-topbar{margin-bottom:14px}}
+@media(max-width:899px){.app-topbar{min-height:40px;margin-bottom:8px}.app-avatar{width:36px;height:36px}}
+
+/* طرح شماره ۲: سربرگ فضای کاری؛ منطق برنامه و نوارهای ناوبری موجود حفظ می‌شوند */
+.workspace-topbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:68px;margin:-14px -16px 18px;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 3px 14px #172b4608}
+.workspace-crumb{min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workspace-tools{display:flex;align-items:center;gap:9px;min-width:0}
+.workspace-search{width:min(330px,34vw);position:relative}
+.workspace-search input{width:100%;min-width:0;min-height:40px;padding:8px 36px 8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+.workspace-search:before{content:'⌕';position:absolute;right:12px;top:3px;color:var(--muted);font-size:22px;pointer-events:none}
+.workspace-icon{width:39px;height:39px;flex:0 0 39px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--accent);font:inherit;font-size:19px;cursor:pointer}
+.workspace-avatar{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:2px solid var(--accent-soft);border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:16px;font-weight:800}
+@media(min-width:900px){.workspace-topbar{margin:-28px -34px 22px;padding-inline:34px}.workspace-search{width:min(360px,32vw)}}
+@media(min-width:900px) and (max-width:1120px){.workspace-topbar{margin-inline:-22px;padding-inline:22px}}
+@media(max-width:899px){.workspace-topbar{min-height:58px;margin:-14px -16px 16px;padding:8px 14px;gap:8px}.workspace-crumb{display:none}.workspace-tools{flex:1;justify-content:flex-end}.workspace-search{width:min(66vw,340px)}.workspace-icon{width:36px;height:36px;flex-basis:36px}.workspace-avatar{width:36px;height:36px;flex-basis:36px}}
+@media(max-width:380px){.workspace-search{width:min(58vw,260px)}.workspace-topbar{padding-inline:10px;gap:6px}}
+
+/* Design 2 full workspace polish — keeps the existing application views and data flows */
+@media (min-width:900px) {
+  #app.wrap { max-width:none; padding:28px 34px 54px; margin-right:258px; }
+  nav.bar { width:258px; padding:0 15px 20px; background:#172b46; border:0; box-shadow:-8px 0 28px #172b4610; }
+  nav.bar::before { content:"⚖  دفتر\\A سامانه مدیریت دفتر حقوقی"; white-space:pre; display:block; margin:0 0 14px; padding:26px 13px 22px; border-bottom:1px solid #ffffff24; color:#fff; font-size:17px; font-weight:800; line-height:2; }
+  nav.bar .in { display:flex; flex-direction:column; gap:5px; width:100%; max-width:none; align-items:stretch; }
+  nav.bar .nav-group-label { padding:17px 13px 5px; color:#91a5bd; font-size:11px; font-weight:700; }
+  nav.bar .nav-group-secondary { margin-top:12px; border-top:1px solid #ffffff20; }
+  nav.bar button { display:flex; align-items:center; gap:12px; width:100%; min-height:46px; padding:9px 13px; border:0; border-right:3px solid transparent; border-radius:9px; color:#cbd6e4; text-align:right; font-size:13px; white-space:normal; }
+  nav.bar button .nav-icon { display:inline-grid; place-items:center; width:22px; flex:0 0 22px; font-size:18px; color:#aebfd3; }
+  nav.bar button:hover { background:#ffffff12; color:#fff; }
+  nav.bar button[aria-current=page] { color:#fff; background:#ffffff19; border-right-color:#91b9ed; border-top-color:transparent; font-weight:800; }
+  #view { max-width:1500px; margin-inline:auto; }
+  #view > .top { margin-bottom:20px; }
+  #view .card { border-radius:13px; box-shadow:0 8px 28px #172b4608; }
+  .dashboard-view { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr); gap:16px; align-items:start; }
+  .dashboard-view > .top, .dashboard-view > .stat, .dashboard-view > .today-search { grid-column:1/-1; }
+  .dashboard-view > .top { margin-bottom:0!important; }
+  .dashboard-view > .card { margin:0; }
+  .stat { gap:12px; }
+  .stat div { border-radius:12px; padding:13px 16px; }
+  .stat b { font-size:25px; }
+  .workspace-topbar { min-height:72px; }
+  .workspace-avatar { width:42px; height:42px; flex-basis:42px; }
+  .workspace-icon { transition:background .16s ease,border-color .16s ease; }
+  .workspace-icon:hover { background:var(--accent-soft); border-color:var(--accent-soft); }
+  .stack:has(> .sub[role=tablist]) { display:grid; grid-template-columns:210px minmax(0,1fr); gap:14px 18px; align-items:start; }
+  .stack > .sub[role=tablist] { grid-column:1; grid-row:1 / span 30; display:flex; flex-direction:column; gap:5px; position:sticky; top:88px; padding:10px; background:var(--surface); border:1px solid var(--line); border-radius:13px; }
+  .stack > .sub[role=tablist] button { text-align:right; border-radius:8px; padding:9px 12px; border-color:transparent; }
+  .stack > .sub[role=tablist] button[aria-selected=true] { background:var(--accent-soft); color:var(--accent); border-color:transparent; }
+  .stack:has(> .sub[role=tablist]) > .card, .stack:has(> .sub[role=tablist]) > .btns { grid-column:2; }
+  .stack:has(> .sub[role=tablist]) > .sub[role=tablist] + .card { margin-top:0; }
+  .workspace-crumb { font-weight:600; }
+}
+@media (min-width:900px) and (max-width:1120px) {
+  #app.wrap { margin-right:226px; padding-inline:22px; }
+  nav.bar { width:226px; }
+  .stack:has(> .sub[role=tablist]) { grid-template-columns:185px minmax(0,1fr); }
+}
+@media (max-width:899px) {
+  nav.bar .nav-group-label { display:none; }
+  nav.bar .in { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+  nav.bar button { display:grid; justify-items:center; align-content:center; gap:2px; min-height:58px; padding:6px 2px 8px; font-size:12px; }
+  nav.bar button .nav-icon { display:block; font-size:18px; line-height:1.2; }
+  .dashboard-view { display:flex; flex-direction:column; }
+  .dashboard-view > * { width:100%; }
+}
+@media (max-width:420px) {
+  .workspace-tools { gap:6px; }
+  .workspace-avatar { width:34px; height:34px; flex-basis:34px; }
+  .workspace-icon { width:34px; height:34px; flex-basis:34px; }
+}
+
 </style>
 </head>
 <body>
@@ -689,7 +765,7 @@ body { margin: 0; }
   function viewToday() {
     var t = today(), a = allDeadlines(), over = a.filter(function (x) { return x.d.end < t; }).length, w7 = a.filter(function (x) { return x.d.end >= t && x.d.end <= t + 7; }).length;
     var active = DB.cases.filter(function (c) { return c.status !== 'مختومه'; }).length;
-    var h = '<div class="top"><h1>امروز</h1><span class="date">' + fa(D.long(t)) + '</span></div><div class="stack">';
+    var h = '<div class="top"><h1>امروز</h1><span class="date">' + fa(D.long(t)) + '</span></div><div class="stack dashboard-view">';
     var real = DB.cases.some(function (c) { return !c.sample; });
     if (!storageOK) h += '<div class="alert bad">ذخیره‌سازی در این مرورگر کار نمی‌کند و داده‌ها با بستن صفحه از بین می‌روند. صفحه را در حالت عادی مرورگر باز کنید.</div>';
     if (real && (!DB.lastBackup || Date.now() - DB.lastBackup > 14 * 864e5)) h += '<div class="alert">' + (DB.lastBackup ? 'بیش از دو هفته از آخرین پشتیبان‌گیری گذشته است.' : 'هنوز پشتیبان‌گیری نکرده‌اید.') + ' از بخش «بیشتر» یک فایل پشتیبان بگیرید.</div>';
@@ -1562,8 +1638,10 @@ body { margin: 0; }
     else if (ui.tab === 'general') v = viewGeneral();
     else if (ui.tab === 'inhcalc') v = '<div class="top"><button class="btn sm" data-act="tab" data-t="desk">بازگشت به میز محاسبات</button><h1>ماشین‌حساب ارث</h1></div><div class="stack"><section class="card"><label class="field"><span>پرونده‌ای که محاسبه ارث به آن متصل شود</span><select id="inh-case"><option value="">بدون اتصال به پرونده</option>' + DB.cases.map(function(x){return '<option value="'+x.id+'"'+(x.id===ui.deskCase?' selected':'')+'>'+esc(x.title || 'بدون نام')+'</option>';}).join('') + '</select></label><p class="muted" style="margin-bottom:0">گزارش سهم‌الارث پس از محاسبه به‌طور خودکار در تب «محاسبات» همین پرونده ثبت می‌شود.</p></section>' + inhFrameHtml(!!ui.deskCase) + '</div>';
     else v = viewMore();
-    var tabs = [['today', 'امروز'], ['cases', 'پرونده‌ها'], ['search', 'جستجو'], ['desk', 'محاسبات'], ['more', 'بیشتر']];
-    app.innerHTML = '<div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + tabs.map(function (t) { return '<button data-act="tab" data-t="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
+    var tabs = [['today', 'امروز', '▦'], ['cases', 'پرونده‌ها', '▤'], ['search', 'جستجو', '⌕'], ['desk', 'محاسبات', '∑'], ['more', 'بیشتر', '⚙']];
+    var crumb = ui.tab === 'cases' && ui.caseId ? 'فضای کاری　/　پرونده‌ها　/　جزئیات پرونده' : 'فضای کاری　/　' + ({today:'داشبورد',cases:'پرونده‌ها',search:'جستجوی سراسری',desk:'میز محاسبات',calc:'محاسبات',lab:'محاسبات کار و بیمه',general:'محاسبات عمومی',inhcalc:'محاسبه ارث',more:'مدیریت و پشتیبان‌گیری'}[ui.tab] || 'فضای کاری');
+    var navHtml = '<div class="nav-group-label">فضای کاری</div>' + tabs.slice(0,4).map(function (t) { var active = t[0] === ui.tab || (t[0] === 'desk' && ['calc','lab','general','inhcalc'].indexOf(ui.tab) >= 0); return '<button data-act="tab" data-t="' + t[0] + '"' + (active ? ' aria-current="page"' : '') + '><span class="nav-icon" aria-hidden="true">' + t[2] + '</span><span>' + t[1] + '</span></button>'; }).join('') + '<div class="nav-group-label nav-group-secondary">مدیریت دفتر</div>' + '<button data-act="tab" data-t="more"' + (ui.tab === 'more' ? ' aria-current="page"' : '') + '><span class="nav-icon" aria-hidden="true">⚙</span><span>پشتیبان‌گیری و تنظیمات</span></button>';
+    app.innerHTML = '<header class="workspace-topbar"><div class="workspace-crumb">' + crumb + '</div><div class="workspace-tools"><label class="workspace-search"><input id="workspace-search" type="search" autocomplete="off" aria-label="جستجوی سراسری" placeholder="جستجو در پرونده‌ها و اشخاص..." value="' + esc(ui.globalQ || '') + '"></label><button type="button" class="workspace-icon workspace-notify" data-act="tab" data-t="today" title="یادآوری‌ها و برنامه امروز" aria-label="یادآوری‌ها">♧</button><button type="button" class="workspace-icon" data-act="tab" data-t="more" title="پشتیبان‌گیری" aria-label="پشتیبان‌گیری">☁</button><div class="workspace-avatar" title="پروفایل کاربر" aria-label="پروفایل">و</div></div></header><div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + navHtml + '</div></nav>';
     if (ui.preRule) { var pr = document.getElementById('cd-rule'); if (pr) { pr.value = ui.preRule; } ui.preRule = ''; }
     if (ui.preStart) { var ps = document.getElementById('cd-start'); if (ps) { ps.value = fa(ui.preStart); } ui.preStart = ''; }
     if (ui.preNote) { var pn = document.getElementById('cd-note'); if (pn) { pn.value = ui.preNote; } ui.preNote = ''; }
@@ -1573,6 +1651,7 @@ body { margin: 0; }
     if (ui.tab === 'lab') labUpdate();
   }
   function go(tab, caseId, sub) { ui.tab = tab; ui.caseId = caseId || null; if (sub) ui.sub = sub; ui.confirm = ''; render(); window.scrollTo(0, 0); }
+  app.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'workspace-search' && e.key === 'Enter') { e.preventDefault(); ui.globalQ = e.target.value || ''; go('search'); var q = document.getElementById('global-q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
 
   /* ---------- پشتیبان رمزگذاری‌شده ---------- */
   async function createEncryptedBackup() {
