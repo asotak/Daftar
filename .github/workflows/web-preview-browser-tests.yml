@@ -1,17 +1,25 @@
-name: Web preview browser smoke tests
+name: Web app browser tests
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
-      - feature/web-workspace
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: web-browser-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  chromium-smoke:
+  chromium-browser-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -19,10 +27,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install project dependencies
         run: npm ci
       - name: Install Playwright
-        run: npm install --no-save playwright
+        run: npm install --no-save --package-lock=false playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Test desktop and mobile preview
