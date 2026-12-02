@@ -75,6 +75,20 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     const initialDatabase = await page.evaluate(() => JSON.parse(localStorage.getItem('daftar-parvandeh-v1') || 'null'));
     assert.ok(initialDatabase && Array.isArray(initialDatabase.cases));
     assert.equal(initialDatabase.cases.length, 0, 'a fresh install must not create a demo case');
+
+    for (const [tab, heading] of [
+      ['people', 'اشخاص'],
+      ['sessions', 'تقویم و جلسات'],
+      ['deadlines', 'مهلت‌ها و یادآوری‌ها'],
+      ['documents', 'اسناد و مدارک'],
+      ['finance', 'امور مالی']
+    ]) {
+      await page.locator('#app nav.bar [data-act="tab"][data-t="' + tab + '"]').click();
+      await page.getByRole('heading', { name: heading }).waitFor();
+    }
+    await page.locator('#app nav.bar [data-act="tab"][data-t="today"]').click();
+    await page.getByRole('heading', { name: 'امروز' }).waitFor();
+
     const nav = await page.locator('#app nav.bar').boundingBox();
     assert.ok(nav && nav.width >= 180 && nav.height >= 700,
       'desktop navigation should be a full-height side rail');
@@ -94,6 +108,45 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#app nav.bar').waitFor({ state: 'visible' });
     await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
+
+    await page.locator('#app nav.bar [data-act="tab"][data-t="people"]').click();
+    await page.locator('#ws-case').selectOption({ label: 'پرونده آزمایشی مرورگر' });
+    await page.locator('#ws-name').fill('شخص آزمایشی');
+    await page.locator('[data-act="workspace-add"][data-kind="people"]').click();
+    await page.getByText('شخص آزمایشی', { exact: true }).waitFor();
+
+    await page.locator('#app nav.bar [data-act="tab"][data-t="sessions"]').click();
+    await page.locator('#ws-case').selectOption({ label: 'پرونده آزمایشی مرورگر' });
+    await page.locator('#ws-date').fill('1405/09/11');
+    await page.locator('#ws-time').fill('10:30');
+    await page.locator('#ws-place').fill('شعبه آزمایشی');
+    await page.locator('[data-act="workspace-add"][data-kind="sessions"]').click();
+    await page.getByText('شعبه آزمایشی', { exact: true }).waitFor();
+
+    await page.locator('#app nav.bar [data-act="tab"][data-t="deadlines"]').click();
+    await page.locator('#ws-case').selectOption({ label: 'پرونده آزمایشی مرورگر' });
+    await page.locator('#ws-title').fill('مهلت آزمایشی');
+    await page.locator('#ws-start').fill('1405/09/11');
+    await page.locator('#ws-end').fill('1405/09/20');
+    await page.locator('[data-act="workspace-add"][data-kind="deadlines"]').click();
+    await page.getByText('مهلت آزمایشی', { exact: true }).waitFor();
+
+    await page.locator('#app nav.bar [data-act="tab"][data-t="documents"]').click();
+    await page.locator('#ws-case').selectOption({ label: 'پرونده آزمایشی مرورگر' });
+    await page.locator('#ws-name').fill('سند آزمایشی');
+    await page.locator('[data-act="workspace-add"][data-kind="documents"]').click();
+    await page.getByText('سند آزمایشی', { exact: true }).waitFor();
+
+    await page.locator('#app nav.bar [data-act="tab"][data-t="finance"]').click();
+    await page.locator('#ws-case').selectOption({ label: 'پرونده آزمایشی مرورگر' });
+    await page.locator('#ws-amount').fill('250000');
+    await page.locator('#ws-date').fill('1405/09/11');
+    await page.locator('#ws-note').fill('دریافتی آزمایشی');
+    await page.locator('[data-act="workspace-add"][data-kind="finance"]').click();
+    await page.getByText('دریافتی آزمایشی', { exact: true }).waitFor();
+
+    await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
     await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
 
     // Exercise the real UI's client-side encryption and non-destructive restore preview.
@@ -141,6 +194,19 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     const nav = await page.locator('#app nav.bar').boundingBox();
     assert.ok(nav && nav.y > 700 && nav.height < 120,
       'mobile navigation should remain a bottom bar');
+    await page.locator('[data-act="tab"][data-t="more"]').click();
+    await page.getByRole('heading', { name: 'بیشتر' }).waitFor();
+    for (const [tab, heading] of [
+      ['people', 'اشخاص'],
+      ['sessions', 'تقویم و جلسات'],
+      ['deadlines', 'مهلت‌ها و یادآوری‌ها'],
+      ['documents', 'اسناد و مدارک'],
+      ['finance', 'امور مالی']
+    ]) {
+      await page.locator('.workspace-shortcuts [data-act="tab"][data-t="' + tab + '"]').click();
+      await page.getByRole('heading', { name: heading }).waitFor();
+      await page.locator('[data-act="tab"][data-t="more"]').click();
+    }
     await page.locator('[data-act="tab"][data-t="cases"]').click();
     await page.getByRole('heading', { name: 'پرونده‌ها' }).waitFor();
     assert.deepEqual(mobile.pageErrors, [], 'mobile flow must remain free of JavaScript errors');
