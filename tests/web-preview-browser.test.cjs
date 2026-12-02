@@ -27,7 +27,10 @@ test('web preview works in desktop and mobile Chromium', async () => {
     assert.equal(await page.locator('.sidebar').isVisible(), true);
     const avatar = page.locator('.avatar img');
     assert.equal(await avatar.count(), 1);
-    await avatar.evaluate(img => img.decode());
+    await page.waitForFunction(() => {
+      const img = document.querySelector('.avatar img');
+      return Boolean(img && img.complete && img.naturalWidth > 0);
+    }, null, { timeout: 10000 });
     assert.ok(await avatar.evaluate(img => img.naturalWidth > 0), 'profile image must decode');
 
     await page.locator('#sideNav [data-page="cases"]').click();
