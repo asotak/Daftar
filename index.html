@@ -206,6 +206,88 @@ body { margin: 0; }
   #app.wrap { max-width: 720px; margin-inline: auto; }
 }
 
+
+/* Desktop workspace shell — keep the existing application views and data logic intact. */
+@media (min-width: 900px) {
+  body { min-height: 100vh; }
+  .wrap {
+    width: calc(100% - 264px);
+    max-width: none;
+    margin: 0 264px 0 0;
+    padding: 26px clamp(22px, 3vw, 48px) 42px;
+  }
+  #view { width: 100%; max-width: 1480px; margin-inline: auto; }
+  nav.bar {
+    inset: 0 0 0 auto;
+    width: 264px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 22px 14px;
+    border-top: 0;
+    border-left: 1px solid #263a55;
+    background: #172b46;
+    color: #eaf0f8;
+    box-shadow: -8px 0 28px rgba(23,43,70,.08);
+  }
+  nav.bar::before {
+    content: "⚖  دفتر\\A سامانه مدیریت دفتر حقوقی";
+    display: block;
+    white-space: pre-line;
+    color: #fff;
+    font-weight: 800;
+    font-size: 17px;
+    line-height: 2;
+    padding: 4px 12px 22px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid rgba(255,255,255,.16);
+  }
+  nav.bar .in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    width: 100%;
+    max-width: none;
+  }
+  nav.bar button {
+    width: 100%;
+    min-height: 46px;
+    padding: 9px 13px;
+    text-align: right;
+    font-size: 14px;
+    color: #cbd6e4;
+    border: 0;
+    border-radius: 9px;
+    border-top: 0;
+    white-space: normal;
+  }
+  nav.bar button:hover { background: rgba(255,255,255,.09); color: #fff; }
+  nav.bar button[aria-current=page] {
+    color: #fff;
+    background: rgba(255,255,255,.16);
+    border: 0;
+    border-right: 3px solid #8db7ee;
+    font-weight: 800;
+  }
+  nav.bar::after {
+    content: "فضای کاری شخصی\\A نسخه وب";
+    white-space: pre-line;
+    display: block;
+    margin-top: auto;
+    padding: 18px 12px 4px;
+    border-top: 1px solid rgba(255,255,255,.16);
+    color: #aebdd0;
+    font-size: 12px;
+    line-height: 2;
+  }
+}
+@media (max-width: 899px) {
+  .wrap { max-width: 720px; width: auto; margin: 0 auto; }
+  nav.bar { inset: auto 0 0 0; width: auto; height: auto; }
+}
+
 </style>
 </head>
 <body>
