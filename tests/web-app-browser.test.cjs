@@ -48,7 +48,12 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
 
   async function openApp(viewport) {
     const context = await browser.newContext({ viewport });
-    await context.addInitScript(() => localStorage.clear());
+    await context.addInitScript(() => {
+      if (sessionStorage.getItem('daftar-browser-test-clean') !== '1') {
+        localStorage.clear();
+        sessionStorage.setItem('daftar-browser-test-clean', '1');
+      }
+    });
     const page = await context.newPage();
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.stack || error.message));
