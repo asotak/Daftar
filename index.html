@@ -1596,7 +1596,7 @@ body { margin: 0; }
     if (ui.tab === 'lab') labUpdate();
   }
   function go(tab, caseId, sub) { ui.tab = tab; ui.caseId = caseId || null; if (sub) ui.sub = sub; ui.confirm = ''; render(); window.scrollTo(0, 0); }
-  app.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'workspace-search' && e.key === 'Enter') { e.preventDefault(); ui.globalQ = e.target.value || ''; go('search'); } });
+  app.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'workspace-search' && e.key === 'Enter') { e.preventDefault(); ui.globalQ = e.target.value || ''; go('search'); var q = document.getElementById('global-q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
 
   /* ---------- پشتیبان رمزگذاری‌شده ---------- */
   async function createEncryptedBackup() {
