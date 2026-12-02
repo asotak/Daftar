@@ -214,6 +214,20 @@ body { margin: 0; }
 .app-cloud{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:17px;line-height:1}
 @media(min-width:900px){.app-topbar{margin-bottom:14px}}
 @media(max-width:899px){.app-topbar{min-height:40px;margin-bottom:8px}.app-avatar{width:36px;height:36px}}
+
+/* طرح شماره ۲: سربرگ فضای کاری؛ منطق برنامه و نوارهای ناوبری موجود حفظ می‌شوند */
+.workspace-topbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:68px;margin:-14px -16px 18px;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 3px 14px #172b4608}
+.workspace-crumb{min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workspace-tools{display:flex;align-items:center;gap:9px;min-width:0}
+.workspace-search{width:min(330px,34vw);position:relative}
+.workspace-search input{width:100%;min-width:0;min-height:40px;padding:8px 36px 8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+.workspace-search:before{content:'⌕';position:absolute;right:12px;top:3px;color:var(--muted);font-size:22px;pointer-events:none}
+.workspace-icon{width:39px;height:39px;flex:0 0 39px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--accent);font:inherit;font-size:19px;cursor:pointer}
+.workspace-avatar{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:2px solid var(--accent-soft);border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:16px;font-weight:800}
+@media(min-width:900px){.workspace-topbar{margin:-28px -34px 22px;padding-inline:34px}.workspace-search{width:min(360px,32vw)}}
+@media(min-width:900px) and (max-width:1120px){.workspace-topbar{margin-inline:-22px;padding-inline:22px}}
+@media(max-width:899px){.workspace-topbar{min-height:58px;margin:-14px -16px 16px;padding:8px 14px;gap:8px}.workspace-crumb{display:none}.workspace-tools{flex:1;justify-content:flex-end}.workspace-search{width:min(66vw,340px)}.workspace-icon{width:36px;height:36px;flex-basis:36px}.workspace-avatar{width:36px;height:36px;flex-basis:36px}}
+@media(max-width:380px){.workspace-search{width:min(58vw,260px)}.workspace-topbar{padding-inline:10px;gap:6px}}
 </style>
 </head>
 <body>
@@ -1571,7 +1585,8 @@ body { margin: 0; }
     else if (ui.tab === 'inhcalc') v = '<div class="top"><button class="btn sm" data-act="tab" data-t="desk">بازگشت به میز محاسبات</button><h1>ماشین‌حساب ارث</h1></div><div class="stack"><section class="card"><label class="field"><span>پرونده‌ای که محاسبه ارث به آن متصل شود</span><select id="inh-case"><option value="">بدون اتصال به پرونده</option>' + DB.cases.map(function(x){return '<option value="'+x.id+'"'+(x.id===ui.deskCase?' selected':'')+'>'+esc(x.title || 'بدون نام')+'</option>';}).join('') + '</select></label><p class="muted" style="margin-bottom:0">گزارش سهم‌الارث پس از محاسبه به‌طور خودکار در تب «محاسبات» همین پرونده ثبت می‌شود.</p></section>' + inhFrameHtml(!!ui.deskCase) + '</div>';
     else v = viewMore();
     var tabs = [['today', 'امروز'], ['cases', 'پرونده‌ها'], ['search', 'جستجو'], ['desk', 'محاسبات'], ['more', 'بیشتر']];
-    app.innerHTML = '<header class="app-topbar" aria-label="نوار کاربری"><div class="app-topbar-tools"><span class="app-avatar" role="img" aria-label="حساب کاربری">و</span><span class="app-cloud" role="img" aria-label="نماد ابر؛ نشان بصری، بدون اتصال همگام‌سازی">☁</span></div></header><div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + tabs.map(function (t) { return '<button data-act="tab" data-t="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
+    var crumb = ui.tab === 'cases' && ui.caseId ? 'فضای کاری　/　پرونده‌ها　/　جزئیات پرونده' : 'فضای کاری　/　' + ({today:'امروز',cases:'پرونده‌ها',search:'جستجوی سراسری',desk:'میز محاسبات',calc:'محاسبات',lab:'محاسبات کار و بیمه',general:'محاسبات عمومی',inhcalc:'محاسبه ارث',more:'بیشتر'}[ui.tab] || 'فضای کاری');
+    app.innerHTML = '<header class="workspace-topbar"><div class="workspace-crumb">' + crumb + '</div><div class="workspace-tools"><label class="workspace-search"><input id="workspace-search" type="search" autocomplete="off" aria-label="جستجوی سراسری" placeholder="جستجو در پرونده‌ها و اشخاص..." value="' + esc(ui.globalQ || '') + '"></label><button type="button" class="workspace-icon" data-act="tab" data-t="more" title="پشتیبان‌گیری" aria-label="پشتیبان‌گیری">☁</button><div class="workspace-avatar" title="پروفایل کاربر" aria-label="پروفایل">و</div></div></header><div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + tabs.map(function (t) { return '<button data-act="tab" data-t="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>'; }).join('') + '</div></nav>';
     if (ui.preRule) { var pr = document.getElementById('cd-rule'); if (pr) { pr.value = ui.preRule; } ui.preRule = ''; }
     if (ui.preStart) { var ps = document.getElementById('cd-start'); if (ps) { ps.value = fa(ui.preStart); } ui.preStart = ''; }
     if (ui.preNote) { var pn = document.getElementById('cd-note'); if (pn) { pn.value = ui.preNote; } ui.preNote = ''; }
@@ -1581,6 +1596,7 @@ body { margin: 0; }
     if (ui.tab === 'lab') labUpdate();
   }
   function go(tab, caseId, sub) { ui.tab = tab; ui.caseId = caseId || null; if (sub) ui.sub = sub; ui.confirm = ''; render(); window.scrollTo(0, 0); }
+  app.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'workspace-search' && e.key === 'Enter') { e.preventDefault(); ui.globalQ = e.target.value || ''; go('search'); } });
 
   /* ---------- پشتیبان رمزگذاری‌شده ---------- */
   async function createEncryptedBackup() {
