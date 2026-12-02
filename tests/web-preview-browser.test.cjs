@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 
 test('web preview works in desktop and mobile Chromium', async () => {
   const html = fs.readFileSync(path.resolve('web-preview.html'), 'utf8');
-  const inlineScript = html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+  const inlineScript = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   assert.ok(inlineScript, 'preview inline script must exist');
   new vm.Script(inlineScript, { filename: 'web-preview-inline.js' });
   const browser = await chromium.launch({ headless: true });
