@@ -72,6 +72,9 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
   try {
     const { page } = desktop;
     await page.getByRole('heading', { name: 'امروز' }).waitFor();
+    const initialDatabase = await page.evaluate(() => JSON.parse(localStorage.getItem('daftar-parvandeh-v1') || 'null'));
+    assert.ok(initialDatabase && Array.isArray(initialDatabase.cases));
+    assert.equal(initialDatabase.cases.length, 0, 'a fresh install must not create a demo case');
     const nav = await page.locator('#app nav.bar').boundingBox();
     assert.ok(nav && nav.width >= 180 && nav.height >= 700,
       'desktop navigation should be a full-height side rail');
