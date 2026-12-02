@@ -122,7 +122,7 @@ function clientName(c){
  return p?(p.name||p.fullName||p.title||"—"):(c.clientName||c.client||"—");
 }
 function caseStatus(c){return c.state||c.status||"نامشخص";}
-function statusClass(s){return /مختومه/.test(s)?"green":/راکد/.test(s)?"red":/مهلت نزدیک/.test(s)?"amber":/در جریان|دادرسی|تجدیدنظر|مشاوره|اجرای حکم/.test(s)?"blue":"");}
+function statusClass(s){return /مختومه/.test(s)?"green":/راکد/.test(s)?"red":/مهلت نزدیک/.test(s)?"amber":/در جریان|دادرسی|تجدیدنظر|مشاوره|اجرای حکم/.test(s)?"blue":"";}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function renderCaseRows(){
  const body=document.getElementById("caseRows");body.replaceChildren();
