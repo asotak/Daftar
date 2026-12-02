@@ -206,6 +206,14 @@ body { margin: 0; }
   #app.wrap { max-width: 720px; margin-inline: auto; }
 }
 
+
+/* Design 2: persistent profile/cloud header; presentation only */
+.app-topbar{direction:ltr;display:flex;align-items:center;justify-content:flex-start;min-height:44px;margin:0 0 12px;padding:0 2px}
+.app-topbar-tools{display:flex;align-items:center;gap:9px}
+.app-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:2px solid #dce5ef;background:#e8eff8;color:#172b46;font-size:17px;font-weight:800;line-height:1;box-shadow:0 1px 3px #172b4612}
+.app-cloud{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:17px;line-height:1}
+@media(min-width:900px){.app-topbar{margin-bottom:14px}}
+@media(max-width:899px){.app-topbar{min-height:40px;margin-bottom:8px}.app-avatar{width:36px;height:36px}}
 </style>
 </head>
 <body>
@@ -1563,7 +1571,7 @@ body { margin: 0; }
     else if (ui.tab === 'inhcalc') v = '<div class="top"><button class="btn sm" data-act="tab" data-t="desk">بازگشت به میز محاسبات</button><h1>ماشین‌حساب ارث</h1></div><div class="stack"><section class="card"><label class="field"><span>پرونده‌ای که محاسبه ارث به آن متصل شود</span><select id="inh-case"><option value="">بدون اتصال به پرونده</option>' + DB.cases.map(function(x){return '<option value="'+x.id+'"'+(x.id===ui.deskCase?' selected':'')+'>'+esc(x.title || 'بدون نام')+'</option>';}).join('') + '</select></label><p class="muted" style="margin-bottom:0">گزارش سهم‌الارث پس از محاسبه به‌طور خودکار در تب «محاسبات» همین پرونده ثبت می‌شود.</p></section>' + inhFrameHtml(!!ui.deskCase) + '</div>';
     else v = viewMore();
     var tabs = [['today', 'امروز'], ['cases', 'پرونده‌ها'], ['search', 'جستجو'], ['desk', 'محاسبات'], ['more', 'بیشتر']];
-    app.innerHTML = '<div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + tabs.map(function (t) { return '<button data-act="tab" data-t="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
+    app.innerHTML = '<header class="app-topbar" aria-label="نوار کاربری"><div class="app-topbar-tools"><span class="app-avatar" role="img" aria-label="حساب کاربری">و</span><span class="app-cloud" role="img" aria-label="نماد ابر؛ نشان بصری، بدون اتصال همگام‌سازی">☁</span></div></header><div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + tabs.map(function (t) { return '<button data-act="tab" data-t="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
     if (ui.preRule) { var pr = document.getElementById('cd-rule'); if (pr) { pr.value = ui.preRule; } ui.preRule = ''; }
     if (ui.preStart) { var ps = document.getElementById('cd-start'); if (ps) { ps.value = fa(ui.preStart); } ui.preStart = ''; }
     if (ui.preNote) { var pn = document.getElementById('cd-note'); if (pn) { pn.value = ui.preNote; } ui.preNote = ''; }
