@@ -47,7 +47,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
   t.after(() => browser.close());
 
   async function openApp(viewport) {
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext({ viewport, acceptDownloads: true });
     await context.addInitScript(() => {
       if (sessionStorage.getItem('daftar-browser-test-clean') !== '1') {
         localStorage.clear();
@@ -92,7 +92,39 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     await page.locator('#app nav.bar').waitFor({ state: 'visible' });
     await page.locator('[data-act="tab"][data-t="cases"]').click();
     await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
-    assert.deepEqual(desktop.pageErrors, [], 'desktop flow must remain free of JavaScript errors');
+
+    // Exercise the real UI's client-side encryption and non-destructive restore preview.
+    await page.locator('[data-act="tab"][data-t="more"]').click();
+    await page.getByRole('heading', { name: 'بیشتر' }).waitFor();
+    const backupPassword = 'Browser-Test-Password-42613';
+    await page.locator('#bk-enc-pass').fill(backupPassword);
+    await page.locator('#bk-enc-confirm').fill(backupPassword);
+    await page.locator('[data-act="export-encrypted"]').click();
+    const downloadLink = page.locator('#bk-encrypted-download');
+    await downloadLink.waitFor({ state: 'visible' });
+    const downloadPromise = page.waitForEvent('download');
+    await downloadLink.click();
+    const download = await downloadPromise;
+    const encryptedPath = await download.path();
+    const encryptedText = fs.readFileSync(encryptedPath, 'utf8');
+    const envelope = JSON.parse(encryptedText);
+    assert.equal(envelope.format, 'daftar-encrypted-backup');
+    assert.equal(envelope.cipher, 'AES-256-GCM');
+    assert.ok(!encryptedText.includes('پرونده آزمایشی مرورگر'),
+      'downloaded backup must not expose the plaintext case title');
+
+    await page.locator('#bk-enc-in').fill(encryptedText);
+    await page.locator('#bk-dec-pass').fill('Wrong-Password-42613');
+    await page.locator('[data-act="decrypt-prepare"]').click();
+    await page.getByRole('button', { name: 'تأیید جایگزینی' }).waitFor({ state: 'detached' });
+    await page.locator('#bk-enc-in').waitFor();
+    await page.locator('#bk-dec-pass').fill(backupPassword);
+    await page.locator('[data-act="decrypt-prepare"]').click();
+    await page.getByRole('button', { name: 'تأیید جایگزینی' }).waitFor();
+    await page.getByRole('button', { name: 'انصراف' }).click();
+    await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
+    assert.deepEqual(desktop.pageErrors, [], 'desktop backup/restore flow must remain free of JavaScript errors');
   } finally {
     await desktop.context.close();
   }
