@@ -11,6 +11,26 @@
 @media(max-width:1100px){.sidebar{width:220px}.main{margin-right:220px}.content{padding:24px 22px}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.sidebar{display:none}.main{margin:0;padding-bottom:72px}.topbar{height:60px;padding:0 15px}.crumb{display:none}.searchbox{width:min(55vw,260px)}.content{padding:20px 14px 30px}.pagehead{align-items:flex-start}.pagehead h1{font-size:19px}.pagehead .actions .btn:not(.primary){display:none}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:23px}.stat-top{font-size:10px}.stat-icon{width:30px;height:30px}.dashboard-grid{grid-template-columns:1fr}.quick{grid-template-columns:repeat(2,1fr)}.detailbody{grid-template-columns:1fr}.case-nav{display:flex;overflow:auto;gap:4px;padding:7px}.case-nav button{width:auto;white-space:nowrap}.detailtop{display:block}.detailtop .actions{margin-top:12px}.info-grid{grid-template-columns:1fr 1fr}.mobile-nav{display:flex;position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));z-index:6}.mobile-nav button{border:0;background:none;color:#788496;font-size:9px;display:grid;gap:3px;justify-items:center}.mobile-nav button.active{color:var(--blue);font-weight:700}.mobile-nav span{font-size:18px}}
 @media(max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.info-grid{grid-template-columns:1fr}.pagehead .primary{padding:9px 10px;font-size:11px}}
+/* polish: resilient responsive layout and keyboard access */
+button:focus-visible,input:focus-visible{outline:3px solid #8bb6e8;outline-offset:2px}
+.btn,.quick button,.filter,.iconbtn,.nav button,.mobile-nav button{transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+.btn:hover,.quick button:hover{border-color:#b9cce2;background:#f7faff}
+.btn.primary:hover{background:#294b73}
+.quick button:active,.btn:active{transform:translateY(1px)}
+.avatar img{object-position:center 34%}
+.topbar{gap:16px}
+.top-actions{min-width:0}
+.searchbox input{min-width:0}
+.page{min-width:0}
+.card,.panel,.detailcontent{min-width:0}
+@media(max-width:760px){
+ .topbar{gap:8px}.top-actions{flex:1;justify-content:flex-end}.searchbox{width:min(68vw,320px)}
+ .pagehead{flex-wrap:wrap}.pagehead>div:first-child{min-width:0}
+ .toolbar>.searchbox{width:100%}.filters{max-width:100%}
+ .detailcontent{padding:15px}.meta{gap:9px 14px}
+ .mobile-nav button{min-width:0;flex:1;padding:2px 0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -91,9 +111,22 @@ const labels={dashboard:"داشبورد",cases:"پرونده‌ها",caseDetail:
 function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));let target=document.getElementById(id);if(!target){target=document.getElementById("generic");document.getElementById("genericTitle").textContent=labels[id]||"بخش";}target.classList.remove("hidden");document.getElementById("crumb").textContent="فضای کاری　/　"+(labels[id]||"بخش");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));window.scrollTo(0,0)}
 function showCase(){showPage("caseDetail")}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
-document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active")}));
+const filterButtons=[...document.querySelectorAll(".filter")];
+function applyCaseFilters(){
+ const active=filterButtons.find(b=>b.classList.contains("active"))?.textContent.trim()||"همه";
+ const q=document.getElementById("caseSearch").value.trim().toLocaleLowerCase("fa");
+ document.querySelectorAll("#caseTable tbody tr").forEach(row=>{
+  const text=row.innerText.toLocaleLowerCase("fa");
+  const status=row.querySelector(".pill")?.textContent.trim()||"";
+  const statusMatch=active==="همه"||(active==="فعال"&&status==="فعال")||(active==="مختومه"&&status==="مختومه")||(active==="بایگانی"&&status==="بایگانی")||(active==="نیازمند پیگیری"&&/در انتظار|کارشناسی/.test(status));
+  row.style.display=statusMatch&&text.includes(q)?"":"none";
+ });
+}
+filterButtons.forEach(b=>b.addEventListener("click",()=>{
+ filterButtons.forEach(x=>x.classList.remove("active"));b.classList.add("active");applyCaseFilters();
+}));
 document.querySelectorAll("#caseNav button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#caseNav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");const titles={base:"اطلاعات اصلی پرونده",parties:"طرفین و اشخاص مرتبط",notes:"اظهارات و یادداشت‌ها",calc:"محاسبات پرونده",docs:"مدارک و پیوست‌ها",deadlines:"مهلت‌ها و یادآوری‌ها",meetings:"جلسات پرونده",finance:"امور مالی پرونده",timeline:"تایم‌لاین پرونده"};document.getElementById("caseTab").innerHTML="<h3>"+titles[b.dataset.tab]+"</h3><div class='emptyhint'>این قسمت در طرح نهایی به اطلاعات همان پرونده متصل خواهد شد. داده‌های این پیش‌نمایش ساختگی هستند.</div>"}));
-document.getElementById("caseSearch").addEventListener("input",e=>{const q=e.target.value.trim();document.querySelectorAll("#caseTable tbody tr").forEach(r=>r.style.display=r.innerText.includes(q)?"":"none")});
+document.getElementById("caseSearch").addEventListener("input",applyCaseFilters);
 document.getElementById("globalSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){showPage("cases");document.getElementById("caseSearch").value=e.target.value;document.getElementById("caseSearch").dispatchEvent(new Event("input"))}});
 </script>
 </body></html>
