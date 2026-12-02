@@ -1,6 +1,10 @@
 name: Mobile web staging tests
 
 on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/web-workspace
   pull_request:
     branches:
       - main
