@@ -16,16 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Generate npm lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Upload generated npm lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: daftar-npm-lockfile
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 7
-      - name: Install npm packages
-        run: npm install
+      - name: Install npm packages from lockfile
+        run: npm ci
       - name: Test Android asset staging
         run: node --test tests/mobile-web-staging.test.js
