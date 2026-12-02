@@ -361,11 +361,17 @@ body { margin: 0; }
   });
   var driveBackupList = [];
   var restorePreview = null;
+  // Keep one Drive client instance so its verified backup-ID allowlist survives
+  // from listBackups() until the user selects a backup to restore.
+  var driveClientInstance = null;
   function driveClient() {
-    return window.DaftarGoogleDriveClient.create({
-      getAccessToken: function () { return googleDriveAuth.getAccessToken(); },
-      validateEnvelope: BackupCrypto.validateEncryptedBackup
-    });
+    if (!driveClientInstance) {
+      driveClientInstance = window.DaftarGoogleDriveClient.create({
+        getAccessToken: function () { return googleDriveAuth.getAccessToken(); },
+        validateEnvelope: BackupCrypto.validateEncryptedBackup
+      });
+    }
+    return driveClientInstance;
   }
   function driveSettingsHtml() {
     var account = googleDriveAuth.getAccount();
@@ -529,6 +535,7 @@ body { margin: 0; }
     if (!window.confirm('اتصال این حساب گوگل از برنامه قطع شود؟ فایل‌های پشتیبان موجود در Drive حذف نمی‌شوند.')) return;
     try {
       googleDriveAuth.disconnect();
+      driveClientInstance = null;
       driveBackupList = [];
       render();
       toast('اتصال حساب گوگل قطع شد');
