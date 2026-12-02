@@ -1,0 +1,8 @@
+{
+  "appId": "com.asotak.daftar",
+  "appName": "Daftar",
+  "webDir": "mobile/www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

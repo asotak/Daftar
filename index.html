@@ -123,12 +123,103 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 body { margin: 0; }
+.attachment-viewer { position:fixed; inset:0; z-index:1000; display:flex; flex-direction:column; background:var(--bg); color:var(--ink); }
+.attachment-viewer[hidden] { display:none !important; }
+.attachment-viewer-head { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 14px; padding-top:max(8px,env(safe-area-inset-top,0px)); background:var(--surface); border-bottom:1px solid var(--line); }
+.attachment-viewer-head strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.attachment-viewer-close { font:inherit; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); padding:7px 14px; min-height:40px; }
+.attachment-viewer-body { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; overflow:auto; padding:10px; }
+.attachment-viewer-body img { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; }
+.attachment-viewer-body iframe { width:100%; height:100%; border:0; background:#fff; }
+
+/* Responsive desktop workspace — web branch only */
+@media (min-width: 900px) {
+  body { min-height: 100vh; }
+  #app.wrap {
+    max-width: none;
+    width: auto;
+    margin: 0 0 0 0;
+    margin-right: 258px;
+    padding: 28px 34px 48px;
+  }
+  nav.bar {
+    inset: 0 0 0 auto;
+    width: 258px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 0 14px 18px;
+    border-top: 0;
+    border-left: 1px solid #ffffff20;
+    background: #172b46;
+    color: #eef3f9;
+    overflow-y: auto;
+  }
+  nav.bar::before {
+    content: "⚖  دفتر\A سامانه مدیریت دفتر حقوقی";
+    white-space: pre;
+    display: block;
+    padding: 26px 12px 24px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #ffffff24;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 2;
+  }
+  nav.bar .in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    width: 100%;
+    max-width: none;
+    align-content: start;
+  }
+  nav.bar button {
+    min-height: 46px;
+    padding: 9px 13px;
+    border: 0;
+    border-right: 3px solid transparent;
+    border-radius: 8px;
+    color: #cbd6e4;
+    text-align: right;
+    font-size: 14px;
+    white-space: normal;
+  }
+  nav.bar button:hover { background: #ffffff12; color: #fff; }
+  nav.bar button[aria-current=page] {
+    color: #fff;
+    background: #ffffff19;
+    border-right-color: #91b9ed;
+    border-top-color: transparent;
+  }
+  #view { max-width: 1480px; margin-inline: auto; }
+  #view > .top { margin-bottom: 20px; }
+  #view .card { border-radius: 13px; }
+}
+@media (min-width: 900px) and (max-width: 1120px) {
+  #app.wrap { margin-right: 226px; padding-inline: 22px; }
+  nav.bar { width: 226px; }
+}
+@media (max-width: 899px) {
+  #app.wrap { max-width: 720px; margin-inline: auto; }
+}
+
 </style>
 </head>
 <body>
 
 <div class="wrap" id="app" dir="rtl" lang="fa"></div>
 <div id="toast" class="toast" role="status" hidden></div>
+<div id="attachment-viewer" class="attachment-viewer" role="dialog" aria-modal="true" aria-label="نمایش پیوست" hidden>
+  <div class="attachment-viewer-head">
+    <button type="button" class="attachment-viewer-close" id="attachment-viewer-close">بازگشت</button>
+    <strong id="attachment-viewer-title">نمایش پیوست</strong>
+  </div>
+  <div class="attachment-viewer-body" id="attachment-viewer-body"></div>
+</div>
+
 
 <script src="js/date-utils.js"></script>
 <script src="js/search-engine.js"></script>
@@ -149,6 +240,7 @@ body { margin: 0; }
 <script src="js/backup-crypto.js"></script>
 <script src="js/drive-backup-adapter.js"></script>
 <script src="js/google-drive-auth.js"></script>
+<script>(function(){try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){var s=document.createElement("script");s.src="js/google-drive-native-plugin.js";s.async=true;document.head.appendChild(s);}}catch(e){}})();</script>
 <script src="js/google-drive-client.js"></script>
 <script src="js/google-drive-config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -344,11 +436,17 @@ body { margin: 0; }
   });
   var driveBackupList = [];
   var restorePreview = null;
+  // Keep one Drive client instance so its verified backup-ID allowlist survives
+  // from listBackups() until the user selects a backup to restore.
+  var driveClientInstance = null;
   function driveClient() {
-    return window.DaftarGoogleDriveClient.create({
-      getAccessToken: function () { return googleDriveAuth.getAccessToken(); },
-      validateEnvelope: BackupCrypto.validateEncryptedBackup
-    });
+    if (!driveClientInstance) {
+      driveClientInstance = window.DaftarGoogleDriveClient.create({
+        getAccessToken: function () { return googleDriveAuth.getAccessToken(); },
+        validateEnvelope: BackupCrypto.validateEncryptedBackup
+      });
+    }
+    return driveClientInstance;
   }
   function driveSettingsHtml() {
     var account = googleDriveAuth.getAccount();
@@ -512,6 +610,7 @@ body { margin: 0; }
     if (!window.confirm('اتصال این حساب گوگل از برنامه قطع شود؟ فایل‌های پشتیبان موجود در Drive حذف نمی‌شوند.')) return;
     try {
       googleDriveAuth.disconnect();
+      driveClientInstance = null;
       driveBackupList = [];
       render();
       toast('اتصال حساب گوگل قطع شد');
@@ -1767,12 +1866,15 @@ body { margin: 0; }
     else if ((a === 'attachment-open' || a === 'attachment-download') && c) {
       attachmentStore.get(b.getAttribute('data-id')).then(function (record) {
         if (!record || record.caseId !== c.id) return toast('فایل پیوست پیدا نشد');
-        var url = URL.createObjectURL(record.blob), link = document.createElement('a');
-        link.href = url;
-        if (a === 'attachment-open') { link.target = '_blank'; link.rel = 'noopener'; }
-        else link.download = record.name;
-        document.body.appendChild(link); link.click(); link.remove();
-        window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        if (a === 'attachment-open') {
+          showAttachmentViewer(record);
+        } else {
+          var url = URL.createObjectURL(record.blob), link = document.createElement('a');
+          link.href = url;
+          link.download = record.name;
+          document.body.appendChild(link); link.click(); link.remove();
+          window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        }
       }).catch(function (error) { toast(attachmentErrorText(error)); });
     }
     else if (a === 'drive-connect') { connectGoogleDrive(); }
@@ -1912,6 +2014,46 @@ body { margin: 0; }
 })();
 </script>
 
+<script>
+  var attachmentViewerUrl = null;
+  var attachmentViewerHistory = false;
+  function closeAttachmentViewer(fromPopState) {
+    var viewer = document.getElementById('attachment-viewer');
+    if (!viewer || viewer.hidden) return;
+    viewer.hidden = true;
+    document.getElementById('attachment-viewer-body').replaceChildren();
+    if (attachmentViewerUrl) { URL.revokeObjectURL(attachmentViewerUrl); attachmentViewerUrl = null; }
+    if (!fromPopState && attachmentViewerHistory) {
+      attachmentViewerHistory = false;
+      history.back();
+    } else { attachmentViewerHistory = false; }
+  }
+  function showAttachmentViewer(record) {
+    var viewer = document.getElementById('attachment-viewer');
+    var body = document.getElementById('attachment-viewer-body');
+    var title = document.getElementById('attachment-viewer-title');
+    if (!viewer || !body || !record) return;
+    closeAttachmentViewer(true);
+    attachmentViewerUrl = URL.createObjectURL(record.blob);
+    title.textContent = record.title || record.name || 'نمایش پیوست';
+    body.replaceChildren();
+    if (record.type && record.type.indexOf('image/') === 0) {
+      var image = document.createElement('img'); image.src = attachmentViewerUrl; image.alt = title.textContent; body.appendChild(image);
+    } else if (record.type === 'application/pdf') {
+      var frame = document.createElement('iframe'); frame.src = attachmentViewerUrl; frame.title = title.textContent; body.appendChild(frame);
+    } else {
+      closeAttachmentViewer(true); toast('پیش‌نمایش این نوع فایل پشتیبانی نمی‌شود؛ از دریافت فایل استفاده کنید'); return;
+    }
+    viewer.hidden = false;
+    try { history.pushState({ daftarAttachmentViewer: true }, ''); attachmentViewerHistory = true; }
+    catch (error) { attachmentViewerHistory = false; }
+    document.getElementById('attachment-viewer-close').focus();
+  }
+  document.getElementById('attachment-viewer-close').addEventListener('click', function(){ closeAttachmentViewer(false); });
+  document.getElementById('attachment-viewer').addEventListener('click', function(event){ if(event.target===this) closeAttachmentViewer(false); });
+  window.addEventListener('popstate', function(){ if(!document.getElementById('attachment-viewer').hidden) closeAttachmentViewer(true); });
+  document.addEventListener('keydown', function(event){ if(event.key==='Escape'&&!document.getElementById('attachment-viewer').hidden) closeAttachmentViewer(false); });
+</script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>
 </html>
