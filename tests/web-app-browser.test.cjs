@@ -94,7 +94,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
 
     // Exercise the real UI's client-side encryption and non-destructive restore preview.
-    await page.locator('[data-act="tab"][data-t="more"]').click();
+    await page.locator('#app nav.bar [data-act="tab"][data-t="more"]').click();
     await page.getByRole('heading', { name: 'بیشتر' }).waitFor();
     const backupPassword = 'Browser-Test-Password-42613';
     await page.locator('#bk-enc-pass').fill(backupPassword);
