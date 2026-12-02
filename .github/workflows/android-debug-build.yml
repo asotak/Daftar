@@ -32,6 +32,7 @@ jobs:
       - name: Set Android version code
         env:
           VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 42613-1.0.${{ github.run_number }}
         run: |
           python3 - <<'PY'
           import os
@@ -46,8 +47,12 @@ jobs:
           source, count = re.subn(r"(\bversionCode\s+)\d+", rf"\g<1>{version_code}", source, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionCode")
+          version_name = os.environ["VERSION_NAME"]
+          source, name_count = re.subn(r'(\bversionName\s+)[\"\'][^\"\']+[\"\']', lambda m: m.group(1) + '"' + version_name + '"', source, count=1)
+          if name_count != 1:
+              raise SystemExit("Could not set Android versionName")
           path.write_text(source)
-          print(f"Configured Android versionCode={version_code}")
+          print(f"Configured Android versionCode={version_code}, versionName={version_name}")
           PY
       - name: Configure stable signing keystore
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
