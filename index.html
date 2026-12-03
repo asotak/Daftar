@@ -521,7 +521,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     { id: 'exec', g: 'اجرا', t: 'مهلت اجرای مفاد اجراییه', from: 'ابلاغ اجراییه به محکوم‌علیه', inn: { d: 10 }, ref: 'ماده ۳۴ قانون اجرای احکام مدنی', ver: VER_OFFICIAL, note: 'پایان مهلت یعنی محکوم‌علیه باید حکم را اجرا کند یا ترتیب پرداخت بدهد.' },
     { id: 'chq_present', g: 'چک', t: 'مهلت ارائه چک به بانک', from: 'تاریخ صدور چک', inn: { m: 6 }, calendarMonths: true, ref: 'ماده ۱۱ قانون صدور چک', ver: 'تطبیق با منبع آنلاین؛ با متن رسمی تطبیق نشده است', note: 'ماه شمسی حساب شده؛ اگر مرجع ۳۰ روزه حساب کند ممکن است چند روز فرق کند.' },
     { id: 'chq_compl', g: 'چک', t: 'مهلت شکایت کیفری چک', from: 'تاریخ گواهی عدم پرداخت', inn: { m: 6 }, calendarMonths: true, ref: 'ماده ۱۱ قانون صدور چک', ver: 'تطبیق با منبع آنلاین؛ با متن رسمی تطبیق نشده است', note: 'ماه شمسی حساب شده؛ احتیاطاً چند روز زودتر اقدام کنید.' },
-    { id: 'fam_dav', g: 'خانواده', t: 'معرفی داور - ارجاع به داوری', from: 'ابلاغ قرار ارجاع به داوری', inn: { d: 7 }, ref: 'ماده ۲۸ قانون حمایت خانواده', shift: false, ver: VER_FAM, note: 'ظرف یک هفته از ابلاغ قرار، هر یک از زوجین یک نفر از اقارب را معرفی می‌کند.' },
+    { id: 'fam_dav', g: 'خانواده', t: 'معرفی داور - ارجاع به داوری', from: 'ابلاغ قرار ارجاع به داوری', inn: { d: 7 }, ref: 'ماده ۲۸ قانون حمایت خانواده', shift: true, ver: VER_FAM, note: 'ظرف یک هفته از ابلاغ قرار، هر یک از زوجین یک نفر از اقارب را معرفی می‌کند؛ در صورت تعطیلی روز پایانی، قاعده تمدید مهلت باید با مقررات آیین دادرسی و وضعیت دادگاه تطبیق داده شود.' },
     { id: 'fam_talaq', g: 'خانواده', t: 'اعتبار حکم طلاق برای تسلیم به دفتر', from: 'ابلاغ رأی فرجامی یا انقضای مهلت فرجام‌خواهی', inn: { m: 6 }, calendarMonths: true, ref: 'ماده ۳۳ قانون حمایت خانواده', shift: false, ver: VER_FAM, note: 'ماه شمسی حساب شده؛ احتیاطاً چند روز زودتر اقدام کنید.' },
     { id: 'fam_sazesh', g: 'خانواده', t: 'اعتبار گواهی عدم امکان سازش', from: 'ابلاغ رأی قطعی یا قطعی شدن آن', inn: { m: 3 }, calendarMonths: true, ref: 'ماده ۳۴ قانون حمایت خانواده', shift: false, ver: VER_FAM, note: 'ماه شمسی حساب شده؛ احتیاطاً چند روز زودتر اقدام کنید.' },
     { id: 'custom', g: 'دلخواه', t: 'مهلت دلخواه', from: 'تاریخ شروع', ref: '', ver: '', custom: true }
@@ -532,8 +532,9 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     var raw = spec.m ? (rule.calendarMonths ? D.addMonths(start, spec.m) : start + spec.m * 30) : start + spec.d, end = raw, shifted = false;
     var closed = Object.create(null); (closedDays || []).forEach(function(day){closed[day]=true;});
     var isClosed = function(day){return D.weekday(day) === 6 || !!closed[day];};
-    if (rule.shift) { var guard=0; while(isClosed(end) && guard++<20) end++; shifted=end!==raw; }
-    return { raw: raw, end: end, shifted: shifted, fri: D.weekday(raw) === 6, spec: spec, closedDays: closedDays || [] };
+    var rawClosed=isClosed(raw),guard=0;
+    if (rule.shift) { while(isClosed(end) && guard++<20) end++; shifted=end!==raw; }
+    return { raw: raw, end: end, shifted: shifted, fri: D.weekday(raw) === 6, closed: rawClosed, spec: spec, closedDays: closedDays || [] };
   }
   var STATES = ['جدید', 'در جریان', 'مهلت نزدیک', 'رأی صادر شده', 'مختومه', 'راکد'];
   var STCLS = { 'جدید': 'new', 'در جریان': 'run', 'مهلت نزدیک': 'near', 'رأی صادر شده': 'verdict', 'مختومه': 'done', 'راکد': 'idle' };
@@ -1067,6 +1068,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     var r = x.r, rl = x.rule, h = '<div class="res"><div class="muted">آخرین روز مهلت</div><div class="big">' + fa(D.long(r.end)) + '</div><div>' + pill(r.end) + '</div>';
     h += '<div class="muted" style="margin-top:6px">' + (rl.ref ? esc(rl.ref) + ' - ' : '') + 'روز مبدأ حساب نمی‌شود. مبدأ: ' + dstr(x.start) + '</div></div>';
     if (r.shifted) h += '<div class="alert" style="margin-top:6px">آخرین روز اولیه ' + fa(D.long(r.raw)) + ' بود و به نخستین روز غیرتعطیلِ بعد منتقل شد. جمعه و تعطیلی‌هایی که در فهرست بالا وارد کرده‌اید لحاظ شده‌اند؛ تقویم تعطیلات رسمی به‌طور خودکار به‌روز نمی‌شود.</div>';
+    else if (r.closed) h += '<div class="alert" style="margin-top:6px">روز پایانی در فهرست تعطیلی واردشده قرار دارد، اما این نوع مهلت به‌طور خودکار جابه‌جا نمی‌شود؛ اثر تعطیلی را با قانون خاص همان مهلت بررسی کنید.</div>';
     else if (r.fri) h += '<div class="alert" style="margin-top:6px">آخرین روز مهلت جمعه است؛ تاریخ تعطیلی را با توجه به نوع مهلت و ماده ۴۴۴ بررسی کنید.</div>';
     if (rl.note) h += '<div class="muted" style="margin-top:6px">' + esc(rl.note) + '</div>';
     if (rl.ver) h += '<div style="margin-top:6px"><span class="pill ' + (rl.ver === VER_OFFICIAL ? 'ok' : 'warn') + '">' + esc(rl.ver) + '</span></div>';
@@ -1098,7 +1100,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     ['oth', 'سایر موارد - حد، قصاص و غیره']
   ];
   function appealFor(kind, value, title, court) {
-    var peace = /صلح/.test(String(court || '')), lim = peace ? 500000000 : (DB.limit || 3000000), a, f, ay = null;
+    var peace = /صلح/.test(String(court || '')), lim = peace ? (Number(arguments[4]) > 0 ? Number(arguments[4]) : 1000000000) : (DB.limit || 3000000), a, f, ay = null;
     if (kind === 'غیرمالی') { a = 'همه احکام دعاوی غیرمالی قابل تجدیدنظر است - ماده ۳۳۱ بند ب.'; ay = true; }
     else if (!value) a = 'ارزش خواسته را وارد کنید تا بررسی شود.';
     else if (value > lim) { a = 'ارزش بیش از ' + money(lim) + ' ریال است و حکم قابل تجدیدنظر است - ' + (peace ? 'ماده ۱۲ قانون شوراهای حل اختلاف؛ نصاب قابل تعدیل است و باید با تاریخ رأی تطبیق داده شود' : 'ماده ۳۳۱ بند الف آ.د.م') + '.'; ay = true; }
@@ -1137,12 +1139,13 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     }
     var any = false, fany = false;
     var rows = c.claims.map(function (x) {
-      var r = appealFor(x.kind, x.value, x.title, String(c.court || '') + ' ' + String(c.body || ''));
+      var r = appealFor(x.kind, x.value, x.title, String(c.court || '') + ' ' + String(c.body || ''), c.peaceThreshold);
       if (r.ay) any = true; if (r.fy) fany = true;
       return '<div class="item static"><span class="t">' + esc(x.title) + '</span><span class="pill ' + (x.kind === 'مالی' ? 'acc' : '') + '">' + x.kind + '</span><span class="s">تجدیدنظر: ' + r.a + '<br>فرجام: ' + r.f + '</span></div>';
     }).join('');
     var h2 = '<section class="card stack"><h2 style="margin:0">راهنمای اعتراض به رأی</h2>';
     if (!c.claims.length) h2 += '<p class="muted" style="margin:0">اول خواسته‌ها را ثبت کنید تا قابلیت تجدیدنظر و فرجام نشان داده شود. اگر پرونده کیفری است، نوع پرونده را در بالا «کیفری» بگذارید.</p>';
+    if (/صلح/.test(String(c.court || '') + ' ' + String(c.body || ''))) h2 += '<label class="field"><span>نصاب مالی دادگاه صلح در تاریخ رأی - ریال (مقدار پیش‌فرض: یک میلیارد؛ تاریخ رأی و آخرین تعدیل را کنترل کنید)</span><input type="text" inputmode="numeric" class="ltr" id="f-peace-threshold" data-f="peaceThreshold" value="' + esc(String(c.peaceThreshold || 1000000000)) + '" autocomplete="off"></label>';
     h2 += rows;
     h2 += '<div class="item static"><span class="t">اگر رأی غیابی است</span><span class="s">رأی وقتی غیابی است که خوانده یا وکیل او در هیچ جلسه‌ای حاضر نشده و لایحه نداده، یا اخطاریه ابلاغ واقعی نشده باشد - ماده ۳۰۳. واخواهی در همان دادگاه، ۲۰ روز از ابلاغ واقعی و برای مقیم خارج ۲ ماه است - ماده ۳۰۶. با عذر موجه مندرج در همان ماده، بعد از مهلت هم ممکن است. بدون عذر، فقط تجدیدنظر طبق مقررات آن مرحله ممکن است - تبصره ۳. اگر ابلاغ واقعی نشده و محکوم‌علیه مدعی بی‌اطلاعی باشد، می‌تواند واخواهی کند - ماده ۳۰۶.</span></div>';
     if (c.branch === 'خانواده') {
@@ -1419,7 +1422,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
   }
   function renderSocialInsurance(result) {
     if (!result || result.status === 'missing') return NEED;
-    if (result.status === 'invalid') return labRes([['محاسبه متوقف شد', result.error]], ['به‌دلیل ورودی نامعتبر یا تعارض شرایط قانونی، مبلغی محاسبه نشد.']);
+    if (result.status === 'invalid' || result.status === 'ineligible') return labRes([['محاسبه متوقف شد', result.error]], ['به‌دلیل عدم احراز شرط قانونی یا ورودی نامعتبر، مبلغی محاسبه نشد.']);
     return labRes(result.rows.map(function (r) {
       return [r[0], r[2] === 'money' ? T(r[1]) : r[1]];
     }), result.notes);
@@ -1430,7 +1433,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       married: lv('b-mar', '0') === '1', dependents: Math.min(parseNum(lv('b-dep')), 4),
       usedMonths: parseNum(lv('b-used')), averageDailyWage: parseNum(lv('b-avg')),
       last90Total: parseNum(lv('b-tot')), workDays: parseNum(lv('b-days', '90')) || 90,
-      age: parseNum(lv('b-age')), male: lv('b-sex','m') === 'm'
+      age: parseNum(lv('b-age')), retirementAge: parseNum(lv('b-retire-age')), male: lv('b-sex','m') === 'm'
     }));
   }
   function calcRetire() {
@@ -1451,7 +1454,8 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
   function calcSurv() {
     return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateSurvivors({
       minimumDailyWage: parseNum(lv('v-min')) || labCfg().minR, deceasedPension: parseNum(lv('v-pen')),
-      averageMonthlyWage: parseNum(lv('v-avg')), deathAfter1376: lv('v-after1376','1') === '1',
+      averageMonthlyWage: parseNum(lv('v-avg')), deathDateDay: D.parse(lv('v-deathdate')),
+      lawCutoffDay: D.parse('۱۳۷۶/۰۷/۲۷'), priorBenefitsStatus: lv('v-prior','unknown'),
       spouses: parseNum(lv('v-sp')), children: parseNum(lv('v-ch')),
       orphanChildren: parseNum(lv('v-orph')), father: lv('v-fa', '0') === '1',
       mother: lv('v-mo', '0') === '1', years: parseNum(lv('v-yrs'))
@@ -1536,6 +1540,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       h += '<div class="two">' + li('b-hist', 'سابقه پرداخت بیمه - ماه') + li('b-used', 'ماه‌های قبلاً استفاده‌شده') + '</div>' +
         '<div class="two">' + ls('b-mar', 'وضع تأهل', [['0', 'مجرد'], ['1', 'متأهل']]) + li('b-dep', 'تحت تکفل - حداکثر چهار نفر') + '</div>' +
         '<div class="two">' + ls('b-sex','جنسیت',[['m','مرد'],['f','زن']]) + li('b-age','سن - سال') + '</div>' +
+        li('b-retire-age','سن بازنشستگی قانونی تأییدشده توسط شعبه - سال؛ اختیاری برای افراد ۵۵ سال و بیشتر') +
         li('b-tot', 'جمع دریافتی مشمول بیمه در ۹۰ روز آخر - ریال') + li('b-days', 'روزهای کار در این ۹۰ روز', '90') + li('b-avg', 'یا متوسط مزد روزانه را مستقیم وارد کنید - ریال');
     } else if (m === 'retire') {
       h += '<div class="two">' + ls('r-sex', 'جنسیت', [['m', 'مرد'], ['f', 'زن']]) + li('r-age', 'سن - سال') + '</div>' +
@@ -1550,7 +1555,8 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
         ls('d-dep', 'همسر، فرزند، پدر یا مادر تحت تکفل دارد', YN) + li('d-min', 'حداقل مستمری، اختیاری - ریال');
     } else if (m === 'surv') {
       h += '<div class="two">' + li('v-yrs','سابقه پرداخت حق بیمه متوفی - سال') + li('v-avg','متوسط مزد ماهانه در ۲۴ ماه آخر - ریال') + '</div>' +
-        ls('v-after1376','فوت از ۱۳۷۶/۰۷/۲۷ به بعد؟',[['1','بله'],['0','خیر']]) + li('v-min','حداقل مزد روزانه در سال فوت - ریال',String(c.minR)) + li('v-pen','مستمری استحقاقی متوفی در صورت بازنشستگی/ازکارافتادگی - ریال در ماه') +
+        li('v-deathdate','تاریخ دقیق فوت متوفی - برای سابقه کمتر از ده سال','','inputmode="numeric" placeholder="۱۳۷۶/۰۷/۲۷"') +
+        ls('v-prior','وضعیت استفاده قبلی از تعهدات مرتبط',[['unknown','نامشخص'],['not-used','استفاده نشده'],['used','استفاده شده؛ نیازمند بررسی شعبه']]) + li('v-min','حداقل مزد روزانه در سال فوت - ریال',String(c.minR)) + li('v-pen','مستمری استحقاقی متوفی در صورت بازنشستگی/ازکارافتادگی - ریال در ماه') +
         '<div class="two">' + li('v-sp', 'تعداد همسر دائم') + li('v-ch', 'تعداد فرزند واجد شرایط') + '</div>' +
         '<div class="two">' + li('v-orph', 'از فرزندان، فاقد پدر و مادر') + '<div></div></div>' +
         '<div class="two">' + ls('v-fa', 'پدر', [['0', 'ندارد'], ['1', 'دارد']]) + ls('v-mo', 'مادر', [['0', 'ندارد'], ['1', 'دارد']]) + '</div>';
@@ -2297,7 +2303,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     if (el.hasAttribute('data-idle')) { var ni = parseNum(el.value); if (ni > 0 && ni < 1000) { DB.idle = ni; save(); } return; }
     if (el.id === 'q') { ui.q = el.value; document.getElementById('caseList').innerHTML = caseListHtml(); return; }
     if (el.id === 'global-q') { ui.globalQ = el.value; document.getElementById('globalSearchResults').innerHTML = globalSearchHtml(); return; }
-    if (el.hasAttribute('data-f') && c) { DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record[el.getAttribute('data-f')] = el.value; }); save(); if (el.id === 'f-branch') fixStatus(c); if (el.id === 'f-branch' || el.id === 'f-crime') { render(); return; } if (el.id === 'f-phone') { var cl = document.getElementById('call-links'); if (cl) cl.innerHTML = callLinks(el.value); } if (el.id === 'f-title' || el.id === 'f-opp') { var cw = document.getElementById('conflict-warn'); if (cw) cw.innerHTML = conflictWarnHtml(c); } }
+    if (el.hasAttribute('data-f') && c) { DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record[el.getAttribute('data-f')] = el.value; }); save(); if (el.id === 'f-branch') fixStatus(c); if (el.id === 'f-branch' || el.id === 'f-crime' || el.id === 'f-peace-threshold') { render(); return; } if (el.id === 'f-phone') { var cl = document.getElementById('call-links'); if (cl) cl.innerHTML = callLinks(el.value); } if (el.id === 'f-title' || el.id === 'f-opp') { var cw = document.getElementById('conflict-warn'); if (cw) cw.innerHTML = conflictWarnHtml(c); } }
     else if (el.hasAttribute('data-in') && c) { DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record.intake[el.getAttribute('data-in')] = el.value; }); save(); }
     else if (el.hasAttribute('data-limit')) { var nl = parseNum(el.value); if (nl > 0) { DB.limit = nl; save(); } }
     else if (el.hasAttribute('data-fee') && c) { DaftarCaseRepository.updateById(DB.cases, c.id, function (record) { record.fee = parseNum(el.value); }); save(); var kv = document.getElementById('kv'); if (kv) kv.innerHTML = kvHtml(c); }
