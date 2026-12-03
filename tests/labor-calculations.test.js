@@ -29,6 +29,8 @@ const shift=calculateOvertime({wage:3000000,dailyHours:8,nightHours:8,nightOvert
 assert.equal(shift.values.total,450000+2*(12500)*1.4);
 assert.ok(shift.notes[0].includes('نوبت‌کاری'));
 assert.equal(calculateOvertime({wage:0}).status,'missing');
+assert.equal(calculateOvertime({wage:3000000,dailyHours:0}).status,'invalid');
+assert.equal(calculateOvertime({wage:3000000,dailyHours:8,shiftPercent:12}).status,'invalid');
 const leave=calculateLeaveRedemption({wage:3000000,months:6,usedDays:2,hazardous:false,annualBasisDays:30,carriedDays:12,carryYears:1});
 assert.equal(leave.values.dailyWage,100000);
 assert.equal(leave.values.earnedDays,15);
@@ -39,5 +41,7 @@ assert.ok(leave.notes[0].includes('سقف'));
 const hardLeave=calculateLeaveRedemption({wage:3000000,months:12,hazardous:true,usedDays:0});
 assert.equal(hardLeave.values.earnedDays,35);
 assert.equal(calculateLeaveRedemption({wage:0}).status,'missing');
+assert.equal(calculateLeaveRedemption({wage:3000000,months:13,annualBasisDays:30}).status,'invalid');
+assert.equal(calculateLeaveRedemption({wage:3000000,months:12,annualBasisDays:28}).status,'invalid');
 
 console.log('Labor calculation regression tests passed.');
