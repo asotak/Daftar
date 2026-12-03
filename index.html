@@ -1450,7 +1450,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
   }
   function calcSurv() {
     return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateSurvivors({
-      minimumDailyWage: labCfg().minR, deceasedPension: parseNum(lv('v-pen')),
+      minimumDailyWage: parseNum(lv('v-min')) || labCfg().minR, deceasedPension: parseNum(lv('v-pen')),
       averageMonthlyWage: parseNum(lv('v-avg')), deathAfter1376: lv('v-after1376','1') === '1',
       spouses: parseNum(lv('v-sp')), children: parseNum(lv('v-ch')),
       orphanChildren: parseNum(lv('v-orph')), father: lv('v-fa', '0') === '1',
@@ -1550,7 +1550,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
         ls('d-dep', 'همسر، فرزند، پدر یا مادر تحت تکفل دارد', YN) + li('d-min', 'حداقل مستمری، اختیاری - ریال');
     } else if (m === 'surv') {
       h += '<div class="two">' + li('v-yrs','سابقه پرداخت حق بیمه متوفی - سال') + li('v-avg','متوسط مزد ماهانه در ۲۴ ماه آخر - ریال') + '</div>' +
-        ls('v-after1376','فوت از ۱۳۷۶/۰۷/۲۷ به بعد؟',[['1','بله'],['0','خیر']]) + li('v-pen','مستمری استحقاقی متوفی در صورت بازنشستگی/ازکارافتادگی - ریال در ماه') +
+        ls('v-after1376','فوت از ۱۳۷۶/۰۷/۲۷ به بعد؟',[['1','بله'],['0','خیر']]) + li('v-min','حداقل مزد روزانه در سال فوت - ریال',String(c.minR)) + li('v-pen','مستمری استحقاقی متوفی در صورت بازنشستگی/ازکارافتادگی - ریال در ماه') +
         '<div class="two">' + li('v-sp', 'تعداد همسر دائم') + li('v-ch', 'تعداد فرزند واجد شرایط') + '</div>' +
         '<div class="two">' + li('v-orph', 'از فرزندان، فاقد پدر و مادر') + '<div></div></div>' +
         '<div class="two">' + ls('v-fa', 'پدر', [['0', 'ندارد'], ['1', 'دارد']]) + ls('v-mo', 'مادر', [['0', 'ندارد'], ['1', 'دارد']]) + '</div>';
