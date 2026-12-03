@@ -11,7 +11,7 @@ assert.equal(r.amount,30000000);assert.ok(r.notes.some(x=>x.includes('کسر س�
 r=calculateServiceAward({reason:'m32',startDay:0,endDay:359,wage:30000000,addMonths});
 assert.equal(r.multiplier,2);assert.equal(r.amount,60000000);
 r=calculateServiceAward({reason:'m24',startDay:0,endDay:329,wage:30000000,addMonths});
-assert.equal(r.eligible,false);assert.equal(r.amount,0);assert.equal(r.rows[4][1],'کمتر از یک سال - مشمول نیست');
+assert.equal(r.eligible,true);assert.ok(Math.abs(r.amount-27500000)<1e-6);assert.equal(r.remainingDays,330);
 assert.equal(calculateServiceAward({reason:'m31',startDay:null,endDay:20,wage:1,addMonths}).status,'missing');
 assert.equal(calculateServiceAward({reason:'m31',startDay:30,endDay:20,wage:1,addMonths}).status,'invalid-range');
 assert.equal(calculateServiceAward({reason:'m27',startDay:0,endDay:359,wage:0,addMonths}).status,'missing');
