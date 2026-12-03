@@ -116,6 +116,7 @@ function calculateSurvivors(input){
  if(father)groups.push({type:'parent',name:'پدر',each:.2,count:1});
  if(mother)groups.push({type:'parent',name:'مادر',each:.2,count:1});
  if(!groups.length)return{status:'missing'};
+ if(deathCause==='unknown')return invalid('علت فوت باید مشخص شود؛ فوت ناشی از کار و فوت غیرناشی از کار مسیرهای قانونی متفاوت دارند.');
  var rows=[],notes=[],base,total=0;
  if(deathCause==='work'){
   if(!(pension>0))return invalid('در فوت ناشی از کار یا بیماری حرفه‌ای، سابقه بیمه شرط نیست؛ اما مبلغ مستمری استحقاقی باید از شعبه تأمین اجتماعی احراز و وارد شود.');

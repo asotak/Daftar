@@ -47,6 +47,7 @@ r=calculateSurvivors({minimumDailyWage:100000,deceasedPension:30000000,years:0,d
 assert.equal(r.values.shareTotal,.7);assert.equal(r.values.totalMonthlyPension,21000000);
 r=calculateSurvivors({minimumDailyWage:100000,years:15,averageMonthlyWage:1000000,deathCause:'other',spouses:1});
 assert.equal(r.values.baseMonthlyPension,1500000);
+assert.equal(calculateSurvivors({minimumDailyWage:100000,years:15,averageMonthlyWage:1000000,spouses:1}).status,'invalid');
 assert.equal(calculateSurvivors({minimumDailyWage:100000}).status,'missing');
 assert.equal(calculateSurvivors({minimumDailyWage:100000,years:-1,children:1,deathCause:'other'}).status,'invalid');
 console.log('Social insurance calculation regression tests passed.');
