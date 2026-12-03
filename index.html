@@ -1420,6 +1420,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
   }
   function renderSocialInsurance(result) {
     if (!result || result.status === 'missing') return NEED;
+    if (result.status === 'invalid') return labRes([['محاسبه متوقف شد', result.error]], ['به‌دلیل ورودی نامعتبر یا تعارض شرایط قانونی، مبلغی محاسبه نشد.']);
     return labRes(result.rows.map(function (r) {
       return [r[0], r[2] === 'money' ? T(r[1]) : r[1]];
     }), result.notes);
@@ -1429,13 +1430,14 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       minimumDailyWage: labCfg().minR, insuredMonths: parseNum(lv('b-hist')),
       married: lv('b-mar', '0') === '1', dependents: Math.min(parseNum(lv('b-dep')), 4),
       usedMonths: parseNum(lv('b-used')), averageDailyWage: parseNum(lv('b-avg')),
-      last90Total: parseNum(lv('b-tot')), workDays: parseNum(lv('b-days', '90')) || 90
+      last90Total: parseNum(lv('b-tot')), workDays: parseNum(lv('b-days', '90')) || 90,
+      age: parseNum(lv('b-age')), male: lv('b-sex','m') === 'm'
     }));
   }
   function calcRetire() {
     return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateRetirement({
       male: lv('r-sex', 'm') === 'm', age: parseNum(lv('r-age')), insuredYears: parseNum(lv('r-years')),
-      hazardousYears: parseNum(lv('r-hard')), averageMonthlyWage: parseNum(lv('r-avg')),
+      hazardousYears: parseNum(lv('r-hard')), hazardousPattern: lv('r-hard-pattern','unknown'), averageMonthlyWage: parseNum(lv('r-avg')),
       last24Total: parseNum(lv('r-tot'))
     }));
   }
@@ -1443,15 +1445,17 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateDisability({
       kind: lv('d-kind', 'work'), percent: parseNum(lv('d-pct')), insuredYears: parseNum(lv('d-years')),
       dependent: lv('d-dep', '0') === '1', minimumPension: parseNum(lv('d-min')),
-      averageMonthlyWage: parseNum(lv('d-avg')), wageTotal: parseNum(lv('d-tot')), workDays: parseNum(lv('d-days'))
+      averageMonthlyWage: parseNum(lv('d-avg')), wageTotal: parseNum(lv('d-tot')), workDays: parseNum(lv('d-days')),
+      yearsInLast10: parseNum(lv('d-last10')), daysInLastYear: parseNum(lv('d-lastyear'))
     }));
   }
   function calcSurv() {
     return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateSurvivors({
       minimumDailyWage: labCfg().minR, deceasedPension: parseNum(lv('v-pen')),
+      averageMonthlyWage: parseNum(lv('v-avg')), deathAfter1376: lv('v-after1376','1') === '1',
       spouses: parseNum(lv('v-sp')), children: parseNum(lv('v-ch')),
       orphanChildren: parseNum(lv('v-orph')), father: lv('v-fa', '0') === '1',
-      mother: lv('v-mo', '0') === '1', mode: lv('v-mode', 'pen'), years: parseNum(lv('v-yrs'))
+      mother: lv('v-mo', '0') === '1', years: parseNum(lv('v-yrs'))
     }));
   }
   function calcSick() {
