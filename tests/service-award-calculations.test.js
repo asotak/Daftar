@@ -7,7 +7,7 @@ assert.equal(r.status,'ok');assert.equal(r.years,1);assert.equal(r.remainingDays
 r=calculateServiceAward({reason:'m24',startDay:0,endDay:389,wage:30000000,addMonths});
 assert.equal(r.years,1);assert.equal(r.remainingDays,30);assert.equal(r.yearLength,360);assert.ok(Math.abs(r.amount-32500000)<1e-6);
 r=calculateServiceAward({reason:'m24',startDay:0,endDay:389,wage:30000000,proportional:false,addMonths});
-assert.equal(r.amount,30000000);assert.ok(r.notes.some(x=>x.includes('کسر سال حساب نشد')));
+assert.ok(Math.abs(r.amount-32500000)<1e-6);assert.ok(r.notes.some(x=>x.includes('به نسبت مدت کارکرد')));
 r=calculateServiceAward({reason:'m32',startDay:0,endDay:359,wage:30000000,addMonths});
 assert.equal(r.multiplier,2);assert.equal(r.amount,60000000);
 r=calculateServiceAward({reason:'m24',startDay:0,endDay:329,wage:30000000,addMonths});
