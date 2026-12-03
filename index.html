@@ -1516,7 +1516,6 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
 
   function labUpdate() {
     var out = document.getElementById('lab-out'); if (!out) return;
-    if (ui.lab === 'surv' && !!document.querySelector('[data-lab="v-yrs"]') !== (lv('v-mode', 'pen') === 'lump')) { render(); return; }
     var f = { talabat: calcTalabat, mozd: calcMozd, bikari: calcBikari, retire: calcRetire, disab: calcDisab, surv: calcSurv, sick: calcSick, otime: calcOtime, leave: calcLeave }[ui.lab] || calcSanavat, r = f();
     out.innerHTML = r.html; ui.labText = r.text;
   }
@@ -1559,7 +1558,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     } else if (m === 'surv') {
       h += '<div class="two">' + li('v-yrs','سابقه پرداخت حق بیمه متوفی - سال') + li('v-avg','متوسط مزد ماهانه در ۷۲۰ روز آخر - ریال') + '</div>' +
         li('v-deathdate','تاریخ دقیق فوت متوفی - برای سابقه کمتر از ده سال','','inputmode="numeric" placeholder="۱۳۷۶/۰۷/۲۷"') +
-        ls('v-cause','علت فوت متوفی',[['unknown','نامشخص'],['work','حادثه ناشی از کار یا بیماری حرفه‌ای، با تأیید'],['other','سایر موارد']]) +
+        ls('v-cause','علت فوت متوفی',[['unknown','نامشخص'],['pensioner','فوت بیمه‌شده بازنشسته یا ازکارافتاده کلی مستمری‌بگیر'],['work','حادثه ناشی از کار یا بیماری حرفه‌ای، با تأیید'],['other','سایر موارد']]) +
         ls('v-standard','وضعیت شرایط بند ۳ ماده ۸۰ در سابقه ۱ تا ۱۰ سال',[['unknown','نامشخص - نیازمند استعلام'],['eligible','واجد شرایط، تأییدشده توسط شعبه'],['ineligible','فاقد شرایط، تأییدشده توسط شعبه']]) +
         ls('v-prior','استفاده از تعهدات مرتبط تا ۱۳۹۲/۰۹/۱۱',[['unknown','نامشخص'],['not-used','استفاده نشده'],['used','استفاده شده؛ نیازمند بررسی شعبه']]) + li('v-min','حداقل مزد روزانه در سال فوت - ریال',String(c.minR)) + li('v-pen','مستمری استحقاقی تأییدشده متوفی - ریال در ماه') +
         '<div class="two">' + li('v-sp', 'تعداد همسر دائم') + li('v-ch', 'تعداد فرزند واجد شرایط') + '</div>' +
