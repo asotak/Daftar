@@ -43,5 +43,6 @@ assert.equal(hardLeave.values.earnedDays,35);
 assert.equal(calculateLeaveRedemption({wage:0}).status,'missing');
 assert.equal(calculateLeaveRedemption({wage:3000000,months:13,annualBasisDays:30}).status,'invalid');
 assert.equal(calculateLeaveRedemption({wage:3000000,months:12,annualBasisDays:28}).status,'invalid');
+assert.equal(calculateLeaveRedemption({wage:3000000,months:6,annualBasisDays:30,usedDays:20}).status,'invalid');
 
 console.log('Labor calculation regression tests passed.');
