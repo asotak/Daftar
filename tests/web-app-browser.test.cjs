@@ -205,7 +205,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
       await page.locator('.mobile-menu-backdrop.is-open').waitFor();
       await page.locator('.mobile-side-menu [data-act="tab"][data-t="' + tab + '"]').click();
       await page.getByRole('heading', { name: heading }).waitFor();
-      await page.locator('.mobile-menu-backdrop:not(.is-open)').waitFor();
+      await page.locator('.mobile-menu-backdrop').waitFor({ state: 'hidden' });
     }
     await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
     await page.getByRole('heading', { name: 'پرونده‌ها' }).waitFor();
