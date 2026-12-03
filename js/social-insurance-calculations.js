@@ -158,13 +158,14 @@ function calculateSurvivors(input){
   notes.push('مبلغ مستمری استحقاقی متوفی از حکم یا شعبه وارد شده است؛ انطباق شرایط ماده ۸۰ و نحوه محاسبه باید با پرونده بیمه‌ای تأیید شود.');
  }
  var sum=0;groups.forEach(function(g){sum+=g.each*g.count;});
- var scale=sum>1?1/sum:1;
+ var scale=sum>0?1/sum:1;
  groups.forEach(function(g){var each=base*g.each*scale;total+=each*g.count;rows.push(moneyRow(g.name+(g.count>1&&g.name.indexOf('همسر')<0?' - '+fa(g.count)+' نفر':''),each));});
  rows.push(moneyRow('جمع مستمری بازماندگان',total));
- if(sum>1)notes.push('جمع سهم‌ها از ۱۰۰ درصد بیشتر شد و سهم‌ها به نسبت کاهش داده شدند؛ ماده ۸۳.');
+ if(sum>1)notes.push('جمع فروض ماده ۸۳ از ۱۰۰ درصد بیشتر بود؛ سهم بازماندگان به نسبت کاهش یافت تا سقف مستمری رعایت شود.');
+ else if(sum<1)notes.push('طبق ماده ۸۳ و بخشنامه اجرایی سازمان تأمین اجتماعی، صددرصد مستمری استحقاقی میان بازماندگان واجد شرایط، به نسبت سهام قانونی تقسیم شد.');
  rows.push(moneyRow('کمک هزینه کفن و دفن، بر مبنای حداقل مزد روز فوت',minimum*30));
  notes.push('سهم‌ها طبق ماده ۸۳: همسر ۵۰ درصد که بین همسران دائم مساوی تقسیم می‌شود، هر فرزند ۲۵ درصد و فرزند فاقد پدر و مادر ۵۰ درصد، پدر و مادر هر کدام ۲۰ درصد.','شرایط استحقاق همسر، فرزند و والدین طبق مواد ۸۱ و ۸۲ باید جداگانه احراز شود.');
- return result(rows,notes,{shareTotal:sum>1?1:sum,scale:scale,totalMonthlyPension:total,baseMonthlyPension:base});
+ return result(rows,notes,{shareTotal:sum>0?1:0,scale:scale,totalMonthlyPension:total,baseMonthlyPension:base});
 }
 function calculateSickness(input){
  input=input||{};
