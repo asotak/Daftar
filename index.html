@@ -1100,7 +1100,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     ['oth', 'سایر موارد - حد، قصاص و غیره']
   ];
   function appealFor(kind, value, title, court) {
-    var peace = /صلح/.test(String(court || '')), peaceLimit = Number(arguments[4]) > 0 ? Number(arguments[4]) : 1000000000, lim = peace ? peaceLimit / 2 : (DB.limit || 3000000), a, f, ay = null;
+    var peace = /صلح/.test(String(court || '')), peaceLimit = parseNum(arguments[4]) > 0 ? parseNum(arguments[4]) : 1000000000, lim = peace ? peaceLimit / 2 : (DB.limit || 3000000), a, f, ay = null;
     if (kind === 'غیرمالی') { a = 'همه احکام دعاوی غیرمالی قابل تجدیدنظر است - ماده ۳۳۱ بند ب.'; ay = true; }
     else if (!value) a = 'ارزش خواسته را وارد کنید تا بررسی شود.';
     else if (value > lim) { a = peace ? ('ارزش بیش از نصف نصاب صلاحیت دادگاه صلح (' + money(lim) + ' ریال) است و حکم قابل تجدیدنظر است - تبصره ۵ ماده ۱۲ قانون شوراهای حل اختلاف؛ نصاب صلاحیت قابل تعدیل است و باید با تاریخ رأی تطبیق داده شود.') : ('ارزش بیش از ' + money(lim) + ' ریال است و حکم قابل تجدیدنظر است - ماده ۳۳۱ بند الف آ.د.م.'); ay = true; }

@@ -34,6 +34,8 @@ assert.equal(appealContext.appealFor('مالی',500000000,'طلب','دادگاه
 assert.equal(appealContext.appealFor('مالی',500000001,'طلب','دادگاه صلح').ay,true);
 assert.equal(appealContext.appealFor('مالی',1000000000,'طلب','دادگاه صلح',2000000000).ay,false);
 assert.equal(appealContext.appealFor('مالی',1000000001,'طلب','دادگاه صلح',2000000000).ay,true);
+assert.equal(appealContext.appealFor('مالی',1000000000,'طلب','دادگاه صلح','۲۰۰۰۰۰۰۰۰۰').ay,false);
+assert.equal(appealContext.appealFor('مالی',1000000001,'طلب','دادگاه صلح','۲۰۰۰۰۰۰۰۰۰').ay,true);
 const deadlineSource=index.match(/function calcRule\(rule, start, res, customDays, closedDays\) \{[\s\S]*?\n  \}/);
 assert.ok(deadlineSource,'deadline calculation function should be present');
 const deadlineContext={D:{weekday:d=>d%7,addMonths:(d,m)=>d+m*30}};
