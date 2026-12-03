@@ -39,6 +39,7 @@ function calculateOvertime(input){
   var nightOvertimeHours=Number(input.nightOvertimeHours)||0,fridayDays=Number(input.fridayDays)||0;
   var shiftPercent=Number(input.shiftPercent)||0;
   if(!wage)return{status:'missing'};
+  if(!(dailyHours>0)||[overtimeHours,nightHours,nightOvertimeHours,fridayDays,shiftPercent].some(function(x){return !Number.isFinite(x)||x<0;})||[0,10,15,22.5].indexOf(shiftPercent)<0)return{status:'invalid',error:'مزد، ساعت کار، ساعات اضافه‌کار و نوع نوبت‌کاری باید معتبر و نامنفی باشند.'};
   var day=wage/30,hour=day/dailyHours,rows=[
     ['مزد روزانه، ماهانه تقسیم بر ۳۰',day,false],
     ['مزد ساعتی',hour,false]
@@ -65,9 +66,10 @@ function calculateLeaveRedemption(input){
   input=input||{};
   var wage=Number(input.wage)||0,months=Number(input.months),used=Number(input.usedDays)||0;
   var hazardous=!!input.hazardous,basis=Number(input.annualBasisDays)||30;
-  var carried=Number(input.carriedDays)||0,carryYears=Math.max(1,Number(input.carryYears)||1);
+  var carried=Number(input.carriedDays)||0,carryYears=Number(input.carryYears)||1;
   if(!wage)return{status:'missing'};
-  var annualDays=hazardous?35:basis,earned=annualDays/12*Math.min(months,12),daily=wage/30;
+  if(!Number.isFinite(months)||months<0||months>12||!Number.isFinite(used)||used<0||!Number.isFinite(carried)||carried<0||!Number.isFinite(carryYears)||carryYears<1||![26,30].includes(basis))return{status:'invalid',error:'ماه کارکرد باید بین صفر تا ۱۲، روزهای استفاده و ذخیره نامنفی، و مبنای مرخصی ۲۶ یا ۳۰ روز باشد.'};
+  var annualDays=hazardous?35:basis,earned=annualDays/12*months,daily=wage/30;
   var carryCap=9*carryYears,carryAllowed=Math.min(carried,carryCap);
   var totalDays=earned+carryAllowed,remaining=Math.max(0,totalDays-used);
   var round2=function(x){return String(Math.round(x*100)/100).replace('.', '٫');};
