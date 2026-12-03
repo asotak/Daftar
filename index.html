@@ -1475,6 +1475,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       shiftPercent: parseFloat(lv('o-shift', '0'))
     });
     if (result.status === 'missing') return NEED;
+    if(result.status==='invalid')return labRes([['محاسبه متوقف شد',result.error]],[]);
     return labRes(result.rows.map(function(row) { return [fa(row[0]), row[2] ? fa(row[1]) : T(row[1])]; }), result.notes);
   }
   /* بازخرید مرخصی - ماده ۶۴ تا ۷۱ قانون کار */
