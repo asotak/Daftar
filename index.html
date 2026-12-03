@@ -1411,7 +1411,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       if (floor) { rows.push(['حداقل مزد اعمال شد', 'مزد محاسبه‌شده از حداقل مزد کمتر است']); nt.push('مزد طبق فرمول از حداقل مزد ۱۴۰۵ کمتر شد و به همین دلیل حداقل مزد جایگزین شد. برای همه‌ی مزدهای ۱۴۰۴ نزدیک به حداقل، نتیجه همان حداقل مزد است و تغییر نمی‌کند.'); }
     } else nt.push('مزد ثابت ۱۴۰۴ را وارد کنید تا افزایش محاسبه شود.');
     var insuredDays=parseNum(lv('m-insureddays'));
-    if(!Number.isFinite(kids)||kids<0||!Number.isInteger(kids)||!Number.isFinite(insuredDays)||insuredDays<0||!Number.isInteger(insuredDays))return labRes([['محاسبه متوقف شد','تعداد فرزندان و روزهای سابقه بیمه باید عدد صحیح و نامنفی باشند.']],[]);
+    if(!Number.isFinite(raw)||raw<0||!Number.isFinite(hs)||hs<0||!Number.isFinite(kids)||kids<0||!Number.isInteger(kids)||!Number.isFinite(insuredDays)||insuredDays<0||!Number.isInteger(insuredDays))return labRes([['محاسبه متوقف شد','مزد، حق مسکن و ورودی‌های تعداد فرزند و روزهای سابقه بیمه باید معتبر و نامنفی باشند؛ تعداد فرزندان و روزها عدد صحیح باشد.']],[]);
     var kc=insuredDays>=720?kids:0, sb = sen ? c.baseR * 30 : 0, kd = kc * c.kid * min, tot = basePay + c.consR + (mar ? c.tahR : 0) + sb + kd + hs;
     rows.push(['کمک‌هزینه اقلام مصرفی، ماهانه', T(c.consR)]);
     if (mar) rows.push(['حق تأهل، ماهانه', T(c.tahR)]);
