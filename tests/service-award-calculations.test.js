@@ -7,12 +7,14 @@ assert.equal(r.status,'ok');assert.equal(r.years,1);assert.equal(r.remainingDays
 r=calculateServiceAward({reason:'m24',startDay:0,endDay:389,wage:30000000,addMonths});
 assert.equal(r.years,1);assert.equal(r.remainingDays,30);assert.equal(r.yearLength,360);assert.ok(Math.abs(r.amount-32500000)<1e-6);
 r=calculateServiceAward({reason:'m24',startDay:0,endDay:389,wage:30000000,proportional:false,addMonths});
-assert.equal(r.amount,30000000);assert.ok(r.notes.some(x=>x.includes('کسر سال حساب نشد')));
+assert.ok(Math.abs(r.amount-32500000)<1e-6);assert.ok(r.notes.some(x=>x.includes('به نسبت مدت کارکرد')));
 r=calculateServiceAward({reason:'m32',startDay:0,endDay:359,wage:30000000,addMonths});
 assert.equal(r.multiplier,2);assert.equal(r.amount,60000000);
 r=calculateServiceAward({reason:'m24',startDay:0,endDay:329,wage:30000000,addMonths});
-assert.equal(r.eligible,false);assert.equal(r.amount,0);assert.equal(r.rows[4][1],'کمتر از یک سال - مشمول نیست');
+assert.equal(r.eligible,true);assert.ok(Math.abs(r.amount-27500000)<1e-6);assert.equal(r.remainingDays,330);
 assert.equal(calculateServiceAward({reason:'m31',startDay:null,endDay:20,wage:1,addMonths}).status,'missing');
 assert.equal(calculateServiceAward({reason:'m31',startDay:30,endDay:20,wage:1,addMonths}).status,'invalid-range');
 assert.equal(calculateServiceAward({reason:'m27',startDay:0,endDay:359,wage:0,addMonths}).status,'missing');
+assert.equal(calculateServiceAward({reason:'m24',startDay:'bad',endDay:359,wage:30000000,addMonths}).status,'invalid');
+assert.equal(calculateServiceAward({reason:'m24',startDay:0,endDay:359,wage:-1,addMonths}).status,'invalid');
 console.log('Service award calculation regression tests passed.');

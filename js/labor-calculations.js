@@ -5,7 +5,7 @@ function calculateWorkerClaims(input){
   var yearDays=Number(input.yearDays)||365,arrearsDays=Number(input.arrearsDays)||0;
   var leaveDays=Number(input.leaveDays)||0,overtime=Number(input.overtime)||0;
   var other=Number(input.other)||0,paid=Number(input.paid)||0;
-  if(!wage||!minWage||!worked||worked>yearDays||yearDays<365||yearDays>366)return{error:'اطلاعات لازم برای محاسبه مطالبات کامل نیست یا معتبر نیست'};
+  if([wage,minWage,worked,yearDays,arrearsDays,leaveDays,overtime,other,paid].some(function(x){return !Number.isFinite(x);})||!(wage>0&&minWage>0&&worked>0)||!Number.isInteger(yearDays)||![365,366].includes(yearDays)||worked>yearDays||[arrearsDays,leaveDays,overtime,other,paid].some(function(x){return x<0;}))return{error:'مزد، حداقل مزد، کارکرد، روزهای سال و همه اقلام مطالبات باید معتبر و نامنفی باشند.'};
   var bonusDaily=Math.min(wage*60,minWage*90);
   var bonus=bonusDaily*worked/yearDays;
   var arrears=wage*arrearsDays,leave=wage*leaveDays;
@@ -38,7 +38,8 @@ function calculateOvertime(input){
   var overtimeHours=Number(input.overtimeHours)||0,nightHours=Number(input.nightHours)||0;
   var nightOvertimeHours=Number(input.nightOvertimeHours)||0,fridayDays=Number(input.fridayDays)||0;
   var shiftPercent=Number(input.shiftPercent)||0;
-  if(!wage)return{status:'missing'};
+  if(wage===0)return{status:'missing'};
+  if(!Number.isFinite(wage)||wage<0||!(dailyHours>0&&dailyHours<=24)||[overtimeHours,nightHours,nightOvertimeHours,fridayDays,shiftPercent].some(function(x){return !Number.isFinite(x)||x<0;})||[0,10,15,22.5].indexOf(shiftPercent)<0)return{status:'invalid',error:'مزد باید مثبت، ساعت کار بین صفر و ۲۴، ساعات و روزها نامنفی و نوع نوبت‌کاری معتبر باشد.'};
   var day=wage/30,hour=day/dailyHours,rows=[
     ['مزد روزانه، ماهانه تقسیم بر ۳۰',day,false],
     ['مزد ساعتی',hour,false]
@@ -65,11 +66,14 @@ function calculateLeaveRedemption(input){
   input=input||{};
   var wage=Number(input.wage)||0,months=Number(input.months),used=Number(input.usedDays)||0;
   var hazardous=!!input.hazardous,basis=Number(input.annualBasisDays)||30;
-  var carried=Number(input.carriedDays)||0,carryYears=Math.max(1,Number(input.carryYears)||1);
-  if(!wage)return{status:'missing'};
-  var annualDays=hazardous?35:basis,earned=annualDays/12*Math.min(months,12),daily=wage/30;
+  var carried=Number(input.carriedDays)||0,carryYears=Number(input.carryYears)||1;
+  if(wage===0)return{status:'missing'};
+  if(!Number.isFinite(wage)||wage<0||!Number.isFinite(months)||months<0||months>12||!Number.isFinite(used)||used<0||!Number.isFinite(carried)||carried<0||!Number.isFinite(carryYears)||carryYears<1||!Number.isInteger(carryYears)||![26,30].includes(basis))return{status:'invalid',error:'مزد باید مثبت، ماه کارکرد بین صفر و ۱۲، روزهای استفاده و ذخیره نامنفی، سال‌های ذخیره عدد صحیح و مبنای مرخصی ۲۶ یا ۳۰ روز باشد.'};
+  var annualDays=hazardous?35:basis,earned=annualDays/12*months,daily=wage/30;
   var carryCap=9*carryYears,carryAllowed=Math.min(carried,carryCap);
-  var totalDays=earned+carryAllowed,remaining=Math.max(0,totalDays-used);
+  var totalDays=earned+carryAllowed;
+  if(used>totalDays)return{status:'invalid',error:'روزهای مرخصی استفاده‌شده از مرخصی استحقاقی و ذخیره‌شده بیشتر است؛ مانده منفی قابل بازخرید نیست.'};
+  var remaining=totalDays-used;
   var round2=function(x){return String(Math.round(x*100)/100).replace('.', '٫');};
   var rows=[
     ['مزد روزانه، ماهانه تقسیم بر ۳۰',daily,false],

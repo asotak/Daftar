@@ -11,4 +11,38 @@ assert.match(calculateIndexedDebt(0,100,120,'','delay').error,/اصل مبلغ/)
 assert.match(calculateIndexedDebt(1000,100,120,'bad','delay').error,/قالب/);
 assert.match(calculateIndexedDebt(1000,100,120,'90=10','delay').error,/صعودی/);
 assert.match(calculateIndexedDebt(1000,100,120,'110=99999','delay').error,/بیشتر/);
+const {calculatePayrollTax}=require('../js/legal-calculations');
+let tax=calculatePayrollTax(9600000000,4800000000,[4800000000,7200000000,9600000000,12000000000],[10,15,20,25,30]);
+assert.equal(tax.error,undefined);assert.equal(tax.taxable,4800000000);assert.equal(tax.total,480000000);
+tax=calculatePayrollTax(12000000000,4800000000,[4800000000,7200000000,9600000000,12000000000],[10,15,20,25,30]);
+assert.equal(tax.total,840000000);
+tax=calculatePayrollTax(21600000000,4800000000,[4800000000,7200000000,9600000000,12000000000],[10,15,20,25,30]);
+assert.equal(tax.total,3360000000);
+assert.ok(calculatePayrollTax(1,0,[0,1,1,1],[10,15,20,25,30]).error);
+assert.ok(calculatePayrollTax(1,0,[1,1,1,1],[10,15,20,25]).error);
+
+const fs=require('node:fs');
+const vm=require('node:vm');
+const index=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+const appealSource=index.match(/function appealFor\(kind, value, title, court\) \{[\s\S]*?\n  \}/);
+assert.ok(appealSource,'appeal calculator function should be present');
+const appealContext={DB:{limit:3000000},money:x=>String(x)};
+vm.runInNewContext(appealSource[0]+';this.appealFor=appealFor;',appealContext);
+assert.equal(appealContext.appealFor('مالی',3000000,'طلب','دادگاه عمومی حقوقی').ay,false);
+assert.equal(appealContext.appealFor('مالی',3000001,'طلب','دادگاه عمومی حقوقی').ay,true);
+assert.equal(appealContext.appealFor('مالی',500000000,'طلب','دادگاه صلح').ay,false);
+assert.equal(appealContext.appealFor('مالی',500000001,'طلب','دادگاه صلح').ay,true);
+assert.equal(appealContext.appealFor('مالی',1000000000,'طلب','دادگاه صلح',2000000000).ay,false);
+assert.equal(appealContext.appealFor('مالی',1000000001,'طلب','دادگاه صلح',2000000000).ay,true);
+assert.equal(appealContext.appealFor('مالی',1000000000,'طلب','دادگاه صلح','۲۰۰۰۰۰۰۰۰۰').ay,false);
+assert.equal(appealContext.appealFor('مالی',1000000001,'طلب','دادگاه صلح','۲۰۰۰۰۰۰۰۰۰').ay,true);
+const deadlineSource=index.match(/function calcRule\(rule, start, res, customDays, closedDays\) \{[\s\S]*?\n  \}/);
+assert.ok(deadlineSource,'deadline calculation function should be present');
+const deadlineContext={D:{weekday:d=>d%7,addMonths:(d,m)=>d+m*30}};
+vm.runInNewContext(deadlineSource[0]+';this.calcRule=calcRule;',deadlineContext);
+const deadline=deadlineContext.calcRule({inn:{d:6},shift:true},0,'in',0,[7]);
+assert.equal(deadline.raw,6);assert.equal(deadline.end,8);assert.equal(deadline.shifted,true);
+const fixedExpiry=deadlineContext.calcRule({inn:{d:6},shift:false},0,'in',0,[6]);
+assert.equal(fixedExpiry.raw,6);assert.equal(fixedExpiry.end,6);assert.equal(fixedExpiry.shifted,false);assert.equal(fixedExpiry.closed,true);
+
 console.log('Legal calculation regression tests passed.');
