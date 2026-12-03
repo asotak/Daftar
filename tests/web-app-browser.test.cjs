@@ -93,7 +93,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     assert.ok(nav && nav.width >= 180 && nav.height >= 700,
       'desktop navigation should be a full-height side rail');
 
-    await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
     await page.getByRole('heading', { name: 'پرونده‌ها' }).waitFor();
     await page.locator('[data-act="newcase"]').click();
     await page.getByRole('heading', { name: 'پرونده جدید' }).waitFor();
@@ -107,7 +107,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#app nav.bar').waitFor({ state: 'visible' });
-    await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
     await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
 
     await page.locator('#app nav.bar [data-act="tab"][data-t="people"]').click();
@@ -180,7 +180,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     await restoreNotice.filter({ hasText: 'رمزگشایی موفق بود' }).waitFor();
     await page.getByRole('button', { name: 'تأیید جایگزینی' }).waitFor();
     await page.getByRole('button', { name: 'انصراف' }).click();
-    await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
     await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
     assert.deepEqual(desktop.pageErrors, [], 'desktop backup/restore flow must remain free of JavaScript errors');
   } finally {
@@ -207,7 +207,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
       await page.getByRole('heading', { name: heading }).waitFor();
       await page.locator('.mobile-menu-backdrop:not(.is-open)').waitFor();
     }
-    await page.locator('[data-act="tab"][data-t="cases"]').click();
+    await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
     await page.getByRole('heading', { name: 'پرونده‌ها' }).waitFor();
     assert.deepEqual(mobile.pageErrors, [], 'mobile flow must remain free of JavaScript errors');
   } finally {
