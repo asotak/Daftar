@@ -27,6 +27,15 @@ const childMale=engine.compute(neutralChild,{kAs:'son'}),childFemale=engine.comp
 const expected=(engine.num(childMale.rows.find(x=>x.key==='kh_1').share)+engine.num(childFemale.rows.find(x=>x.key==='kh_1').share))/2;
 assert.ok(Math.abs(frac(neutralChild,'kh_1')-expected)<1e-10);
 const neutralSibling={sex:'m',c:{fk:1,fs:1},b:{},branches:[],money:{}};
+const classOneBlocks936={sex:'m',c:{father:1,upm:1,cpb:1},b:{},branches:[],money:{}};
+const blockedByParent=engine.computeAll(classOneBlocks936);
+assert.equal(blockedByParent.rows.some(x=>x.key==='cpb_1'),false);
+assert.ok(Math.abs(engine.num(blockedByParent.rows.find(x=>x.key==='father').share)-1)<1e-10);
+const classTwoBlocks936={sex:'m',c:{fb:1,upm:1,cpb:1},b:{},branches:[],money:{}};
+const blockedBySibling=engine.computeAll(classTwoBlocks936);
+assert.equal(blockedBySibling.rows.some(x=>x.key==='cpb_1'),false);
+assert.ok(Math.abs(engine.num(blockedBySibling.rows.find(x=>x.key==='fb_1').share)-1)<1e-10);
+
 const sibMale=engine.compute(neutralSibling,{kAs:'son'}),sibFemale=engine.compute(neutralSibling,{kAs:'daughter'});
 const expectedSibling=(engine.num(sibMale.rows.find(x=>x.key==='fk_1').share)+engine.num(sibFemale.rows.find(x=>x.key==='fk_1').share))/2;
 assert.ok(Math.abs(frac(neutralSibling,'fk_1')-expectedSibling)<1e-10);
