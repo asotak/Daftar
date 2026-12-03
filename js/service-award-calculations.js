@@ -1,7 +1,7 @@
 (function(root){'use strict';
 function calculateServiceAward(input){
   input=input||{};
-  var reason=input.reason||'m24',start=input.startDay,end=input.endDay,wage=Number(input.wage),proportional=input.proportional!==false,addMonths=input.addMonths;
+  var reason=input.reason||'m24',start=input.startDay,end=input.endDay,wage=Number(input.wage),proportional=reason==='m24'?true:input.proportional!==false,addMonths=input.addMonths;
   if(start==null||end==null||!(wage>0)||typeof addMonths!=='function')return{status:'missing'};
   if(end<start)return{status:'invalid-range'};
   var endExclusive=end+1,years=0;
@@ -30,7 +30,7 @@ function calculateServiceAward(input){
   ];
   var resultNotes=[notes];
   if(remaining>0&&proportional)resultNotes.push('کسر سال به نسبت روز حساب شد: '+remaining+' روز از '+(nextAnniversary-anniversary)+' روز. در قرارداد موقت، تناسب با مدت کارکرد باید رعایت شود.');
-  if(remaining>0&&!proportional)resultNotes.push('کسر سال حساب نشد، فقط سال‌های کامل؛ این گزینه ممکن است در قرارداد موقت با تبصره ۴ ماده ۷ سازگار نباشد.');
+  if(remaining>0&&!proportional)resultNotes.push('کسر سال حساب نشد و فقط سال‌های کامل محاسبه شد؛ این روش باید با علت خاتمه و مقررات مربوط تطبیق داده شود.');
   resultNotes.push('اینکه پایه سنوات و مزایای دیگر جزو «آخرین حقوق» باشند، به مواد ۳۴ و ۳۶ و رویه‌ی قابل اعمال بستگی دارد. عدد مبنا را با فیش و قرارداد احراز کنید.');
   return{status:'ok',years:years,remainingDays:remaining,yearLength:nextAnniversary-anniversary,fraction:fraction,multiplier:multiplier,units:units,eligible:true,amount:amount,rows:rows,notes:resultNotes};
 }
