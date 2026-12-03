@@ -108,7 +108,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#app nav.bar').waitFor({ state: 'visible' });
     await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
-    await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
+    await page.locator('.case-table-wrap').getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
 
     await page.locator('#app nav.bar [data-act="tab"][data-t="people"]').click();
     await page.locator('#ws-case').selectOption({ label: 'پرونده آزمایشی مرورگر' });
@@ -147,7 +147,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     await page.getByText('دریافتی آزمایشی', { exact: true }).waitFor();
 
     await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
-    await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
+    await page.locator('.case-table-wrap').getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
 
     // Exercise the real UI's client-side encryption and non-destructive restore preview.
     await page.locator('#app nav.bar [data-act="tab"][data-t="more"]').click();
@@ -181,7 +181,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
     await page.getByRole('button', { name: 'تأیید جایگزینی' }).waitFor();
     await page.getByRole('button', { name: 'انصراف' }).click();
     await page.locator('#app nav.bar [data-act="tab"][data-t="cases"]').click();
-    await page.getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
+    await page.locator('.case-table-wrap').getByText('پرونده آزمایشی مرورگر', { exact: true }).waitFor();
     assert.deepEqual(desktop.pageErrors, [], 'desktop backup/restore flow must remain free of JavaScript errors');
   } finally {
     await desktop.context.close();
