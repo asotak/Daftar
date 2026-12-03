@@ -14,9 +14,9 @@ assert.match(calculateIndexedDebt(1000,100,120,'110=99999','delay').error,/بی�
 const {calculatePayrollTax}=require('../js/legal-calculations');
 let tax=calculatePayrollTax(9600000000,4800000000,[4800000000,7200000000,9600000000,12000000000],[10,15,20,25,30]);
 assert.equal(tax.error,undefined);assert.equal(tax.taxable,4800000000);assert.equal(tax.total,480000000);
-tax=calculatePayrollTax(12000000000,4800000000,[4800000000,2400000000,2400000000,2400000000],[10,15,20,25,30]);
+tax=calculatePayrollTax(12000000000,4800000000,[4800000000,7200000000,9600000000,12000000000],[10,15,20,25,30]);
 assert.equal(tax.total,840000000);
-tax=calculatePayrollTax(21600000000,4800000000,[4800000000,2400000000,2400000000,2400000000],[10,15,20,25,30]);
+tax=calculatePayrollTax(21600000000,4800000000,[4800000000,7200000000,9600000000,12000000000],[10,15,20,25,30]);
 assert.equal(tax.total,3360000000);
 assert.ok(calculatePayrollTax(1,0,[0,1,1,1],[10,15,20,25,30]).error);
 assert.ok(calculatePayrollTax(1,0,[1,1,1,1],[10,15,20,25]).error);
