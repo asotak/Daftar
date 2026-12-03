@@ -66,6 +66,8 @@ jobs:
         run: node tests/backup-ui-integration.test.js
       - name: Run legal calculation regression tests
         run: node tests/legal-calculations.test.js
+      - name: Run inheritance legal regression tests
+        run: node tests/inheritance-calculations.test.js
       - name: Run labor calculation regression tests
         run: node tests/labor-calculations.test.js
       - name: Run social insurance calculation regression tests
