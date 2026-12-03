@@ -527,13 +527,13 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     { id: 'custom', g: 'دلخواه', t: 'مهلت دلخواه', from: 'تاریخ شروع', ref: '', ver: '', custom: true }
   ];
   var RULE = function (id) { for (var i = 0; i < RULES.length; i++) if (RULES[i].id === id) return RULES[i]; return RULES[RULES.length - 1]; };
-  function calcRule(rule, start, res, customDays) {
+  function calcRule(rule, start, res, customDays, closedDays) {
     var spec = rule.custom ? { d: customDays } : (res === 'out' && rule.out ? rule.out : rule.inn);
-    /* مهل قانونیِ ماه بر مبنای ماده ۴۴۳ آ.د.م: هر ماه ۳۰ روز؛ مواردی که ماه تقویمی/اعتبار سند است، جدا مشخص می‌شوند. */
     var raw = spec.m ? (rule.calendarMonths ? D.addMonths(start, spec.m) : start + spec.m * 30) : start + spec.d, end = raw, shifted = false;
-    var fri = D.weekday(raw) === 6;
-    if (fri && rule.shift) { end = raw + 1; shifted = true; }
-    return { raw: raw, end: end, shifted: shifted, fri: fri, spec: spec };
+    var closed = Object.create(null); (closedDays || []).forEach(function(day){closed[day]=true;});
+    var isClosed = function(day){return D.weekday(day) === 6 || !!closed[day];};
+    if (rule.shift) { var guard=0; while(isClosed(end) && guard++<20) end++; shifted=end!==raw; }
+    return { raw: raw, end: end, shifted: shifted, fri: D.weekday(raw) === 6, spec: spec, closedDays: closedDays || [] };
   }
   var STATES = ['جدید', 'در جریان', 'مهلت نزدیک', 'رأی صادر شده', 'مختومه', 'راکد'];
   var STCLS = { 'جدید': 'new', 'در جریان': 'run', 'مهلت نزدیک': 'near', 'رأی صادر شده': 'verdict', 'مختومه': 'done', 'راکد': 'idle' };
@@ -615,7 +615,8 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     }
   }
   if (!DB || !DB.cases) DB = seed();
-  if (!DB.limit || DB.limit < 1) DB.limit = 300000;
+  if (!DB.limit || DB.limit < 1) DB.limit = 3000000;
+  else if (DB.limit === 300000) DB.limit = 3000000;
   if (!DB.near || DB.near < 1) DB.near = 7;
   if (!DB.idle || DB.idle < 1) DB.idle = 45;
   normalize();
@@ -1039,6 +1040,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       '<div class="two"><label class="field" id="' + p + '-reswrap"><span>محل اقامت</span><select id="' + p + '-res" data-k="res"><option value="in">ساکن ایران</option><option value="out">ساکن خارج از کشور</option></select></label>' +
       '<div id="' + p + '-cust" hidden class="two" style="grid-column:1/-1"><label class="field"><span>عنوان</span><input type="text" id="' + p + '-ctitle" data-k="ctitle" autocomplete="off"></label><label class="field"><span>تعداد روز</span><input type="text" id="' + p + '-cdays" data-k="cdays" inputmode="numeric" class="ltr" value="' + fa(20) + '" autocomplete="off"></label></div></div>' +
       '<div id="' + p + '-prev"></div>' +
+      '<label class="field"><span>تعطیلات رسمی یا تعطیلی موردی دادگاه (اختیاری؛ تاریخ‌ها با ویرگول)</span><input type="text" id="' + p + '-closed" data-k="closed" placeholder="۱۴۰۵/۰۱/۱۲، ۱۴۰۵/۰۱/۱۳" autocomplete="off"></label>' +
       '<label class="field"><span>یادداشت - اختیاری</span><input type="text" id="' + p + '-note" data-k="note" autocomplete="off"></label>' +
       '<div class="btns"><button class="btn primary" data-act="adddl" data-p="' + p + '">' + (withCase ? 'ثبت مهلت' : 'ثبت مهلت در این پرونده') + '</button></div></div>';
     return h;
@@ -1049,8 +1051,10 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     if (start == null) return { err: 'تاریخ را به شکل ۱۴۰۵/۰۸/۲۲ بنویسید.' };
     var days = parseNum(g('cdays'));
     if (rule.custom && (!days || days > 3650)) return { err: 'تعداد روز را درست بنویسید.' };
-    var r = calcRule(rule, start, g('res'), days);
-    return { rule: rule, start: start, r: r, res: g('res'), note: g('note'), ctitle: g('ctitle'), caseId: g('case') };
+    var closedText=g('closed'),closedDays=[];
+    if(closedText){var parts=closedText.split(/[،,;؛]+/);for(var ci=0;ci<parts.length;ci++){var cd=D.parse(parts[ci].trim());if(cd==null)return{err:'یکی از تاریخ‌های تعطیلی معتبر نیست؛ قالب ۱۴۰۵/۰۱/۱۲ را وارد کنید.'};closedDays.push(cd);}}
+    var r = calcRule(rule, start, g('res'), days, closedDays);
+    return { rule: rule, start: start, r: r, res: g('res'), note: g('note'), ctitle: g('ctitle'), caseId: g('case'), closedDays: closedDays };
   }
   function updatePrev(p) {
     var root = app.querySelector('[data-form="' + p + '"]'); if (!root) return;
@@ -1062,8 +1066,8 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     if (x.err) { box.innerHTML = '<div class="muted">' + x.err + '</div>'; return; }
     var r = x.r, rl = x.rule, h = '<div class="res"><div class="muted">آخرین روز مهلت</div><div class="big">' + fa(D.long(r.end)) + '</div><div>' + pill(r.end) + '</div>';
     h += '<div class="muted" style="margin-top:6px">' + (rl.ref ? esc(rl.ref) + ' - ' : '') + 'روز مبدأ حساب نمی‌شود. مبدأ: ' + dstr(x.start) + '</div></div>';
-    if (r.shifted) h += '<div class="alert" style="margin-top:6px">آخرین روز مهلت ' + fa(D.long(r.raw)) + ' بود که جمعه است؛ طبق ماده ۴۴۴ آ.د.م به اولین روز اداری بعد منتقل شد. اگر روز تعطیل رسمی دیگری در کار است، دستی بررسی کنید.</div>';
-    else if (r.fri) h += '<div class="alert" style="margin-top:6px">آخرین روز مهلت جمعه است. برای این مهلت، قاعده انتقال از متن‌ها تأیید نشده؛ برای اطمینان یک روز زودتر اقدام کنید.</div>';
+    if (r.shifted) h += '<div class="alert" style="margin-top:6px">آخرین روز اولیه ' + fa(D.long(r.raw)) + ' بود و به نخستین روز غیرتعطیلِ بعد منتقل شد. جمعه و تعطیلی‌هایی که در فهرست بالا وارد کرده‌اید لحاظ شده‌اند؛ تقویم تعطیلات رسمی به‌طور خودکار به‌روز نمی‌شود.</div>';
+    else if (r.fri) h += '<div class="alert" style="margin-top:6px">آخرین روز مهلت جمعه است؛ تاریخ تعطیلی را با توجه به نوع مهلت و ماده ۴۴۴ بررسی کنید.</div>';
     if (rl.note) h += '<div class="muted" style="margin-top:6px">' + esc(rl.note) + '</div>';
     if (rl.ver) h += '<div style="margin-top:6px"><span class="pill ' + (rl.ver === VER_OFFICIAL ? 'ok' : 'warn') + '">' + esc(rl.ver) + '</span></div>';
     box.innerHTML = h;
@@ -1094,11 +1098,11 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     ['oth', 'سایر موارد - حد، قصاص و غیره']
   ];
   function appealFor(kind, value, title) {
-    var lim = DB.limit || 300000, a, f, ay = null;
+    var peace = /صلح/.test(String(arguments[3] || '')), lim = peace ? 500000000 : (DB.limit || 3000000), a, f, ay = null;
     if (kind === 'غیرمالی') { a = 'همه احکام دعاوی غیرمالی قابل تجدیدنظر است - ماده ۳۳۱ بند ب.'; ay = true; }
     else if (!value) a = 'ارزش خواسته را وارد کنید تا بررسی شود.';
-    else if (value > lim) { a = 'ارزش بیش از ' + money(lim) + ' ریال است و حکم قابل تجدیدنظر است - ماده ۳۳۱ بند الف.'; ay = true; }
-    else { a = 'ارزش تا ' + money(lim) + ' ریال است و مشمول بند الف ماده ۳۳۱ نیست؛ حکم نخستین معمولاً قطعی است.'; ay = false; }
+    else if (value > lim) { a = 'ارزش بیش از ' + money(lim) + ' ریال است و حکم قابل تجدیدنظر است - ' + (peace ? 'ماده ۱۲ قانون شوراهای حل اختلاف' : 'ماده ۳۳۱ بند الف آ.د.م') + '.'; ay = true; }
+    else { a = 'ارزش تا ' + money(lim) + ' ریال است و از نصاب مالی تجدیدنظر عبور نمی‌کند؛ قابلیت اعتراض باید با نوع رأی و مرجع صادرکننده تطبیق شود.'; ay = false; }
     var fy = /طلاق|نکاح|نسب|حجر|وقف/.test(title || '');
     f = fy ? 'رأی تجدیدنظر استان می‌تواند قابل فرجام باشد - ماده ۳۶۸ بند الف، با استثناهای ماده ۳۶۹.' : 'در متن ماده ۳۶۸ برای این نوع خواسته فرجام پیش‌بینی نشده است، مگر در موارد خاص دیگر که باید جداگانه بررسی شود.';
     return { a: a, ay: ay, f: f, fy: fy };
@@ -1133,7 +1137,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     }
     var any = false, fany = false;
     var rows = c.claims.map(function (x) {
-      var r = appealFor(x.kind, x.value, x.title);
+      var r = appealFor(x.kind, x.value, x.title, String(c.court || '') + ' ' + String(c.body || ''));
       if (r.ay) any = true; if (r.fy) fany = true;
       return '<div class="item static"><span class="t">' + esc(x.title) + '</span><span class="pill ' + (x.kind === 'مالی' ? 'acc' : '') + '">' + x.kind + '</span><span class="s">تجدیدنظر: ' + r.a + '<br>فرجام: ' + r.f + '</span></div>';
     }).join('');
