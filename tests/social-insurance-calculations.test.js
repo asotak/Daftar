@@ -8,6 +8,7 @@ assert.equal(r.values.dailyBenefit,50000);assert.equal(r.values.totalBenefit,250
 r=calculateSickness({minimumDailyWage:100000,cause:'work',days:5,averageDailyWage:200000,employerPays:true});
 assert.equal(r.values.totalBenefit,0);
 assert.equal(calculateSickness({days:0}).status,'missing');
+assert.equal(calculateSickness({days:-1,averageDailyWage:100000}).status,'invalid');
 r=calculateUnemployment({minimumDailyWage:100000,insuredMonths:36,averageDailyWage:200000,dependents:2,married:true,usedMonths:3});
 assert.equal(r.status,'ok');assert.ok(Math.abs(r.values.dailyBenefit-130000)<1e-8);assert.equal(r.values.durationMonths,18);assert.equal(r.values.remainingMonths,15);
 assert.equal(calculateUnemployment({minimumDailyWage:100000,insuredMonths:4,averageDailyWage:200000}).values.durationMonths,0);
@@ -23,6 +24,7 @@ assert.equal(r.values.effectiveYears,30);assert.equal(r.values.calculatedYears,3
 r=calculateRetirement({male:true,age:55,insuredYears:20,averageMonthlyWage:30000000,hazardousYears:20,hazardousPattern:'consecutive'});
 assert.equal(r.values.hardQualified,true);assert.equal(r.values.effectiveYears,30);
 assert.equal(calculateRetirement({insuredYears:0}).status,'missing');
+assert.equal(calculateRetirement({insuredYears:10,hazardousYears:11,averageMonthlyWage:30000000}).status,'invalid');
 r=calculateDisability({kind:'work',averageMonthlyWage:30000000,insuredYears:10,dependent:true});
 assert.equal(r.values.basePension,15000000);assert.equal(r.values.dependentAddition,1500000);assert.equal(r.values.monthlyOrLumpSum,16500000);
 r=calculateDisability({kind:'partial',averageMonthlyWage:30000000,insuredYears:20,percent:50});
@@ -37,4 +39,5 @@ r=calculateSurvivors({minimumDailyWage:100000,years:5,averageMonthlyWage:3000000
 assert.equal(r.values.shareTotal,.25);assert.equal(r.values.baseMonthlyPension,5000000);assert.equal(r.values.totalMonthlyPension,1250000);
 assert.equal(calculateSurvivors({minimumDailyWage:100000,years:5,averageMonthlyWage:30000000,deathAfter1376:false,children:1}).status,'invalid');
 assert.equal(calculateSurvivors({minimumDailyWage:100000}).status,'missing');
+assert.equal(calculateSurvivors({minimumDailyWage:100000,years:-1,children:1}).status,'invalid');
 console.log('Social insurance calculation regression tests passed.');
