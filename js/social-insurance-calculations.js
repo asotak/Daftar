@@ -106,7 +106,7 @@ function calculateSurvivors(input){
  var father=!!input.father,mother=!!input.mother,years=n(input.years),avg=n(input.averageMonthlyWage),deathDateDay=input.deathDateDay,lawCutoffDay=input.lawCutoffDay,priorBenefitsStatus=input.priorBenefitsStatus||'unknown',deathCause=input.deathCause||'unknown',standardEligibility=input.standardEligibility||'unknown';
  if([minimum,pension,rawSpouses,rawChildren,rawOrphans,years,avg].some(function(x){return !Number.isFinite(x)||x<0;}))return invalid('مزد، سابقه و تعداد بازماندگان باید عدد معتبر و نامنفی باشند.');
  if([rawSpouses,rawChildren,rawOrphans].some(function(x){return Math.floor(x)!==x;})||orphans>children)return invalid('تعداد همسران و فرزندان باید عدد صحیح باشد و تعداد فرزندان فاقد پدر و مادر از کل فرزندان بیشتر نباشد.');
- if(['unknown','work','other'].indexOf(deathCause)<0)return invalid('علت فوت معتبر نیست.');
+ if(['unknown','work','other','pensioner'].indexOf(deathCause)<0)return invalid('علت یا وضعیت فوت معتبر نیست.');
  if(['unknown','eligible','ineligible'].indexOf(standardEligibility)<0)return invalid('وضعیت احراز شرایط بند ۳ ماده ۸۰ معتبر نیست.');
  if(['unknown','not-used','used'].indexOf(priorBenefitsStatus)<0)return invalid('وضعیت استفاده قبلی از تعهدات معتبر نیست.');
  var groups=[];
@@ -118,11 +118,11 @@ function calculateSurvivors(input){
  if(!groups.length)return{status:'missing'};
  if(deathCause==='unknown')return invalid('علت فوت باید مشخص شود؛ فوت ناشی از کار و فوت غیرناشی از کار مسیرهای قانونی متفاوت دارند.');
  var rows=[],notes=[],base,total=0;
- if(deathCause==='work'){
-  if(!(pension>0))return invalid('در فوت ناشی از کار یا بیماری حرفه‌ای، سابقه بیمه شرط نیست؛ اما مبلغ مستمری استحقاقی باید از شعبه تأمین اجتماعی احراز و وارد شود.');
+ if(deathCause==='work'||deathCause==='pensioner'){
+  if(!(pension>0))return invalid(deathCause==='work'?'در فوت ناشی از کار یا بیماری حرفه‌ای، سابقه بیمه شرط نیست؛ اما مبلغ مستمری استحقاقی باید از شعبه تأمین اجتماعی احراز و وارد شود.':'در فوت بیمه‌شده بازنشسته یا ازکارافتاده کلی مستمری‌بگیر، مبلغ مستمری حین فوت باید از حکم یا شعبه وارد شود.');
   base=pension;
-  rows.push(moneyRow('مستمری استحقاقی تأییدشده متوفی',base));
-  notes.push('فوت ناشی از حادثه کار یا بیماری حرفه‌ای، بند ۴ ماده ۸۰؛ سابقه بیمه شرط نیست. علت فوت و مبلغ مستمری باید با تأیید سازمان احراز شود.');
+  rows.push(moneyRow(deathCause==='work'?'مستمری استحقاقی تأییدشده متوفی':'مستمری حین فوتِ بازنشسته یا ازکارافتاده کلی',base));
+  notes.push(deathCause==='work'?'فوت ناشی از حادثه کار یا بیماری حرفه‌ای، بند ۴ ماده ۸۰؛ سابقه بیمه شرط نیست. علت فوت و مبلغ مستمری باید با تأیید سازمان احراز شود.':'فوت بیمه‌شده بازنشسته یا ازکارافتاده کلی مستمری‌بگیر، بندهای ۱ و ۲ ماده ۸۰؛ مبنا مستمری حین فوتِ تأییدشده است.');
  }else if(years<1){
   return{status:'ineligible',error:'در فوت غیرناشی از کار با کمتر از یک سال سابقه، شرایط عمومی ماده ۸۰ و قانون متناسب‌سازی زیر ده سال احراز نمی‌شود؛ استحقاق باید با شعبه بررسی شود.'};
  }else if(years<10){
@@ -150,7 +150,7 @@ function calculateSurvivors(input){
   if(!(avg>0&&minimum>0))return{status:'missing'};
   base=Math.max(avg*years/30,minimum*years);
   rows.push(moneyRow('متوسط مزد ماهانه در ۷۲۰ روز آخر',avg),textRow('سابقه بیمه‌پردازی',fa(years)+' سال'),moneyRow('مستمری پایه متناسب با سنوات',base));
-  notes.push('برای سابقه ده تا بیست سالِ فاقد شرایط بند ۳ ماده ۸۰، مستمری به نسبت سنوات و سهم‌های ماده ۸۳ برقرار می‌شود؛ حداقل متناسب با سنوات نیز اعمال شد. تبصره ۳ ماده ۸۰ اصلاحی ۱۴۰۳/۰۸/۰۲ و بخشنامه اجرایی.');
+  notes.push('برای فوت بیمه‌شده دارای ده تا بیست سال سابقه، مستمری به نسبت سنوات و سهم‌های ماده ۸۳ برقرار می‌شود؛ حداقل متناسب با سنوات نیز اعمال شد. تبصره ۳ ماده ۸۰ اصلاحی ۱۴۰۳/۰۸/۰۲ و بخشنامه اجرایی.');
  }else{
   if(!(pension>0))return invalid('برای سابقه بیست سال و بیشتر در این مسیر، مبلغ مستمری استحقاقی متوفی را از حکم یا شعبه وارد کنید؛ محاسبه مستقل شرایط ماده ۸۰ نیازمند بررسی سوابق است.');
   base=pension;
