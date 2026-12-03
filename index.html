@@ -1073,7 +1073,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     box.innerHTML = h;
   }
   function viewCalc() {
-    return '<div class="top"><button class="btn sm" data-act="tab" data-t="desk">بازگشت به میز محاسبات</button><h1>مهلت‌یاب</h1></div><div class="stack"><section class="card"><p class="muted" style="margin-top:0">نوع مهلت و تاریخ مبدأ را بدهید تا آخرین روز و روزهای مانده را ببینید. می‌توانید نتیجه را در یک پرونده ثبت کنید.</p>' + dlFormHtml('calc', true) + '</section><div class="alert">ابزار ماه مدنی را ۳۰ روز می‌گیرد - ماده ۴۴۳ آ.د.م - و روز ابلاغ را حساب نمی‌کند - ماده ۴۴۵. تعطیلات رسمی غیر از جمعه در ابزار نیست؛ پیش از اتکا، تعطیلات آن روزها را بررسی کنید.</div></div>';
+    return '<div class="top"><button class="btn sm" data-act="tab" data-t="desk">بازگشت به میز محاسبات</button><h1>مهلت‌یاب</h1></div><div class="stack"><section class="card"><p class="muted" style="margin-top:0">نوع مهلت و تاریخ مبدأ را بدهید تا آخرین روز و روزهای مانده را ببینید. می‌توانید نتیجه را در یک پرونده ثبت کنید.</p>' + dlFormHtml('calc', true) + '</section><div class="alert">ابزار ماه مدنی را ۳۰ روز می‌گیرد - ماده ۴۴۳ آ.د.م - و روز ابلاغ را حساب نمی‌کند - ماده ۴۴۵. تعطیلات رسمی و تعطیلی موردی دادگاه را در فیلد مربوط وارد کنید تا روز پایانی به اولین روز غیرتعطیل منتقل شود؛ فهرست رسمی تعطیلات به‌طور خودکار به‌روز نمی‌شود.</div></div>';
   }
   function kvHtml(c) {
     var financialSummary = DaftarFinancialRepository.summarize(c.payments, c.expenses), paid = financialSummary.paid, exL = financialSummary.lawyerExpenses, exC = financialSummary.clientExpenses;
@@ -1362,7 +1362,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
   /* ---------- محاسبات کار و بیمه ---------- */
   var LABDEF = { minR: 5541850, baseR: 166667, tahR: 5000000, consR: 22000000, pct: 45, fixR: 519549, kid: 3 };
   var UNEMP = [[6, 24, 6, 12], [25, 120, 12, 18], [121, 180, 18, 26], [181, 240, 26, 36], [241, 99999, 36, 50]];
-  var LABSRC = 'بخشنامه شورای عالی کار - ۱۴۰۵/۰۱/۳۱';
+  var LABSRC = 'مصوبه شورای عالی کار ۱۴۰۵/۰۱/۳۱ و تصویبنامه حق مسکن ۹۲۳۴ مورخ ۱۴۰۵/۰۲/۱۵';
   function labCfg() { var o = {}; Object.keys(LABDEF).forEach(function (k) { o[k] = DB.lab && DB.lab[k] > 0 ? DB.lab[k] : LABDEF[k]; }); return o; }
   function lv(k, d) { return ui.labv && ui.labv[k] != null ? ui.labv[k] : (d == null ? '' : d); }
   function li(k, label, def, extra) { return '<label class="field"><span>' + label + '</span><input type="text" data-lab="' + k + '" value="' + esc(lv(k, def)) + '" autocomplete="off" ' + (extra || 'inputmode="numeric" class="ltr" data-sep') + '></label>'; }
