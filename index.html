@@ -1391,7 +1391,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     }), result.notes);
   }
   function calcMozd() {
-    var c = labCfg(), min = c.minR, raw = parseNum(lv('m-old')), monthly = lv('m-basis', 'm') === 'm', old = monthly ? raw / 30 : raw, mar = lv('m-mar', '0') === '1', sen = lv('m-sen', '0') === '1', kids = parseNum(lv('m-kids')), hs = parseNum(lv('m-house'));
+    var c = labCfg(), min = c.minR, raw = parseNum(lv('m-old')), monthly = lv('m-basis', 'm') === 'm', old = monthly ? raw / 30 : raw, mar = lv('m-mar', '0') === '1', sen = lv('m-sen', '0') === '1', kids = parseNum(lv('m-kids')), hs = String(lv('m-house')).trim() === '' ? 30000000 : parseNum(lv('m-house'));
     var rows = [['حداقل مزد روزانه ۱۴۰۵', T(min)], ['حداقل مزد ماهانه ۱۴۰۵، سی روز', T(min * 30)]], nt = [], basePay = min * 30;
     if (old > 0) {
       var calc = old * (1 + c.pct / 100) + c.fixR, nw = Math.max(calc, min), floor = calc < min; basePay = nw * 30;
