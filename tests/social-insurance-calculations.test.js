@@ -33,6 +33,11 @@ r=calculateDisability({kind:'organ',averageMonthlyWage:30000000,insuredYears:20,
 assert.equal(r.values.monthlyOrLumpSum,72000000);
 assert.equal(calculateDisability({kind:'partial'}).status,'missing');
 assert.equal(calculateDisability({kind:'nonwork',averageMonthlyWage:30000000,insuredYears:10,yearsInLast10:0,daysInLastYear:90}).status,'invalid');
+// Article 83 and the Social Security survivor-allocation instructions require the full pension to be distributed proportionally among eligible survivors, even when their nominal shares total less than 100%.
+r=calculateSurvivors({minimumDailyWage:100000,deceasedPension:30000000,years:30,deathCause:'other',spouses:1});
+assert.equal(r.values.shareTotal,1);assert.equal(r.values.totalMonthlyPension,30000000);assert.equal(r.rows.find(x=>x[0]==='همسر')[1],30000000);
+r=calculateSurvivors({minimumDailyWage:100000,deceasedPension:30000000,years:30,deathCause:'other',father:true});
+assert.equal(r.values.shareTotal,1);assert.equal(r.values.totalMonthlyPension,30000000);assert.equal(r.rows.find(x=>x[0]==='پدر')[1],30000000);
 r=calculateSurvivors({minimumDailyWage:100000,deceasedPension:30000000,years:30,deathCause:'other',spouses:1,children:2,orphanChildren:1,father:true,mother:true});
 assert.equal(r.values.shareTotal,1);assert.equal(r.values.totalMonthlyPension,30000000);
 r=calculateSurvivors({minimumDailyWage:100000,years:5,averageMonthlyWage:30000000,deathDateDay:10000,lawCutoffDay:9000,priorBenefitsStatus:'not-used',deathCause:'other',standardEligibility:'ineligible',children:1,father:true});
