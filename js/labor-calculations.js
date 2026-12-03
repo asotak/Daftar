@@ -71,7 +71,9 @@ function calculateLeaveRedemption(input){
   if(!Number.isFinite(months)||months<0||months>12||!Number.isFinite(used)||used<0||!Number.isFinite(carried)||carried<0||!Number.isFinite(carryYears)||carryYears<1||![26,30].includes(basis))return{status:'invalid',error:'ماه کارکرد باید بین صفر تا ۱۲، روزهای استفاده و ذخیره نامنفی، و مبنای مرخصی ۲۶ یا ۳۰ روز باشد.'};
   var annualDays=hazardous?35:basis,earned=annualDays/12*months,daily=wage/30;
   var carryCap=9*carryYears,carryAllowed=Math.min(carried,carryCap);
-  var totalDays=earned+carryAllowed,remaining=Math.max(0,totalDays-used);
+  var totalDays=earned+carryAllowed;
+  if(used>totalDays)return{status:'invalid',error:'روزهای مرخصی استفاده‌شده از مرخصی استحقاقی و ذخیره‌شده بیشتر است؛ مانده منفی قابل بازخرید نیست.'};
+  var remaining=totalDays-used;
   var round2=function(x){return String(Math.round(x*100)/100).replace('.', '٫');};
   var rows=[
     ['مزد روزانه، ماهانه تقسیم بر ۳۰',daily,false],
