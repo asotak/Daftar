@@ -327,6 +327,16 @@ nav.bar .nav-extra,.nav-group-secondary{display:none!important}
 .workspace-shortcuts{display:none!important}
 }
 
+
+/* Mobile case list alignment: consistent status filters and stacked search controls */
+@media(max-width:899px){
+  .cases-view > .chips[aria-label], .cases-view > .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+  .cases-view > .chips .chip{width:100%;min-width:0;min-height:42px;justify-content:space-between;gap:6px;padding:7px 10px;border-radius:10px;white-space:normal;text-align:center;line-height:1.45}
+  .cases-view > .two{grid-template-columns:minmax(0,1fr);gap:10px}
+  .cases-view > .two .field{width:100%;min-width:0}
+  .cases-view > .two input,.cases-view > .two select{min-height:44px}
+}
+
 /* ===== طرح نهایی: داشبورد، جدول پرونده‌ها، سربرگ پرونده ===== */
 .dash-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .dash-stat{font:inherit;text-align:start;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;color:var(--ink);min-height:84px}
@@ -1028,7 +1038,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       STATES.map(function (k) { return '<button class="chip" data-act="fs" data-v="' + k + '" aria-pressed="' + (ui.fs === k) + '">' + k + ' <b>' + fa(cnt[k]) + '</b></button>'; }).join('') + '</div>';
   }
   function viewCases() {
-    return '<div class="top"><h1>پرونده‌ها</h1><button class="btn primary" data-act="newcase">پرونده جدید</button></div><div class="stack">' + chipsHtml() + '<div class="two"><label class="field"><span>جستجوی همه اطلاعات پرونده: نام، شماره، یادداشت، جلسات، مدارک و ...</span><input type="text" id="q" value="' + esc(ui.q) + '" autocomplete="off"></label><label class="field"><span>مرجع رسیدگی</span><select id="fb"><option value="">همه</option>' + opts(BRANCHES, ui.fb) + '</select></label></div><section class="card" id="caseList">' + caseListHtml() + '</section></div>';
+    return '<div class="top"><h1>پرونده‌ها</h1><button class="btn primary" data-act="newcase">پرونده جدید</button></div><div class="stack cases-view">' + chipsHtml() + '<div class="two"><label class="field"><span>جستجوی همه اطلاعات پرونده: نام، شماره، یادداشت، جلسات، مدارک و ...</span><input type="text" id="q" value="' + esc(ui.q) + '" autocomplete="off"></label><label class="field"><span>مرجع رسیدگی</span><select id="fb"><option value="">همه</option>' + opts(BRANCHES, ui.fb) + '</select></label></div><section class="card" id="caseList">' + caseListHtml() + '</section></div>';
   }
   function dlFormHtml(p, withCase) {
     var g = '', last = '';
