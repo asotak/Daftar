@@ -41,11 +41,11 @@ function calculateUnemployment(input){
 }
 function calculateRetirement(input){
  input=input||{};
- var male=input.male!==false,age=n(input.age),years=n(input.insuredYears),hard=Math.min(Math.max(0,n(input.hazardousYears)),years);
+ var male=input.male!==false,age=n(input.age),years=n(input.insuredYears),rawHard=n(input.hazardousYears),hard=Math.max(0,rawHard);
  var pattern=input.hazardousPattern||'unknown';
  var avg=n(input.averageMonthlyWage)||(n(input.last24Total)/24);
  if(!(avg>0)||years<=0)return{status:'missing'};
- if(age<0||years<0||hard<0)return invalid('سن و سابقه نمی‌توانند منفی باشند.');
+ if(age<0||years<0||rawHard<0||rawHard>years)return invalid('سن و سابقه نمی‌توانند منفی باشند و سابقه سخت نباید از کل سابقه بیمه بیشتر باشد.');
  var hardQualified=(pattern==='consecutive'&&hard>=20)||(pattern==='intermittent'&&hard>=25);
  var effective=years+(hardQualified?hard*.5:0),used=Math.min(effective,35),pension=avg*used/30;
  var rows=[moneyRow('متوسط مزد ماهانه، دو سال آخر',avg),textRow('سابقه پرداخت حق بیمه',fa(years)+' سال')];
@@ -71,7 +71,7 @@ function calculateDisability(input){
  var avg=n(input.averageMonthlyWage)||(n(input.wageTotal)&&n(input.workDays)?n(input.wageTotal)/n(input.workDays)*30:0);
  if(!avg)return{status:'missing'};
  if(years<0||pct<0||pct>100)return invalid('سابقه و درصد باید در محدوده معتبر باشند.');
- if(kind==='nonwork'&&(n(input.yearsInLast10)<1||n(input.daysInLastYear)<90))return invalid('برای ازکارافتادگی کلی غیرناشی از کار، حداقل یک سال سابقه در ده سال قبل و ۹۰ روز حق بیمه در سال آخر باید احراز شود (ماده ۷۵).');
+ if(kind==='nonwork'&&(n(input.yearsInLast10)<1||n(input.yearsInLast10)>10||n(input.daysInLastYear)<90||n(input.daysInLastYear)>366))return invalid('برای ازکارافتادگی کلی غیرناشی از کار، حداقل یک سال سابقه در ده سال قبل و ۹۰ روز حق بیمه در سال آخر باید احراز شود (ماده ۷۵).');
  if(kind==='partial'&&(pct<33||pct>66))return invalid('درصد ازکارافتادگی جزئی باید بین ۳۳ تا ۶۶ درصد باشد (ماده ۷۳).');
  if(kind==='organ'&&(pct<10||pct>33))return invalid('درصد نقص عضو باید بین ۱۰ تا ۳۳ درصد باشد (ماده ۷۴).');
  if(['work','nonwork','partial','organ'].indexOf(kind)<0)return invalid('نوع ازکارافتادگی معتبر نیست.');
@@ -100,8 +100,9 @@ function calculateDisability(input){
 }
 function calculateSurvivors(input){
  input=input||{};
- var minimum=n(input.minimumDailyWage),pension=n(input.deceasedPension),spouses=Math.max(0,Math.floor(n(input.spouses))),children=Math.max(0,Math.floor(n(input.children))),orphans=Math.min(Math.max(0,Math.floor(n(input.orphanChildren))),children);
+ var minimum=n(input.minimumDailyWage),pension=n(input.deceasedPension),rawSpouses=n(input.spouses),rawChildren=n(input.children),rawOrphans=n(input.orphanChildren),spouses=Math.max(0,Math.floor(rawSpouses)),children=Math.max(0,Math.floor(rawChildren)),orphans=Math.min(Math.max(0,Math.floor(rawOrphans)),children);
  var father=!!input.father,mother=!!input.mother,years=n(input.years),avg=n(input.averageMonthlyWage),deathAfter1376=input.deathAfter1376!==false;
+ if([minimum,pension,rawSpouses,rawChildren,rawOrphans,years,avg].some(function(x){return x<0;}))return invalid('مزد، سابقه و تعداد بازماندگان نمی‌توانند منفی باشند.');
  var groups=[];
  if(spouses)groups.push({name:spouses>1?'هر همسر، از '+fa(spouses)+' همسر دائم':'همسر',each:.5/spouses,count:spouses});
  if(children-orphans>0)groups.push({name:'هر فرزند',each:.25,count:children-orphans});
@@ -135,6 +136,7 @@ function calculateSickness(input){
  var minimum=n(input.minimumDailyWage),cause=input.cause||'work',hospitalized=!!input.hospitalized;
  var dependent=!!input.dependent,days=n(input.days),employerPays=!!input.employerPays;
  var avg=n(input.averageDailyWage)||(n(input.last90Total)/(n(input.workDays)||90));
+ if(days<0||avg<0||minimum<0)return invalid('روزهای بیماری، مزد و حداقل مزد باید نامنفی باشند.');
  if(!avg||!days)return{status:'missing'};
  var rate=dependent?.75:(hospitalized?.5:2/3);
  var rateText=dependent?'سه‌چهارم':(hospitalized?'یک‌دوم، بستری به هزینه سازمان':'دوسوم');
