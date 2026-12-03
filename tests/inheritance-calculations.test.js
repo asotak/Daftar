@@ -20,6 +20,7 @@ assert.ok(Math.abs(frac(spouseCase,'upm_1')-(1/6))<1e-10);
 const exceptionCase={sex:'m',c:{upm:1,cpb:1},b:{},branches:[],money:{}};
 const exceptionResult=engine.computeAll(exceptionCase);
 assert.equal(exceptionResult.rows.some(x=>x.key==='upm_1'),false);
+assert.equal(exceptionResult.excluded.some(x=>x.includes('فرزندان عمو و دایی')),false);
 assert.ok(Math.abs(engine.num(exceptionResult.rows.find(x=>x.key==='cpb_1').share)-1)<1e-10);
 const neutralChild={sex:'m',c:{father:1,mother:1,kc:1,dau:1},b:{},branches:[],money:{}};
 const childMale=engine.compute(neutralChild,{kAs:'son'}),childFemale=engine.compute(neutralChild,{kAs:'daughter'});
