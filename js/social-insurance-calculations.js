@@ -9,11 +9,12 @@ function invalid(message){return{status:'invalid',error:message};}
 function calculateUnemployment(input){
  input=input||{};
  var min=n(input.minimumDailyWage),hist=n(input.insuredMonths),married=!!input.married;
- var dependents=Math.min(4,Math.max(0,Math.floor(n(input.dependents)))),used=Math.max(0,n(input.usedMonths));
+ var rawDependents=n(input.dependents),dependents=Math.floor(rawDependents),used=n(input.usedMonths),age=n(input.age),retirementAge=n(input.retirementAge);
  var avg=n(input.averageDailyWage)||(n(input.last90Total)/(n(input.workDays)||90));
- var age=n(input.age),male=input.male!==false;
+ var male=input.male!==false;
  if(!(min>0&&avg>0))return{status:'missing'};
- if(hist<0||used<0||age<0)return invalid('سابقه، ماه‌های استفاده‌شده و سن نمی‌توانند منفی باشند.');
+ if(!Number.isFinite(hist)||hist<0||!Number.isFinite(used)||used<0||!Number.isFinite(age)||age<0||!Number.isFinite(rawDependents)||rawDependents<0||rawDependents>4||rawDependents!==dependents||!Number.isFinite(retirementAge)||retirementAge<0)return invalid('سابقه، ماه‌های استفاده‌شده، سن و تعداد افراد تحت تکفل باید عدد معتبر و نامنفی باشند؛ افراد تحت تکفل حداکثر چهار نفر و عدد صحیح است.');
+ if(hist<6)return{status:'ineligible',error:'سابقه پرداخت حق بیمه کمتر از شش ماه است؛ در حالت عادی استحقاق مقرری احراز نمی‌شود. استثنای حوادث قهری موضوع تبصره ۲ ماده ۲ باید جداگانه بررسی شود.'};
  if(avg<min||avg*.8<min)return invalid('با ورودی‌های فعلی، کف حداقل مزد از سقف ۸۰ درصد متوسط مزد بیشتر می‌شود یا متوسط مزد از حداقل مزد کمتر است؛ ورودی را با لیست بیمه و روزهای کار بررسی کنید. به‌علت تعارض دو حد قانونی، عدد قطعی محاسبه نشد.');
  var brackets=[[6,24,6,12],[25,120,12,18],[121,180,18,26],[181,240,26,36],[241,99999,36,50]],bracket=null;
  brackets.forEach(function(r){if(hist>=r[0]&&hist<=r[1])bracket=r;});
@@ -25,8 +26,8 @@ function calculateUnemployment(input){
  if(!bracket){rows.push(textRow('مدت پرداخت','سابقه کمتر از ۶ ماه - مشمول نیست'));notes.push('ماده ۶: حداقل ۶ ماه سابقه پرداخت بیمه لازم است، مگر در بیکاری ناشی از حوادث قهری موضوع تبصره ۲ ماده ۲.');}
  else{
   duration=(married||dependents>0)?bracket[3]:bracket[2];
-  if(age>=55){
-    var retirementAge=male?60:55,until=Math.max(0,Math.floor((retirementAge-age)*12));
+  if(age>=55&&retirementAge>age){
+    var until=Math.max(0,Math.ceil((retirementAge-age)*12));
     if(until>duration){duration=until;extended=true;}
   }
   remaining=Math.max(0,duration-used);
@@ -36,7 +37,8 @@ function calculateUnemployment(input){
   rows.push(moneyRow('جمع مقرری برای مدت مانده',benefit*30*remaining));
  }
  notes.push('روش محاسبه: ۵۵ درصد متوسط مزد، به‌اضافه ۱۰ درصد حداقل دستمزد برای هر تحت تکفل تا چهار نفر، با کف حداقل دستمزد و سقف ۸۰ درصد متوسط مزد. ماده ۷ بند ب.','متوسط مزد: جمع دریافتی مشمول حق بیمه در ۹۰ روز آخر تقسیم بر روزهای کار. ماده ۷ تبصره ۱.','اگر زن و شوهر هر دو بیکار باشند، فقط یکی از آن‌ها از افزایش فرزندان بهره می‌برد. تبصره ۴.');
- if(extended)notes.push('تبصره ماده ۷ قانون بیمه بیکاری، استمرار مقرری افراد ۵۵ سال و بیشتر را تا رسیدن به سن بازنشستگی مادامی که مشغول به کار نشده‌اند پیش‌بینی می‌کند. احراز شرایط و سن بازنشستگی نهایی با سازمان است.');
+ if(age>=55&&!extended)notes.push('برای افراد ۵۵ سال و بیشتر، امکان استمرار مقرری تا سن بازنشستگی قانونی وجود دارد؛ چون سن بازنشستگی متناسب با وضعیت بیمه‌ای و مقررات خاص است، برنامه بدون ورود و احراز سن بازنشستگی از سوی شعبه آن را به‌طور خودکار افزایش نداده است.');
+ if(extended)notes.push('مدت استمرار تا سن بازنشستگیِ واردشده محاسبه شد؛ صحت سن بازنشستگی و عدم اشتغال مجدد باید توسط سازمان تأمین اجتماعی احراز شود.');
  return result(rows,notes,{dailyBenefit:benefit,monthlyBenefit:benefit*30,durationMonths:duration,remainingMonths:remaining,extendedToRetirementAge:extended});
 }
 function calculateRetirement(input){
@@ -100,9 +102,10 @@ function calculateDisability(input){
 }
 function calculateSurvivors(input){
  input=input||{};
- var minimum=n(input.minimumDailyWage),pension=n(input.deceasedPension),rawSpouses=n(input.spouses),rawChildren=n(input.children),rawOrphans=n(input.orphanChildren),spouses=Math.max(0,Math.floor(rawSpouses)),children=Math.max(0,Math.floor(rawChildren)),orphans=Math.min(Math.max(0,Math.floor(rawOrphans)),children);
- var father=!!input.father,mother=!!input.mother,years=n(input.years),avg=n(input.averageMonthlyWage),deathAfter1376=input.deathAfter1376!==false;
- if([minimum,pension,rawSpouses,rawChildren,rawOrphans,years,avg].some(function(x){return x<0;}))return invalid('مزد، سابقه و تعداد بازماندگان نمی‌توانند منفی باشند.');
+ var minimum=n(input.minimumDailyWage),pension=n(input.deceasedPension),rawSpouses=n(input.spouses),rawChildren=n(input.children),rawOrphans=n(input.orphanChildren),spouses=Math.floor(rawSpouses),children=Math.floor(rawChildren),orphans=Math.floor(rawOrphans);
+ var father=!!input.father,mother=!!input.mother,years=n(input.years),avg=n(input.averageMonthlyWage),deathDateDay=input.deathDateDay,priorBenefitsStatus=input.priorBenefitsStatus||'unknown';
+ if([minimum,pension,rawSpouses,rawChildren,rawOrphans,years,avg].some(function(x){return !Number.isFinite(x)||x<0;}))return invalid('مزد، سابقه و تعداد بازماندگان باید عدد معتبر و نامنفی باشند.');
+ if([rawSpouses,rawChildren,rawOrphans].some(function(x){return Math.floor(x)!==x;})||orphans>children)return invalid('تعداد همسران و فرزندان باید عدد صحیح باشد و تعداد فرزندان فاقد پدر و مادر از کل فرزندان بیشتر نباشد.');
  var groups=[];
  if(spouses)groups.push({name:spouses>1?'هر همسر، از '+fa(spouses)+' همسر دائم':'همسر',each:.5/spouses,count:spouses});
  if(children-orphans>0)groups.push({name:'هر فرزند',each:.25,count:children-orphans});
@@ -114,7 +117,11 @@ function calculateSurvivors(input){
  var scale=sum>1?1/sum:1,rows=[],notes=[],base,total=0;
  if(years>0&&years<20){
   if(!(avg>0&&minimum>0))return{status:'missing'};
-  if(years<10&&!deathAfter1376)return invalid('مستمری متناسب برای سابقه زیر ده سال در این مسیر به فوت‌های مشمول قانون تعیین تکلیف مصوب ۱۳۹۲ و شرایط زمانی آن وابسته است.');
+  if(years<10){
+   if(!Number.isFinite(deathDateDay)||priorBenefitsStatus==='unknown')return invalid('برای سابقه کمتر از ده سال، تاریخ دقیق فوت و وضعیت استفاده قبلی از تعهدات باید مشخص شود؛ تا احراز شرایط قانون مصوب ۱۳۹۲ مبلغی نمایش داده نمی‌شود.');
+   if(deathDateDay<Number(input.lawCutoffDay||0))return invalid('تاریخ فوت واردشده در بازه زمانی مورد شمول قانون تعیین تکلیف مصوب ۱۳۹۲ نیست؛ مسیر قانونی دیگری باید بررسی شود.');
+   if(priorBenefitsStatus==='used')return invalid('با اعلام استفاده قبلی از تعهدات، اثر آن بر استحقاق باید از شعبه تأمین اجتماعی احراز شود؛ محاسبه خودکار متوقف شد.');
+  }
   base=avg*years/30;
   if(years<10)base=Math.max(base,minimum*30*years/30);
   rows.push(moneyRow('متوسط مزد ماهانه در ۲۴ ماه آخر',avg),textRow('سابقه بیمه‌پردازی',fa(years)+' سال'),moneyRow('مستمری پایه متناسب با سنوات',base));
