@@ -389,6 +389,52 @@ nav.bar button[aria-current="page"] .nav-icon,.mobile-side-menu button[aria-curr
  nav.bar button .nav-icon{width:28px;height:28px;flex-basis:28px;font-size:16px}
 }
 
+
+/* Color accents for the remaining visible workspace and action icons */
+.workspace-menu-toggle{
+  width:38px;height:38px;flex:0 0 38px;display:inline-grid;place-items:center;
+  border:1px solid #d7e5fb;border-radius:11px;background:#e8f1ff;color:#3978c8;
+  box-shadow:0 1px 3px #172b4612;font-size:19px;cursor:pointer;
+}
+.workspace-menu-toggle:hover{background:#dceaff;border-color:#bfd5f5}
+.workspace-tools button[aria-label]{
+  box-shadow:0 1px 3px #172b4612;
+}
+.workspace-tools button[aria-label]:focus-visible,
+.workspace-menu-toggle:focus-visible{
+  outline:2px solid #6b9cde;outline-offset:2px;
+}
+.workspace-search:before{
+  display:grid;place-items:center;width:22px;height:22px;
+  color:#3978c8!important;font-weight:800;
+}
+button .tool-icon,button .action-icon,button .icon,
+.btn .tool-icon,.btn .action-icon,.btn .icon{
+  display:inline-grid;place-items:center;min-width:26px;height:26px;
+  padding:0 5px;border-radius:8px;background:#eaf0fb;color:#4774bd;
+  vertical-align:middle;line-height:1.2;
+}
+button[data-act*="delete"] .tool-icon,button[data-act*="remove"] .tool-icon,
+button[data-act*="delete"] .action-icon,button[data-act*="remove"] .action-icon{
+  background:#fcebed;color:#c95365;
+}
+button[data-act*="save"] .tool-icon,button[data-act*="add"] .tool-icon,
+button[data-act*="save"] .action-icon,button[data-act*="add"] .action-icon{
+  background:#e8f4ec;color:#32945b;
+}
+button[data-act*="search"] .tool-icon,button[data-act*="search"] .action-icon{
+  background:#e8f1ff;color:#3978c8;
+}
+button[data-act*="deadline"] .tool-icon,button[data-act*="deadline"] .action-icon{
+  background:#fff0e6;color:#d87936;
+}
+button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
+  background:#fff3d8;color:#d49a25;
+}
+@media(max-width:899px){
+  .workspace-menu-toggle{width:36px;height:36px;flex-basis:36px}
+}
+
 </style>
 </head>
 <body>
