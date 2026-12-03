@@ -1406,16 +1406,15 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       rows.push(['درصد افزایش واقعی', fa(String(Math.round((nw / old - 1) * 1000) / 10).replace('.', '٫')) + ' درصد']);
       if (floor) { rows.push(['حداقل مزد اعمال شد', 'مزد محاسبه‌شده از حداقل مزد کمتر است']); nt.push('مزد طبق فرمول از حداقل مزد ۱۴۰۵ کمتر شد و به همین دلیل حداقل مزد جایگزین شد. برای همه‌ی مزدهای ۱۴۰۴ نزدیک به حداقل، نتیجه همان حداقل مزد است و تغییر نمی‌کند.'); }
     } else nt.push('مزد ثابت ۱۴۰۴ را وارد کنید تا افزایش محاسبه شود.');
-    var kcap = parseNum(lv('m-kcap', '0')), kc = kcap > 0 ? Math.min(kids, kcap) : kids, sb = sen ? c.baseR * 30 : 0, kd = kc * c.kid * min, tot = basePay + c.consR + (mar ? c.tahR : 0) + sb + kd + hs;
+    var insuredDays=parseNum(lv('m-insureddays')), kc=insuredDays>=720?kids:0, sb = sen ? c.baseR * 30 : 0, kd = kc * c.kid * min, tot = basePay + c.consR + (mar ? c.tahR : 0) + sb + kd + hs;
     rows.push(['کمک‌هزینه اقلام مصرفی، ماهانه', T(c.consR)]);
     if (mar) rows.push(['حق تأهل، ماهانه', T(c.tahR)]);
     if (sen) rows.push(['پایه سنوات، سی روز', T(sb)]);
-    if (kids) rows.push(['حق اولاد، ' + fa(kc) + ' فرزند', T(kd)]);
+    if (kids) rows.push(['حق اولاد، ' + fa(kc) + ' فرزند واجد شرایط', T(kd)]);
     if (hs) rows.push(['حق مسکن، وارد شده', T(hs)]);
     rows.push([old > 0 ? 'جمع ماهانه‌ی مزد ۱۴۰۵ و اقلام بالا' : 'جمع ماهانه‌ی حداقل مزد و اقلام بالا', T(tot)]);
-    nt.push('منبع عددها: ' + LABSRC + '. عددها را در پایین همین صفحه می‌توانید تغییر دهید.', 'افزایش مزد: ' + fa(c.pct) + ' درصد مزد ثابت یا مزد مبنای ۱۴۰۴ به‌اضافه ' + T(c.fixR) + ' در روز، و نه کمتر از حداقل مزد. برای کارگاه دارای طرح طبقه‌بندی مشاغل، دستورالعمل اداره کل روابط کار ملاک است.', 'مبلغ حق مسکن در این بخشنامه نیست و دستی وارد می‌شود.');
-    if (kcap > 0 && kids > kcap) nt.push('حق اولاد فقط برای ' + fa(kcap) + ' فرزند حساب شد، چون سقف را خودتان انتخاب کرده‌اید.');
-    nt.push('حق اولاد: ' + fa(c.kid) + ' برابر حداقل مزد روزانه برای هر فرزند. این ضریب و اینکه سقف دو فرزند هنوز اعمال می‌شود یا نه، در بخشنامه‌ی ۱۴۰۵ نبود و از منبع رسمی تأیید نشد. پیش‌فرض بدون سقف است و در صورت نیاز سقف را از فهرست بالا انتخاب کنید.');
+    nt.push('منبع ارقام مزد: مصوبه شورای عالی کار ۱۴۰۵؛ حق مسکن: تصویبنامه شماره ۹۲۳۴ مورخ ۱۴۰۵/۰۲/۱۵ هیئت وزیران، ماهانه ۳۰٬۰۰۰٬۰۰۰ ریال.', 'افزایش سایر سطوح: ۴۵ درصد مزد ثابت یا مزد مبنای ۱۴۰۴ به‌اضافه ۵۱۹٬۵۴۹ ریال در روز، با رعایت کف حداقل مزد. برای کارگاه دارای طرح طبقه‌بندی مشاغل، دستورالعمل مربوط ملاک است.', 'حق اولاد: سه برابر حداقل مزد روزانه برای هر فرزند واجد شرایط؛ شرط ۷۲۰ روز سابقه بیمه و شرایط سن/تحصیل/ازکارافتادگی باید احراز شود. محدودیت دو فرزند لغو شده است.');
+    if(kids>0&&insuredDays<720)nt.push('حق اولاد محاسبه نشد؛ شرط حداقل ۷۲۰ روز سابقه پرداخت حق بیمه احراز نشده است.');
     return labRes(rows, nt);
   }
   function renderSocialInsurance(result) {
@@ -1632,8 +1631,8 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       h += '<div class="two">' + genField('monthly','مبلغ ماهانه کارشناسی/توافقی - ریال') + genField('months','تعداد ماه') + genField('paid','پرداخت‌های انجام‌شده - ریال','0') + '</div>';
       note = 'مبلغ ماهانه باید از توافق معتبر، حکم یا نظریه کارشناسی گرفته شود. این ابزار میزان نفقه قانونی را خودش تعیین نمی‌کند.';
     } else if (t === 'tax') {
-      h += '<div class="two">' + genField('gross','درآمد مشمول مالیات دوره - ریال') + genField('exempt','معافیت دوره - ریال','0') + genField('rate1','نرخ پله اول - درصد') + genField('cap1','سقف پله اول - ریال') + genField('rate2','نرخ پله دوم - درصد') + genField('cap2','سقف پله دوم - ریال') + genField('rate3','نرخ پله سوم - درصد') + '</div>';
-      note = 'مدل سه‌پله‌ای ساده است: تا سقف پله اول با نرخ اول، بخش بعدی با نرخ دوم و مازاد با نرخ سوم. معافیت و نرخ‌ها را مطابق جدول رسمی سال و نوع درآمد وارد کنید؛ کسورات و معافیت‌های خاص لحاظ نشده‌اند.';
+      h += '<div class="two">' + genField('gross','درآمد مشمول مالیات سالانه ۱۴۰۵ - ریال') + genField('exempt','معافیت سالانه ۱۴۰۵ - ریال','4800000000') + genField('rate1','نرخ پله اول - درصد','10') + genField('cap1','عرض پله اول پس از معافیت - ریال','4800000000') + genField('rate2','نرخ پله دوم - درصد','15') + genField('cap2','سقف تجمعی پله دوم - ریال','7200000000') + genField('rate3','نرخ پله سوم - درصد','20') + genField('cap3','سقف تجمعی پله سوم - ریال','9600000000') + genField('rate4','نرخ پله چهارم - درصد','25') + genField('cap4','سقف تجمعی پله چهارم - ریال','12000000000') + genField('rate5','نرخ پله پنجم - درصد','30') + '</div>';
+      note = 'پیش‌فرض‌ها بر مبنای جدول مالیات حقوق سال ۱۴۰۵ هستند: معافیت سالانه ۴٫۸ میلیارد ریال و نرخ‌های ۱۰، ۱۵، ۲۰، ۲۵ و ۳۰ درصد. درآمد، معافیت و مرزها سالانه‌اند؛ برای سال یا گروه خاص دیگر، ارقام را با قانون بودجه و بخشنامه همان سال جایگزین کنید.';
     } else if (t === 'insurance') {
       h += '<div class="two">' + genField('wage','دستمزد مشمول حق بیمه ماهانه - ریال') + genField('days','روزهای مشمول در ماه - حداکثر ۳۰','30') + '</div>' +
         '<div class="two">' + genField('insuredRate','درصد سهم بیمه‌شده','7') + genField('employerRate','درصد سهم کارفرما','23') + '</div>';
@@ -1700,7 +1699,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     else if(t==='court') { total=n('base')*f('rate')/100+n('fixed'); rows=[['هزینه درصدی',n('base')*f('rate')/100],['هزینه ثابت',n('fixed')],['برآورد کل',total]]; }
     else if(t==='diyah') { var full=n('full'), den=n('den'), pct=f('percent'), usePct=pct>0, frac=(!usePct&&den>0)?full*n('num')/den:0; if(!(full>0) || (!usePct&&den<=0)) return toast('مبلغ دیه و نسبت کسر یا درصد ارش را وارد کنید'); total=usePct?full*pct/100:frac; rows=[['دیه کامل مبنا',full],[usePct?'ارش با درصد واردشده':'سهم کسری دیه',total],['جمع برآورد',total]]; }
     else if(t==='family') { total=n('monthly')*n('months')-n('paid'); rows=[['مبلغ دوره‌ای',n('monthly')],['تعداد ماه',fa(n('months'))],['جمع دوره',n('monthly')*n('months')],['پرداختی',-n('paid')],['مانده',total]]; }
-    else if(t==='tax') { var gross=n('gross'), taxable=Math.max(0,gross-n('exempt')), cap=n('cap1'), cap2=n('cap2'), r1=f('rate1'), r2=f('rate2'), r3=f('rate3'), s1=Math.min(taxable,Math.max(0,cap)), s2=Math.min(Math.max(0,taxable-s1),Math.max(0,cap2-cap)), s3=Math.max(0,taxable-s1-s2); total=s1*r1/100+s2*r2/100+s3*r3/100; rows=[['درآمد ناخالص',gross],['معافیت',-n('exempt')],['درآمد مشمول',taxable],['مالیات پله اول',s1*r1/100],['مالیات پله دوم',s2*r2/100],['مالیات مازاد',s3*r3/100],['مالیات برآوردی',total]]; }
+    else if(t==='tax') { var gross=n('gross'), taxable=Math.max(0,gross-n('exempt')), caps=[n('cap1'),n('cap2'),n('cap3'),n('cap4')], rates=[f('rate1'),f('rate2'),f('rate3'),f('rate4'),f('rate5')], prev=0, taxTotal=0; if(!(gross>=0&&n('exempt')>=0&&caps.every(function(x,i){return x>prev&&(i===0||x>caps[i-1]);})&&rates.every(function(x){return x>=0&&x<=100;})))return toast('درآمد، معافیت، سقف‌های پلکانی و نرخ‌ها را بررسی کنید'); var bands=[]; caps.forEach(function(cap,i){var amount=Math.max(0,Math.min(taxable,cap)-prev),tax=amount*rates[i]/100;bands.push(['مالیات پله '+fa(i+1),tax]);taxTotal+=tax;prev=cap;}); var last=Math.max(0,taxable-prev),lastTax=last*rates[4]/100;bands.push(['مالیات پله پنجم و مازاد',lastTax]);taxTotal+=lastTax;total=taxTotal;rows=[['درآمد ناخالص سالانه',gross],['معافیت سالانه',-n('exempt')],['درآمد مشمول مالیات',taxable]].concat(bands).concat([['مالیات برآوردی سالانه',total]]); }
     else if(t==='insurance') {
       var wage=n('wage'), days=Math.min(30,Math.max(0,n('days'))), ir=f('insuredRate'), er=f('employerRate'), base=wage*days/30;
       if(!(wage>0&&days>0&&ir>=0&&er>=0)) return toast('دستمزد، روزهای مشمول و نرخ‌ها را بررسی کنید');
