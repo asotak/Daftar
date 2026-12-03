@@ -44,9 +44,9 @@ assert.equal(calculateSurvivors({minimumDailyWage:100000,years:5,averageMonthlyW
 r=calculateSurvivors({minimumDailyWage:100000,deceasedPension:12000000,years:5,deathCause:'other',standardEligibility:'eligible',spouses:1,children:1});
 assert.equal(r.values.baseMonthlyPension,12000000);assert.equal(r.values.totalMonthlyPension,9000000);
 r=calculateSurvivors({minimumDailyWage:100000,deceasedPension:30000000,years:0,deathCause:'work',spouses:1,father:true});
-r=calculateSurvivors({minimumDailyWage:100000,deceasedPension:12000000,years:0,deathCause:'pensioner',spouses:1,children:1});
-assert.equal(r.values.baseMonthlyPension,12000000);assert.equal(r.values.totalMonthlyPension,9000000);
 assert.equal(r.values.shareTotal,.7);assert.equal(r.values.totalMonthlyPension,21000000);
+r=calculateSurvivors({minimumDailyWage:100000,deceasedPension:12000000,years:0,deathCause:'pensioner',spouses:1,children:1});
+assert.equal(r.values.baseMonthlyPension,12000000);assert.equal(r.values.shareTotal,.75);assert.equal(r.values.totalMonthlyPension,9000000);
 r=calculateSurvivors({minimumDailyWage:100000,years:15,averageMonthlyWage:1000000,deathCause:'other',spouses:1});
 assert.equal(r.values.baseMonthlyPension,1500000);
 assert.equal(calculateSurvivors({minimumDailyWage:100000,years:15,averageMonthlyWage:1000000,spouses:1}).status,'invalid');
