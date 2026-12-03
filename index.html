@@ -1388,6 +1388,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       addMonths: function(day, months) { return D.addMonths(day, months); }
     });
     if (result.status === 'missing') return NEED;
+    if (result.status === 'invalid') return labRes([['محاسبه متوقف شد', result.error]], ['به‌دلیل ورودی نامعتبر، مبلغی محاسبه نشد.']);
     if (result.status === 'invalid-range') return { html: '<p class="muted">تاریخ پایان قبل از شروع است.</p>', text: '' };
     return labRes(result.rows.map(function(row) {
       return [row[0], row[2] ? fa(row[1]) : T(row[1])];
