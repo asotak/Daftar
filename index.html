@@ -233,7 +233,7 @@ body { margin: 0; }
 @media (min-width:900px) {
   #app.wrap { max-width:none; padding:28px 34px 54px; margin-right:258px; }
   nav.bar { width:258px; padding:0 15px 20px; background:#172b46; border:0; box-shadow:-8px 0 28px #172b4610; }
-  nav.bar::before { content:"⚖  دفتر\\A سامانه مدیریت دفتر حقوقی"; white-space:pre; display:block; margin:0 0 14px; padding:26px 13px 22px; border-bottom:1px solid #ffffff24; color:#fff; font-size:17px; font-weight:800; line-height:2; }
+  nav.bar::before { content:"⚖  دفتر\A سامانه مدیریت دفتر حقوقی"; white-space:pre; display:block; margin:0 0 14px; padding:26px 13px 22px; border-bottom:1px solid #ffffff24; color:#fff; font-size:17px; font-weight:800; line-height:2; }
   nav.bar .in { display:flex; flex-direction:column; gap:5px; width:100%; max-width:none; align-items:stretch; }
   nav.bar .nav-group-label { padding:17px 13px 5px; color:#91a5bd; font-size:11px; font-weight:700; }
   nav.bar .nav-group-secondary { margin-top:12px; border-top:1px solid #ffffff20; }
@@ -327,6 +327,39 @@ nav.bar .nav-extra,.nav-group-secondary{display:none!important}
 .workspace-shortcuts{display:none!important}
 }
 
+/* ===== طرح نهایی: داشبورد، جدول پرونده‌ها، سربرگ پرونده ===== */
+.dash-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.dash-stat{font:inherit;text-align:start;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;color:var(--ink);min-height:84px}
+.dash-stat:hover{border-color:var(--accent)}
+.dash-stat .k{font-size:13px;color:var(--muted)}
+.dash-stat b{font-size:28px;line-height:1.3;font-weight:800}
+.dash-stat small{font-size:12px;color:var(--muted)}
+.dash-stat.bad b{color:var(--bad)}.dash-stat.warn b{color:var(--warn)}.dash-stat.ok b{color:var(--ok)}
+.dashboard-view > .dash-greet,.dashboard-view > .dash-stats,.dashboard-view > .dash-wide{grid-column:1/-1}
+.dash-greet{margin:0 0 2px;font-size:13.5px;color:var(--muted)}
+.dash-more{font:inherit;font-size:13px;font-weight:700;color:var(--accent);background:none;border:0;cursor:pointer;padding:6px 0;min-height:36px}
+.dash-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.dash-card-head h2{margin:0}
+.case-table-wrap{display:none}
+.case-table{width:100%;border-collapse:collapse;font-size:14px}
+.case-table th{text-align:start;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface2);padding:10px 12px;white-space:nowrap}
+.case-table td{padding:12px;border-top:1px solid var(--line);vertical-align:middle}
+.case-table tbody tr{cursor:pointer}
+.case-table tbody tr:hover{background:var(--accent-soft)}
+.case-table tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.case-table .sub{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.case-table-scroll{overflow-x:auto}
+@media(min-width:900px){.case-cards{display:none}.case-table-wrap{display:block}#caseList{padding:0;overflow:hidden}}
+.case-head{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.case-head .pills{justify-content:flex-start}
+.case-head h1{margin:0}
+.case-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;padding-top:10px;border-top:1px solid var(--line)}
+.case-meta div span{display:block;font-size:12px;color:var(--muted)}
+.case-meta div b{font-size:14px;font-weight:700}
+.case-alert{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.case-alert .btn{margin-inline-start:auto}
+nav.bar .lbl-short{display:none}
+@media(max-width:899px){nav.bar .lbl-full{display:none}nav.bar .lbl-short{display:inline}}
 </style>
 </head>
 <body>
@@ -804,7 +837,19 @@ nav.bar .nav-extra,.nav-group-secondary{display:none!important}
     var real = DB.cases.some(function (c) { return !c.sample; });
     if (!storageOK) h += '<div class="alert bad">ذخیره‌سازی در این مرورگر کار نمی‌کند و داده‌ها با بستن صفحه از بین می‌روند. صفحه را در حالت عادی مرورگر باز کنید.</div>';
     if (real && (!DB.lastBackup || Date.now() - DB.lastBackup > 14 * 864e5)) h += '<div class="alert">' + (DB.lastBackup ? 'بیش از دو هفته از آخرین پشتیبان‌گیری گذشته است.' : 'هنوز پشتیبان‌گیری نکرده‌اید.') + ' از بخش «بیشتر» یک فایل پشتیبان بگیرید.</div>';
-    h += '<div class="stat"><div><b>' + fa(over) + '</b><span>مهلت گذشته</span></div><div><b>' + fa(w7) + '</b><span>تا ۷ روز آینده</span></div><div><b>' + fa(active) + '</b><span>پرونده فعال</span></div></div>';
+    var nearCnt = a.filter(function (x) { return x.d.end >= t && x.d.end - t <= DB.near; }).length, sessWeek = allSessions().filter(function (x) { return x.s.date - t <= 7; }).length;
+    var hr = new Date().getHours(), greet = hr < 12 ? 'صبح بخیر' : hr < 17 ? 'ظهر بخیر' : 'عصر بخیر';
+    h += '<p class="dash-greet">' + greet + '، ' + (over ? fa(over) + ' مهلت گذشته نیاز به تصمیم دارد' : nearCnt ? fa(nearCnt) + ' مهلت نزدیک دارید' : 'مهلت فوری ندارید') + '</p>';
+    h += '<div class="dash-stats">' +
+      '<button class="dash-stat" data-act="tab" data-t="cases"><span class="k">پرونده فعال</span><b>' + fa(active) + '</b><small>از ' + fa(DB.cases.length) + ' پرونده</small></button>' +
+      '<button class="dash-stat warn" data-act="tab" data-t="deadlines"><span class="k">مهلت نزدیک</span><b>' + fa(nearCnt) + '</b><small>تا ' + fa(DB.near) + ' روز آینده</small></button>' +
+      '<button class="dash-stat bad" data-act="tab" data-t="deadlines"><span class="k">مهلت گذشته</span><b>' + fa(over) + '</b><small>باز و بدون انجام</small></button>' +
+      '<button class="dash-stat ok" data-act="tab" data-t="sessions"><span class="k">جلسه این هفته</span><b>' + fa(sessWeek) + '</b><small>تا هفت روز آینده</small></button></div>';
+    var follow = a.filter(function (x) { return x.d.end - t <= DB.near; }).slice(0, 6);
+    h += '<section class="card dash-wide"><div class="dash-card-head"><h2>نیازمند پیگیری</h2><button class="dash-more" data-act="tab" data-t="deadlines">همه مهلت‌ها</button></div>';
+    if (!follow.length) h += '<div class="empty">مهلت گذشته یا نزدیکی وجود ندارد.</div>';
+    follow.forEach(function (x) { h += '<div class="item sb b-near" tabindex="0" data-act="opendl" data-id="' + x.c.id + '"><span class="t">' + esc(x.d.title) + '</span>' + pill(x.d.end) + '<span class="s">' + esc(x.c.title || 'بدون نام') + ' - پایان ' + dstr(x.d.end) + '</span></div>'; });
+    h += '</section>';
     h += '<section class="card today-search"><input type="text" id="today-search-q" value="' + esc(ui.globalQ || '') + '" placeholder="جستجوی سریع پرونده، موکل یا مدرک" autocomplete="off" aria-label="جستجوی سریع"><button class="btn primary" data-act="today-search">جستجو</button></section>';
     var ss = allSessions();
     h += '<section class="card"><h2>جلسات پیش‌رو</h2>';
@@ -822,7 +867,17 @@ nav.bar .nav-extra,.nav-group-secondary{display:none!important}
       h += '<div class="item sb b-' + (x.d.end - t <= DB.near ? 'near' : x.d.end - t <= DB.near * 2 ? 'run' : 'done') + '" tabindex="0" data-act="opendl" data-id="' + x.c.id + '"><span class="t">' + esc(x.d.title) + '</span>' + pill(x.d.end) +
         '<span class="s">' + esc(x.c.title || 'بدون نام') + ' - پایان ' + dstr(x.d.end) + ' ' + D.WN[D.weekday(x.d.end)] + '</span></div>';
     });
-    return h + '</section></div>';
+    h += '</section>';
+    var acts = [];
+    DB.cases.forEach(function (c) { (c.log || []).forEach(function (x) { acts.push({ c: c, d: x.date, x: x.text }); }); (c.notes || []).forEach(function (x) { acts.push({ c: c, d: x.date, x: 'یادداشت: ' + (x.kind || '') }); }); });
+    acts.sort(function (p, q) { return q.d - p.d; });
+    h += '<section class="card"><h2>آخرین فعالیت‌ها</h2>';
+    if (!acts.length) h += '<div class="empty">هنوز فعالیتی ثبت نشده است.</div>';
+    acts.slice(0, 6).forEach(function (x) { h += '<div class="item" tabindex="0" data-act="open" data-id="' + x.c.id + '"><span class="t">' + esc(x.x || '') + '</span><span class="pill">' + dstr(x.d) + '</span><span class="s">' + esc(x.c.title || 'بدون نام') + '</span></div>'; });
+    h += '</section>';
+    var idle = DB.cases.filter(function (c) { return stateOf(c) === 'راکد'; }).slice(0, 5);
+    if (idle.length) { h += '<section class="card"><h2>پرونده‌های راکد</h2><p class="muted" style="margin:0 0 4px">بدون مهلت و جلسهٔ باز و بدون فعالیت اخیر</p>'; idle.forEach(function (c) { h += '<div class="item" tabindex="0" data-act="open" data-id="' + c.id + '"><span class="t">' + esc(c.title || 'بدون نام') + '</span>' + stPill(c) + '<span class="s">' + esc(claimsText(c) || '') + '</span></div>'; }); h += '</section>'; }
+    return h + '</div>';
   }
   function caseSearchText(c) {
     var parts = [c.title, c.phone, c.opponent, c.caseNo, c.archiveNo, c.court, c.vakalat, claimsText(c), c.state, c.status];
@@ -866,11 +921,16 @@ nav.bar .nav-extra,.nav-group-secondary{display:none!important}
       return !q || (window.DaftarSearch ? window.DaftarSearch.matches(caseSearchText(c), q) : caseSearchText(c).indexOf(q) >= 0);
     });
     if (!list.length) return '<div class="empty">' + (q || ui.fs || ui.fb ? 'موردی پیدا نشد.' : 'هنوز پرونده‌ای نیست.') + '</div>';
-    return list.map(function (c) {
+    var cards = list.map(function (c) {
       var nx = nextDl(c), k = stateOf(c);
       return '<div class="item sb b-' + STCLS[k] + '" tabindex="0" data-act="open" data-id="' + c.id + '"><span class="t">' + esc(c.title || 'بدون نام') + (c.sample ? ' <span class="pill acc">نمونه</span>' : '') + '</span><span class="pills">' + stPill(c) + (nx ? pill(nx.end) : '') + '</span>' +
         '<span class="s">' + esc([claimsText(c), c.court, c.caseNo && ('پرونده ' + c.caseNo)].filter(Boolean).join(' - ')) + '</span></div>';
     }).join('');
+    var rows = list.map(function (c) {
+      var nx = nextDl(c);
+      return '<tr tabindex="0" data-act="open" data-id="' + c.id + '"><td><b>' + esc(c.title || 'بدون نام') + '</b>' + (c.sample ? ' <span class="pill acc">نمونه</span>' : '') + '<span class="sub">' + esc(c.branch || '') + '</span></td><td>' + esc(claimsText(c) || '—') + '</td><td class="ltr">' + esc(c.caseNo ? fa(c.caseNo) : '—') + '</td><td>' + esc(c.court || '—') + '<span class="sub">' + esc(c.status || '') + '</span></td><td>' + (nx ? pill(nx.end) : '<span class="muted">ثبت نشده</span>') + '</td><td>' + stPill(c) + '</td></tr>';
+    }).join('');
+    return '<div class="case-cards">' + cards + '</div><div class="case-table-wrap case-table-scroll"><table class="case-table"><thead><tr><th scope="col">موکل</th><th scope="col">خواسته یا اتهام</th><th scope="col">شماره پرونده</th><th scope="col">مرجع و مرحله</th><th scope="col">مهلت بعدی</th><th scope="col">وضعیت</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   function chipsHtml() {
     var cnt = {}; STATES.forEach(function (k) { cnt[k] = 0; }); DB.cases.forEach(function (c) { cnt[stateOf(c)]++; });
@@ -1099,10 +1159,17 @@ nav.bar .nav-extra,.nav-group-secondary{display:none!important}
     if (!ui.inhSeen) { ui.inhSeen = true; if (c && c.inherit) return; }
     if (c && String(d.report || '').trim()) { c.inherit = { state: d.state, report: String(d.report || ''), at: Date.now() }; if (!Array.isArray(c.calculations)) c.calculations = []; var ir = DaftarCalculationRepository.findByTool(c.calculations, 'inheritance'); if (!ir) { ir = { id: uid(), tool: 'inheritance', title: 'محاسبه سهم‌الارث' }; DaftarCalculationRepository.add(c.calculations, ir); } ir.created = Date.now(); ir.date = today(); ir.text = String(d.report || ''); c.touched = Date.now(); save(); }
   });
+  function caseHeadHtml(c) {
+    var nx = nextDl(c), over = nx && left(nx.end) < 0, meta = [['تلفن موکل', c.phone && fa(c.phone)], ['شماره پرونده', c.caseNo && fa(c.caseNo)], ['شماره بایگانی', c.archiveNo && fa(c.archiveNo)], ['مرجع و شعبه', c.court], ['تاریخ وکالت‌نامه', c.vakalat && fa(c.vakalat)], ['طرف مقابل', c.opponent]];
+    var h = '<section class="case-head"><div class="pills">' + (c.branch ? '<span class="pill acc">' + esc(c.branch) + '</span>' : '') + (c.status ? '<span class="pill st-new">' + esc(c.status) + '</span>' : '') + stPill(c) + (nx ? pill(nx.end) : '') + '</div><h1>' + esc(c.title || 'پرونده جدید') + '</h1>';
+    h += '<div class="case-meta">' + meta.map(function (m) { return '<div><span>' + m[0] + '</span><b>' + (m[1] ? esc(m[1]) : '—') + '</b></div>'; }).join('') + '</div>';
+    if (over) h += '<div class="case-alert"><span>مهلت «' + esc(nx.title) + '» گذشته است؛ پایان آن ' + dstr(nx.end) + ' بود.</span><button class="btn sm" data-act="sub" data-s="dl">مشاهدهٔ مهلت‌ها</button></div>';
+    return h + '</section>';
+  }
   var SUBS = [['info', 'اطلاعات'], ['parties', 'طرفین'], ['notes', 'اظهارات'], ['calculations', 'محاسبات'], ['docs', 'مدارک'], ['dl', 'مهلت‌ها'], ['sess', 'جلسات'], ['money', 'مالی'], ['tl', 'تایم‌لاین']];
   function viewCase(c) {
     if (ui.sub === 'print') return viewSummary(c);
-    var h = '<div class="top"><button class="btn sm" data-act="back">بازگشت</button><button class="btn sm" data-act="sumview">خلاصه چاپی</button></div><h1 style="margin-bottom:10px">' + esc(c.title || 'پرونده جدید') + '</h1><div class="stack">';
+    var h = '<div class="top"><button class="btn sm" data-act="back">بازگشت</button><button class="btn sm" data-act="sumview">خلاصه چاپی</button></div>' + caseHeadHtml(c) + '<div class="stack">';
     var SB = SUBS;
     h += '<div class="sub" role="tablist" style="grid-template-columns:repeat(' + (SB.length % 4 === 0 ? 4 : SB.length % 3 === 0 ? 3 : 4) + ',minmax(0,1fr))">' + SB.map(function (s) { return '<button role="tab" aria-selected="' + (ui.sub === s[0]) + '" data-act="sub" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>';
     if (ui.sub === 'info') {
@@ -1716,7 +1783,7 @@ nav.bar .nav-extra,.nav-group-secondary{display:none!important}
     else v = viewMore();
     var tabs = [['today', 'امروز', '▦'], ['cases', 'پرونده‌ها', '▤'], ['search', 'جستجو', '⌕'], ['desk', 'محاسبات', '∑'], ['more', 'بیشتر', '⚙']];
     var crumb = ui.tab === 'cases' && ui.caseId ? 'فضای کاری　/　پرونده‌ها　/　جزئیات پرونده' : 'فضای کاری　/　' + ({today:'داشبورد',cases:'پرونده‌ها',search:'جستجوی سراسری',desk:'میز محاسبات',calc:'محاسبات',lab:'محاسبات کار و بیمه',general:'محاسبات عمومی',inhcalc:'محاسبه ارث',people:'اشخاص',sessions:'تقویم و جلسات',deadlines:'مهلت‌ها',documents:'اسناد و مدارک',finance:'امور مالی',more:'مدیریت و پشتیبان‌گیری'}[ui.tab] || 'فضای کاری');
-    var navHtml = '<div class="nav-group-label">فضای کاری</div>' + tabs.slice(0,4).map(function (t) { var active = t[0] === ui.tab || (t[0] === 'desk' && ['calc','lab','general','inhcalc'].indexOf(ui.tab) >= 0); return '<button data-act="tab" data-t="' + t[0] + '"' + (active ? ' aria-current="page"' : '') + '><span class="nav-icon" aria-hidden="true">' + t[2] + '</span><span>' + t[1] + '</span></button>'; }).join('') + '<div class="nav-group-label nav-group-secondary">مدیریت دفتر</div>' + '<button data-act="tab" data-t="more"' + (ui.tab === 'more' ? ' aria-current="page"' : '') + '><span class="nav-icon" aria-hidden="true">⚙</span><span>پشتیبان‌گیری و تنظیمات</span></button>' + '<div class="nav-group-label nav-group-secondary">اطلاعات پرونده‌ها</div>' + [['people','اشخاص','♙'],['sessions','تقویم و جلسات','▦'],['deadlines','مهلت‌ها','◷'],['documents','اسناد و مدارک','▤'],['finance','امور مالی','﷼']].map(function(t){return '<button class="nav-extra" data-act="tab" data-t="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+t[2]+'</span><span>'+t[1]+'</span></button>';}).join('');
+    var navHtml = '<div class="nav-group-label">فضای کاری</div>' + tabs.slice(0,4).map(function (t) { var active = t[0] === ui.tab || (t[0] === 'desk' && ['calc','lab','general','inhcalc'].indexOf(ui.tab) >= 0); return '<button data-act="tab" data-t="' + t[0] + '"' + (active ? ' aria-current="page"' : '') + '><span class="nav-icon" aria-hidden="true">' + t[2] + '</span><span>' + t[1] + '</span></button>'; }).join('') + '<div class="nav-group-label nav-group-secondary">مدیریت دفتر</div>' + '<button data-act="tab" data-t="more"' + (ui.tab === 'more' ? ' aria-current="page"' : '') + '><span class="nav-icon" aria-hidden="true">⚙</span><span class="lbl-full">پشتیبان‌گیری و تنظیمات</span><span class="lbl-short">بیشتر</span></button>' + '<div class="nav-group-label nav-group-secondary">اطلاعات پرونده‌ها</div>' + [['people','اشخاص','♙'],['sessions','تقویم و جلسات','▦'],['deadlines','مهلت‌ها','◷'],['documents','اسناد و مدارک','▤'],['finance','امور مالی','﷼']].map(function(t){return '<button class="nav-extra" data-act="tab" data-t="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">'+t[2]+'</span><span>'+t[1]+'</span></button>';}).join('');
     app.innerHTML = '<header class="workspace-topbar"><button type="button" class="workspace-menu-toggle" data-act="mobile-menu-toggle" aria-label="باز کردن منوی اصلی" title="منوی اصلی">☰</button><div class="workspace-crumb">' + crumb + '</div><div class="workspace-tools"><label class="workspace-search"><input id="workspace-search" type="search" autocomplete="off" aria-label="جستجوی سراسری" placeholder="جستجو در پرونده‌ها و اشخاص..." value="' + esc(ui.globalQ || '') + '"></label><button type="button" class="workspace-icon workspace-notify" data-act="tab" data-t="today" title="یادآوری‌ها و برنامه امروز" aria-label="یادآوری‌ها">♧</button><button type="button" class="workspace-icon" data-act="tab" data-t="more" title="پشتیبان‌گیری" aria-label="پشتیبان‌گیری">☁</button><div class="workspace-avatar" title="پروفایل کاربر" aria-label="پروفایل">ا</div></div></header><div id="view">' + v + '</div><nav class="bar" aria-label="بخش‌ها"><div class="in">' + navHtml + '</div></nav><div class="mobile-menu-backdrop" data-act="mobile-menu-close"><aside class="mobile-side-menu" aria-label="منوی اصلی"><div class="mobile-menu-heading"><strong>دفتر</strong><button type="button" data-act="mobile-menu-close" aria-label="بستن منو">×</button></div><div class="in">' + navHtml + '</div></aside></div>';
     if (ui.preRule) { var pr = document.getElementById('cd-rule'); if (pr) { pr.value = ui.preRule; } ui.preRule = ''; }
     if (ui.preStart) { var ps = document.getElementById('cd-start'); if (ps) { ps.value = fa(ui.preStart); } ui.preStart = ''; }
