@@ -1097,8 +1097,8 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     ['pol', 'جرم سیاسی یا مطبوعاتی'],
     ['oth', 'سایر موارد - حد، قصاص و غیره']
   ];
-  function appealFor(kind, value, title) {
-    var peace = /صلح/.test(String(arguments[3] || '')), lim = peace ? 500000000 : (DB.limit || 3000000), a, f, ay = null;
+  function appealFor(kind, value, title, court) {
+    var peace = /صلح/.test(String(court || '')), lim = peace ? 500000000 : (DB.limit || 3000000), a, f, ay = null;
     if (kind === 'غیرمالی') { a = 'همه احکام دعاوی غیرمالی قابل تجدیدنظر است - ماده ۳۳۱ بند ب.'; ay = true; }
     else if (!value) a = 'ارزش خواسته را وارد کنید تا بررسی شود.';
     else if (value > lim) { a = 'ارزش بیش از ' + money(lim) + ' ریال است و حکم قابل تجدیدنظر است - ' + (peace ? 'ماده ۱۲ قانون شوراهای حل اختلاف؛ نصاب قابل تعدیل است و باید با تاریخ رأی تطبیق داده شود' : 'ماده ۳۳۱ بند الف آ.د.م') + '.'; ay = true; }
