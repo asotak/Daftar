@@ -1,8 +1,10 @@
 (function(root){'use strict';
 function calculateServiceAward(input){
   input=input||{};
-  var reason=input.reason||'m24',start=input.startDay,end=input.endDay,wage=Number(input.wage),proportional=reason==='m24'?true:input.proportional!==false,addMonths=input.addMonths;
-  if(start==null||end==null||!(wage>0)||typeof addMonths!=='function')return{status:'missing'};
+  var reason=input.reason||'m24',start=Number(input.startDay),end=Number(input.endDay),wage=Number(input.wage),proportional=reason==='m24'?true:input.proportional!==false,addMonths=input.addMonths;
+  if(input.startDay==null||input.endDay==null||typeof addMonths!=='function')return{status:'missing'};
+  if(!Number.isFinite(start)||!Number.isFinite(end)||!Number.isFinite(wage)||wage<0||['m24','m27','m31','m32'].indexOf(reason)<0)return{status:'invalid',error:'تاریخ‌ها، مزد و علت خاتمه رابطه کار باید معتبر باشند.'};
+  if(wage===0)return{status:'missing'};
   if(end<start)return{status:'invalid-range'};
   var endExclusive=end+1,years=0;
   while(addMonths(start,12*(years+1))<=endExclusive)years++;

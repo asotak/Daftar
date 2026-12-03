@@ -61,11 +61,11 @@ function calculateRetirement(input){
  if(years>=35)routes.push('۳۵ سال سابقه، بدون شرط سنی');
  if(hardQualified)routes.push('مسیر سخت و زیان‌آور با احراز ۲۰ سال متوالی یا ۲۵ سال متناوب');
  if(!male&&years>=20&&age>=42)routes.push('مسیر زنان ۴۲ ساله با ۲۰ سال سابقه؛ نیازمند بررسی شرط پرداخت ۲۰ روز در ماه');
- rows.push(textRow('برآورد شرایط بازنشستگی',routes.length?'با اطلاعات واردشده این مسیرها محتمل‌اند: '+routes.join(' - '):'با اطلاعات واردشده هیچ‌کدام از مسیرهای شناخته‌شده احراز نشد'));
- var notes=['احراز قطعی شرایط بازنشستگی با سازمان تأمین اجتماعی است. مبلغ مستمری جدا از احراز شرایط محاسبه شده است.','فرمول: یک‌سی‌ام متوسط مزد ضرب در سنوات قابل احتساب، حداکثر ۳۵ سی‌ام. ماده ۷۷. متوسط مزد: جمع مزد مشمول بیمه در دو سال آخر تقسیم بر ۲۴.'];
+ rows.push(textRow('مسیرهای پایه بازنشستگی، پیش از تطبیق ماده ۲۹',routes.length?routes.join(' - '):'با اطلاعات واردشده مسیر پایه‌ای شناسایی نشد'));
+ var notes=['احراز قطعی شرایط بازنشستگی با سازمان تأمین اجتماعی است. مبلغ مستمری جدا از احراز شرایط محاسبه شده است.','فرمول برآورد مستمری: یک‌سی‌ام متوسط مزد ضرب در سنوات قابل احتساب، حداکثر ۳۵ سی‌ام. ماده ۷۷. متوسط مزد: جمع مزد مشمول بیمه در دو سال آخر تقسیم بر ۲۴.','برای بیمه‌پردازان عادی، افزایش سنوات الزامی ماده ۲۹ برنامه هفتم در این مسیرهای پایه محاسبه نشده است؛ محاسبه آن به سابقه دقیق در تاریخ لازم‌الاجرا شدن قانون، زمان احراز بازنشستگی و سن بیمه‌پرداز نیاز دارد. بنابراین این فهرست احراز قطعی استحقاق نیست. شاغلان سخت و زیان‌آور، ایثارگران و معلولان تابع مقررات خاص خود هستند.'];
  if(hard)notes.push('ضریب ۱٫۵ فقط در صورت احراز سابقه سخت و زیان‌آور ۲۰ سال متوالی یا ۲۵ سال متناوب و تأیید شغل و پرداخت حق بیمه اعمال می‌شود.');
  notes.push('شاغلان مشاغل سخت و زیان‌آور طبق تبصره ۳ ماده ۲۹ برنامه هفتم از افزایش عمومی سنوات الزامی بازنشستگی مستثنا و تابع قوانین خاص خود هستند. سابقه و مقررات انتقالی باید توسط شعبه تأمین اجتماعی تطبیق شود.','حداقل مستمری و افزایش سالانه ۱۴۰۵ در این برآورد اعمال نشده است.');
- return result(rows,notes,{effectiveYears:effective,calculatedYears:used,monthlyPension:pension,eligibleRoutes:routes,hardQualified:hardQualified});
+ return result(rows,notes,{effectiveYears:effective,calculatedYears:used,monthlyPension:pension,candidateRoutes:routes,hardQualified:hardQualified});
 }
 function calculateDisability(input){
  input=input||{};
@@ -103,39 +103,66 @@ function calculateDisability(input){
 function calculateSurvivors(input){
  input=input||{};
  var minimum=n(input.minimumDailyWage),pension=n(input.deceasedPension),rawSpouses=n(input.spouses),rawChildren=n(input.children),rawOrphans=n(input.orphanChildren),spouses=Math.floor(rawSpouses),children=Math.floor(rawChildren),orphans=Math.floor(rawOrphans);
- var father=!!input.father,mother=!!input.mother,years=n(input.years),avg=n(input.averageMonthlyWage),deathDateDay=input.deathDateDay,priorBenefitsStatus=input.priorBenefitsStatus||'unknown';
+ var father=!!input.father,mother=!!input.mother,years=n(input.years),avg=n(input.averageMonthlyWage),deathDateDay=input.deathDateDay,lawCutoffDay=input.lawCutoffDay,priorBenefitsStatus=input.priorBenefitsStatus||'unknown',deathCause=input.deathCause||'unknown',standardEligibility=input.standardEligibility||'unknown';
  if([minimum,pension,rawSpouses,rawChildren,rawOrphans,years,avg].some(function(x){return !Number.isFinite(x)||x<0;}))return invalid('مزد، سابقه و تعداد بازماندگان باید عدد معتبر و نامنفی باشند.');
  if([rawSpouses,rawChildren,rawOrphans].some(function(x){return Math.floor(x)!==x;})||orphans>children)return invalid('تعداد همسران و فرزندان باید عدد صحیح باشد و تعداد فرزندان فاقد پدر و مادر از کل فرزندان بیشتر نباشد.');
+ if(['unknown','work','other'].indexOf(deathCause)<0)return invalid('علت فوت معتبر نیست.');
+ if(['unknown','eligible','ineligible'].indexOf(standardEligibility)<0)return invalid('وضعیت احراز شرایط بند ۳ ماده ۸۰ معتبر نیست.');
+ if(['unknown','not-used','used'].indexOf(priorBenefitsStatus)<0)return invalid('وضعیت استفاده قبلی از تعهدات معتبر نیست.');
  var groups=[];
- if(spouses)groups.push({name:spouses>1?'هر همسر، از '+fa(spouses)+' همسر دائم':'همسر',each:.5/spouses,count:spouses});
- if(children-orphans>0)groups.push({name:'هر فرزند',each:.25,count:children-orphans});
- if(orphans>0)groups.push({name:'هر فرزند فاقد پدر و مادر',each:.5,count:orphans});
- if(father)groups.push({name:'پدر',each:.2,count:1});
- if(mother)groups.push({name:'مادر',each:.2,count:1});
+ if(spouses)groups.push({type:'spouse',name:spouses>1?'هر همسر، از '+fa(spouses)+' همسر دائم':'همسر',each:.5/spouses,count:spouses});
+ if(children-orphans>0)groups.push({type:'child',name:'هر فرزند',each:.25,count:children-orphans});
+ if(orphans>0)groups.push({type:'orphan-child',name:'هر فرزند فاقد پدر و مادر',each:.5,count:orphans});
+ if(father)groups.push({type:'parent',name:'پدر',each:.2,count:1});
+ if(mother)groups.push({type:'parent',name:'مادر',each:.2,count:1});
  if(!groups.length)return{status:'missing'};
- var sum=0;groups.forEach(function(g){sum+=g.each*g.count;});
- var scale=sum>1?1/sum:1,rows=[],notes=[],base,total=0;
- if(years>0&&years<20){
-  if(!(avg>0&&minimum>0))return{status:'missing'};
-  if(years<10){
-   if(!Number.isFinite(deathDateDay)||priorBenefitsStatus==='unknown')return invalid('برای سابقه کمتر از ده سال، تاریخ دقیق فوت و وضعیت استفاده قبلی از تعهدات باید مشخص شود؛ تا احراز شرایط قانون مصوب ۱۳۹۲ مبلغی نمایش داده نمی‌شود.');
-   if(deathDateDay<Number(input.lawCutoffDay||0))return invalid('تاریخ فوت واردشده در بازه زمانی مورد شمول قانون تعیین تکلیف مصوب ۱۳۹۲ نیست؛ مسیر قانونی دیگری باید بررسی شود.');
-   if(priorBenefitsStatus==='used')return invalid('با اعلام استفاده قبلی از تعهدات، اثر آن بر استحقاق باید از شعبه تأمین اجتماعی احراز شود؛ محاسبه خودکار متوقف شد.');
+ var rows=[],notes=[],base,total=0;
+ if(deathCause==='work'){
+  if(!(pension>0))return invalid('در فوت ناشی از کار یا بیماری حرفه‌ای، سابقه بیمه شرط نیست؛ اما مبلغ مستمری استحقاقی باید از شعبه تأمین اجتماعی احراز و وارد شود.');
+  base=pension;
+  rows.push(moneyRow('مستمری استحقاقی تأییدشده متوفی',base));
+  notes.push('فوت ناشی از حادثه کار یا بیماری حرفه‌ای، بند ۴ ماده ۸۰؛ سابقه بیمه شرط نیست. علت فوت و مبلغ مستمری باید با تأیید سازمان احراز شود.');
+ }else if(years<1){
+  return{status:'ineligible',error:'در فوت غیرناشی از کار با کمتر از یک سال سابقه، شرایط عمومی ماده ۸۰ و قانون متناسب‌سازی زیر ده سال احراز نمی‌شود؛ استحقاق باید با شعبه بررسی شود.'};
+ }else if(years<10){
+  if(deathCause==='unknown')return invalid('برای سابقه کمتر از ده سال، ناشی از کار بودن یا نبودن فوت باید مشخص شود.');
+  if(standardEligibility==='eligible'){
+   if(!(pension>0))return invalid('شرایط بند ۳ ماده ۸۰ احراز شده است؛ مبلغ مستمری استحقاقی را از حکم یا شعبه وارد کنید.');
+   base=pension;
+   rows.push(moneyRow('مستمری استحقاقی تأییدشده متوفی',base));
+   notes.push('شرایط بند ۳ ماده ۸۰ به تأیید شعبه رسیده است؛ مبلغ مستمری استحقاقی از حکم/شعبه اخذ شود و سهم بازماندگان طبق ماده ۸۳ محاسبه می‌شود.');
+  }else if(standardEligibility==='ineligible'){
+   if(!Number.isFinite(deathDateDay)||!Number.isFinite(lawCutoffDay))return invalid('برای استفاده از قانون تعیین تکلیف سابقه زیر ده سال، تاریخ دقیق فوت لازم است.');
+   if(deathDateDay<lawCutoffDay)return invalid('تاریخ فوت پیش از ۱۳۷۶/۰۷/۲۷ است و در محدوده قانون تعیین تکلیف سابقه زیر ده سال قرار نمی‌گیرد.');
+   if(priorBenefitsStatus!=='not-used')return invalid('برای این مسیر باید عدم استفاده قبلی از تعهدات مرتبط تا ۱۳۹۲/۰۹/۱۱ احراز شود؛ در غیر این صورت محاسبه خودکار متوقف است.');
+   groups=groups.filter(function(g){return g.type==='spouse'||g.type==='child'||g.type==='orphan-child';});
+   if(!groups.length)return{status:'ineligible',error:'طبق تبصره ۱ قانون تعیین تکلیف مصوب ۱۳۹۲، مستمری متناسب با سنوات زیر ده سال برای همسر و فرزندان واجد شرایط است؛ برای والدین باید غرامت مقطوع و مقررات جداگانه بررسی شود.'};
+   if(!(avg>0&&minimum>0))return{status:'missing'};
+   base=Math.max(avg*years/30,minimum*years);
+   rows.push(moneyRow('متوسط مزد ماهانه در ۷۲۰ روز آخر',avg),textRow('سابقه بیمه‌پردازی',fa(years)+' سال'),moneyRow('مستمری پایه متناسب با سنوات',base));
+   notes.push('قانون تعیین تکلیف تأمین اجتماعی اشخاص دارای ده سال و کمتر سابقه، مصوب ۱۳۹۲: با احراز فقدان شرایط بند ۳ ماده ۸۰ و سایر شرایط زمانی، مستمری متناسب با سنوات برای همسر و فرزندان واجد شرایط محاسبه شد. حداقل متناسب با سنوات: حداقل مزد ماهانه × سنوات ÷ ۳۰.');
+   notes.push('والدین در این مسیر مشمول مستمری متناسب با سنوات نیستند؛ غرامت مقطوع احتمالی والدین باید جداگانه طبق بخشنامه و وضعیت تاریخ فوت بررسی شود.');
+  }else{
+   return invalid('برای سابقه یک تا ده سال، احراز یا عدم احراز شرایط بند ۳ ماده ۸۰ باید از شعبه تأمین اجتماعی مشخص شود؛ برنامه حدس نمی‌زند.');
   }
-  base=avg*years/30;
-  if(years<10)base=Math.max(base,minimum*30*years/30);
-  rows.push(moneyRow('متوسط مزد ماهانه در ۲۴ ماه آخر',avg),textRow('سابقه بیمه‌پردازی',fa(years)+' سال'),moneyRow('مستمری پایه متناسب با سنوات',base));
-  notes.push(years<10?'برای سابقه کمتر از ده سال، مستمری متناسب با سنوات برای همسر و فرزندان واجد شرایط طبق قانون تعیین تکلیف تأمین اجتماعی مصوب ۱۳۹۲ محاسبه شد؛ این مورد غرامت یک‌جای ماده ۸۰ نیست.':'برای سابقه ده تا بیست سال، مستمری به نسبت سنوات پرداخت حق بیمه و سهام ماده ۸۳ طبق تبصره ۳ ماده ۸۰ (اصلاحی ۱۴۰۳/۰۸/۰۲) محاسبه می‌شود.');
+ }else if(years<20){
+  if(!(avg>0&&minimum>0))return{status:'missing'};
+  base=Math.max(avg*years/30,minimum*years);
+  rows.push(moneyRow('متوسط مزد ماهانه در ۷۲۰ روز آخر',avg),textRow('سابقه بیمه‌پردازی',fa(years)+' سال'),moneyRow('مستمری پایه متناسب با سنوات',base));
+  notes.push('برای سابقه ده تا بیست سالِ فاقد شرایط بند ۳ ماده ۸۰، مستمری به نسبت سنوات و سهم‌های ماده ۸۳ برقرار می‌شود؛ حداقل متناسب با سنوات نیز اعمال شد. تبصره ۳ ماده ۸۰ اصلاحی ۱۴۰۳/۰۸/۰۲ و بخشنامه اجرایی.');
  }else{
-  if(!(pension>0))return{status:'missing'};
-  base=pension;rows.push(moneyRow('مستمری استحقاقی متوفی',pension));
-  notes.push('مستمری استحقاقی متوفی: اگر بازنشسته یا ازکارافتاده کلی بوده همان مستمری، و اگر در حال کار فوت کرده مستمری ازکارافتادگی کلی که برایش برقرار می‌شد. ماده ۸۳ تبصره.');
+  if(!(pension>0))return invalid('برای سابقه بیست سال و بیشتر در این مسیر، مبلغ مستمری استحقاقی متوفی را از حکم یا شعبه وارد کنید؛ محاسبه مستقل شرایط ماده ۸۰ نیازمند بررسی سوابق است.');
+  base=pension;
+  rows.push(moneyRow('مستمری استحقاقی تأییدشده متوفی',base));
+  notes.push('مبلغ مستمری استحقاقی متوفی از حکم یا شعبه وارد شده است؛ انطباق شرایط ماده ۸۰ و نحوه محاسبه باید با پرونده بیمه‌ای تأیید شود.');
  }
+ var sum=0;groups.forEach(function(g){sum+=g.each*g.count;});
+ var scale=sum>1?1/sum:1;
  groups.forEach(function(g){var each=base*g.each*scale;total+=each*g.count;rows.push(moneyRow(g.name+(g.count>1&&g.name.indexOf('همسر')<0?' - '+fa(g.count)+' نفر':''),each));});
  rows.push(moneyRow('جمع مستمری بازماندگان',total));
  if(sum>1)notes.push('جمع سهم‌ها از ۱۰۰ درصد بیشتر شد و سهم‌ها به نسبت کاهش داده شدند؛ ماده ۸۳.');
  rows.push(moneyRow('کمک هزینه کفن و دفن، بر مبنای حداقل مزد روز فوت',minimum*30));
- notes.push('سهم‌ها طبق ماده ۸۳: همسر ۵۰ درصد که بین همسران دائم مساوی تقسیم می‌شود، هر فرزند ۲۵ درصد و فرزند فاقد پدر و مادر ۵۰ درصد، پدر و مادر هر کدام ۲۰ درصد.','شرایط استحقاق همسر، فرزند و والدین طبق مواد ۸۱ و ۸۲ باید جداگانه احراز شود. برای سابقه کمتر از یک سال یا فوت ناشی از کار، مسیر قانونی خاص را بررسی کنید.');
+ notes.push('سهم‌ها طبق ماده ۸۳: همسر ۵۰ درصد که بین همسران دائم مساوی تقسیم می‌شود، هر فرزند ۲۵ درصد و فرزند فاقد پدر و مادر ۵۰ درصد، پدر و مادر هر کدام ۲۰ درصد.','شرایط استحقاق همسر، فرزند و والدین طبق مواد ۸۱ و ۸۲ باید جداگانه احراز شود.');
  return result(rows,notes,{shareTotal:sum>1?1:sum,scale:scale,totalMonthlyPension:total,baseMonthlyPension:base});
 }
 function calculateSickness(input){

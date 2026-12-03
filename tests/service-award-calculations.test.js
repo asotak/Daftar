@@ -15,4 +15,6 @@ assert.equal(r.eligible,true);assert.ok(Math.abs(r.amount-27500000)<1e-6);assert
 assert.equal(calculateServiceAward({reason:'m31',startDay:null,endDay:20,wage:1,addMonths}).status,'missing');
 assert.equal(calculateServiceAward({reason:'m31',startDay:30,endDay:20,wage:1,addMonths}).status,'invalid-range');
 assert.equal(calculateServiceAward({reason:'m27',startDay:0,endDay:359,wage:0,addMonths}).status,'missing');
+assert.equal(calculateServiceAward({reason:'m24',startDay:'bad',endDay:359,wage:30000000,addMonths}).status,'invalid');
+assert.equal(calculateServiceAward({reason:'m24',startDay:0,endDay:359,wage:-1,addMonths}).status,'invalid');
 console.log('Service award calculation regression tests passed.');

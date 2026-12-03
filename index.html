@@ -1100,11 +1100,11 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
     ['oth', 'سایر موارد - حد، قصاص و غیره']
   ];
   function appealFor(kind, value, title, court) {
-    var peace = /صلح/.test(String(court || '')), lim = peace ? (Number(arguments[4]) > 0 ? Number(arguments[4]) : 1000000000) : (DB.limit || 3000000), a, f, ay = null;
+    var peace = /صلح/.test(String(court || '')), peaceLimit = Number(arguments[4]) > 0 ? Number(arguments[4]) : 1000000000, lim = peace ? peaceLimit / 2 : (DB.limit || 3000000), a, f, ay = null;
     if (kind === 'غیرمالی') { a = 'همه احکام دعاوی غیرمالی قابل تجدیدنظر است - ماده ۳۳۱ بند ب.'; ay = true; }
     else if (!value) a = 'ارزش خواسته را وارد کنید تا بررسی شود.';
-    else if (value > lim) { a = 'ارزش بیش از ' + money(lim) + ' ریال است و حکم قابل تجدیدنظر است - ' + (peace ? 'ماده ۱۲ قانون شوراهای حل اختلاف؛ نصاب قابل تعدیل است و باید با تاریخ رأی تطبیق داده شود' : 'ماده ۳۳۱ بند الف آ.د.م') + '.'; ay = true; }
-    else { a = 'ارزش تا ' + money(lim) + ' ریال است و از نصاب مالی تجدیدنظر عبور نمی‌کند؛ قابلیت اعتراض باید با نوع رأی و مرجع صادرکننده تطبیق شود.'; ay = false; }
+    else if (value > lim) { a = peace ? ('ارزش بیش از نصف نصاب صلاحیت دادگاه صلح (' + money(lim) + ' ریال) است و حکم قابل تجدیدنظر است - تبصره ۵ ماده ۱۲ قانون شوراهای حل اختلاف؛ نصاب صلاحیت قابل تعدیل است و باید با تاریخ رأی تطبیق داده شود.') : ('ارزش بیش از ' + money(lim) + ' ریال است و حکم قابل تجدیدنظر است - ماده ۳۳۱ بند الف آ.د.م.'); ay = true; }
+    else { a = peace ? ('ارزش تا نصف نصاب صلاحیت دادگاه صلح (' + money(lim) + ' ریال) است و از حد مالی تجدیدنظر عبور نمی‌کند؛ سایر جهات قانونی اعتراض باید جداگانه بررسی شود.') : ('ارزش تا ' + money(lim) + ' ریال است و از نصاب مالی تجدیدنظر عبور نمی‌کند؛ قابلیت اعتراض باید با نوع رأی و مرجع صادرکننده تطبیق شود.'); ay = false; }
     var fy = /طلاق|نکاح|نسب|حجر|وقف/.test(title || '');
     f = fy ? 'رأی تجدیدنظر استان می‌تواند قابل فرجام باشد - ماده ۳۶۸ بند الف، با استثناهای ماده ۳۶۹.' : 'در متن ماده ۳۶۸ برای این نوع خواسته فرجام پیش‌بینی نشده است، مگر در موارد خاص دیگر که باید جداگانه بررسی شود.';
     return { a: a, ay: ay, f: f, fy: fy };
@@ -1430,7 +1430,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
   function calcBikari() {
     return renderSocialInsurance(DaftarSocialInsuranceCalculations.calculateUnemployment({
       minimumDailyWage: labCfg().minR, insuredMonths: parseNum(lv('b-hist')),
-      married: lv('b-mar', '0') === '1', dependents: Math.min(parseNum(lv('b-dep')), 4),
+      married: lv('b-mar', '0') === '1', dependents: parseNum(lv('b-dep')),
       usedMonths: parseNum(lv('b-used')), averageDailyWage: parseNum(lv('b-avg')),
       last90Total: parseNum(lv('b-tot')), workDays: parseNum(lv('b-days', '90')) || 90,
       age: parseNum(lv('b-age')), retirementAge: parseNum(lv('b-retire-age')), male: lv('b-sex','m') === 'm'
@@ -1456,6 +1456,7 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
       minimumDailyWage: parseNum(lv('v-min')) || labCfg().minR, deceasedPension: parseNum(lv('v-pen')),
       averageMonthlyWage: parseNum(lv('v-avg')), deathDateDay: D.parse(lv('v-deathdate')),
       lawCutoffDay: D.parse('۱۳۷۶/۰۷/۲۷'), priorBenefitsStatus: lv('v-prior','unknown'),
+      deathCause: lv('v-cause','unknown'), standardEligibility: lv('v-standard','unknown'),
       spouses: parseNum(lv('v-sp')), children: parseNum(lv('v-ch')),
       orphanChildren: parseNum(lv('v-orph')), father: lv('v-fa', '0') === '1',
       mother: lv('v-mo', '0') === '1', years: parseNum(lv('v-yrs'))
@@ -1554,9 +1555,11 @@ button[data-act*="finance"] .tool-icon,button[data-act*="finance"] .action-icon{
         '<div class="two">' + li('d-last10','سال‌های دارای سابقه بیمه در ده سال قبل') + li('d-lastyear','روزهای پرداخت حق بیمه در سال آخر') + '</div>' +
         ls('d-dep', 'همسر، فرزند، پدر یا مادر تحت تکفل دارد', YN) + li('d-min', 'حداقل مستمری، اختیاری - ریال');
     } else if (m === 'surv') {
-      h += '<div class="two">' + li('v-yrs','سابقه پرداخت حق بیمه متوفی - سال') + li('v-avg','متوسط مزد ماهانه در ۲۴ ماه آخر - ریال') + '</div>' +
+      h += '<div class="two">' + li('v-yrs','سابقه پرداخت حق بیمه متوفی - سال') + li('v-avg','متوسط مزد ماهانه در ۷۲۰ روز آخر - ریال') + '</div>' +
         li('v-deathdate','تاریخ دقیق فوت متوفی - برای سابقه کمتر از ده سال','','inputmode="numeric" placeholder="۱۳۷۶/۰۷/۲۷"') +
-        ls('v-prior','وضعیت استفاده قبلی از تعهدات مرتبط',[['unknown','نامشخص'],['not-used','استفاده نشده'],['used','استفاده شده؛ نیازمند بررسی شعبه']]) + li('v-min','حداقل مزد روزانه در سال فوت - ریال',String(c.minR)) + li('v-pen','مستمری استحقاقی متوفی در صورت بازنشستگی/ازکارافتادگی - ریال در ماه') +
+        ls('v-cause','علت فوت متوفی',[['unknown','نامشخص'],['work','حادثه ناشی از کار یا بیماری حرفه‌ای، با تأیید'],['other','سایر موارد']]) +
+        ls('v-standard','وضعیت شرایط بند ۳ ماده ۸۰ در سابقه ۱ تا ۱۰ سال',[['unknown','نامشخص - نیازمند استعلام'],['eligible','واجد شرایط، تأییدشده توسط شعبه'],['ineligible','فاقد شرایط، تأییدشده توسط شعبه']]) +
+        ls('v-prior','استفاده از تعهدات مرتبط تا ۱۳۹۲/۰۹/۱۱',[['unknown','نامشخص'],['not-used','استفاده نشده'],['used','استفاده شده؛ نیازمند بررسی شعبه']]) + li('v-min','حداقل مزد روزانه در سال فوت - ریال',String(c.minR)) + li('v-pen','مستمری استحقاقی تأییدشده متوفی - ریال در ماه') +
         '<div class="two">' + li('v-sp', 'تعداد همسر دائم') + li('v-ch', 'تعداد فرزند واجد شرایط') + '</div>' +
         '<div class="two">' + li('v-orph', 'از فرزندان، فاقد پدر و مادر') + '<div></div></div>' +
         '<div class="two">' + ls('v-fa', 'پدر', [['0', 'ندارد'], ['1', 'دارد']]) + ls('v-mo', 'مادر', [['0', 'ندارد'], ['1', 'دارد']]) + '</div>';

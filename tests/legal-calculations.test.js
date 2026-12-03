@@ -32,11 +32,15 @@ assert.equal(appealContext.appealFor('مالی',3000000,'طلب','دادگاه �
 assert.equal(appealContext.appealFor('مالی',3000001,'طلب','دادگاه عمومی حقوقی').ay,true);
 assert.equal(appealContext.appealFor('مالی',500000000,'طلب','دادگاه صلح').ay,false);
 assert.equal(appealContext.appealFor('مالی',500000001,'طلب','دادگاه صلح').ay,true);
+assert.equal(appealContext.appealFor('مالی',1000000000,'طلب','دادگاه صلح',2000000000).ay,false);
+assert.equal(appealContext.appealFor('مالی',1000000001,'طلب','دادگاه صلح',2000000000).ay,true);
 const deadlineSource=index.match(/function calcRule\(rule, start, res, customDays, closedDays\) \{[\s\S]*?\n  \}/);
 assert.ok(deadlineSource,'deadline calculation function should be present');
 const deadlineContext={D:{weekday:d=>d%7,addMonths:(d,m)=>d+m*30}};
 vm.runInNewContext(deadlineSource[0]+';this.calcRule=calcRule;',deadlineContext);
 const deadline=deadlineContext.calcRule({inn:{d:6},shift:true},0,'in',0,[7]);
 assert.equal(deadline.raw,6);assert.equal(deadline.end,8);assert.equal(deadline.shifted,true);
+const fixedExpiry=deadlineContext.calcRule({inn:{d:6},shift:false},0,'in',0,[6]);
+assert.equal(fixedExpiry.raw,6);assert.equal(fixedExpiry.end,6);assert.equal(fixedExpiry.shifted,false);assert.equal(fixedExpiry.closed,true);
 
 console.log('Legal calculation regression tests passed.');
