@@ -14,7 +14,7 @@ function calculateUnemployment(input){
  var age=n(input.age),male=input.male!==false;
  if(!(min>0&&avg>0))return{status:'missing'};
  if(hist<0||used<0||age<0)return invalid('سابقه، ماه‌های استفاده‌شده و سن نمی‌توانند منفی باشند.');
- if(avg<min)return invalid('متوسط مزد روزانه واردشده از حداقل مزد قانونی کمتر است؛ ورودی را با لیست بیمه و روزهای کار بررسی کنید. به‌علت تعارض کف و سقف قانونی، عدد قطعی محاسبه نشد.');
+ if(avg<min||avg*.8<min)return invalid('با ورودی‌های فعلی، کف حداقل مزد از سقف ۸۰ درصد متوسط مزد بیشتر می‌شود یا متوسط مزد از حداقل مزد کمتر است؛ ورودی را با لیست بیمه و روزهای کار بررسی کنید. به‌علت تعارض دو حد قانونی، عدد قطعی محاسبه نشد.');
  var brackets=[[6,24,6,12],[25,120,12,18],[121,180,18,26],[181,240,26,36],[241,99999,36,50]],bracket=null;
  brackets.forEach(function(r){if(hist>=r[0]&&hist<=r[1])bracket=r;});
  var base=avg*.55,add=dependents*.1*min,sum=base+add,cap=avg*.8,benefit=Math.max(min,Math.min(sum,cap));
