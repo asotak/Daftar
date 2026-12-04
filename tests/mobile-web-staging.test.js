@@ -25,7 +25,7 @@ test('mobile staging includes the current web app, legal engines and native brid
   const stagedHtml = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
   assert.doesNotMatch(stagedHtml, /manifest\.webmanifest/);
   assert.doesNotMatch(stagedHtml, /serviceWorker\.register/);
-  assert.match(stagedHtml, /google-drive-native-plugin\\.js/);
+  assert.match(stagedHtml, /google-drive-native-plugin\.js/);
   assert.match(stagedHtml, /SAMISA/);
 });
 
