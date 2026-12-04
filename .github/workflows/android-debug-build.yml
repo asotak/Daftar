@@ -58,7 +58,7 @@ jobs:
           print(f"Configured Android versionCode={version_code}, versionName={version_name}")
           PY
       - name: Configure stable signing keystore
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/android/rebase-current-web-2026-12-04'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -108,7 +108,7 @@ jobs:
           print("Configured debug APK to use the repository keystore")
           PY
       - name: Build stable-signed test APK
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/android/rebase-current-web-2026-12-04'
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/daftar-signing-keystore.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -116,13 +116,22 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: cd android && ./gradlew assembleDebug
       - name: Build unsigned debug APK for validation
-        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+        if: github.event_name != 'push' || github.ref != 'refs/heads/android/rebase-current-web-2026-12-04'
         run: cd android && ./gradlew assembleDebug
       - name: Verify APK signing certificate
+        env:
+          EXPECTED_CERT_SHA1: 1b5396db8b23506d5dd9d669d314bbc25b3a47fb
         run: |
           set -euo pipefail
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$BUILD_TOOLS/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
+          CERT_INFO="$("$BUILD_TOOLS/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk)"
+          printf '%s\\n' "$CERT_INFO"
+          ACTUAL_CERT_SHA1="$(printf '%s\\n' "$CERT_INFO" | sed -n 's/.*SHA-1 digest: *//p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL_CERT_SHA1" = "$EXPECTED_CERT_SHA1" || {
+            echo "APK certificate does not match the previously registered Daftar signing key."
+            exit 1
+          }
+          echo "Verified: APK uses the original Daftar signing certificate."
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
