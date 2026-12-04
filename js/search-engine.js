@@ -57,7 +57,16 @@
       search: function (query, searchOptions) {
         searchOptions = searchOptions || {};
         var terms = tokenize(query);
-        if (!terms.length) return docs.map(function (doc) { return { id: doc.id, record: doc.record, score: 0 }; });
+        if (!terms.length) {
+          var emptyResults = docs.map(function (doc) {
+            return { id: doc.id, record: doc.record, score: 0 };
+          });
+          var emptyLimit = searchOptions.limit;
+          if (Number.isFinite(emptyLimit) && emptyLimit >= 0) {
+            emptyResults = emptyResults.slice(0, emptyLimit);
+          }
+          return emptyResults;
+        }
         var results = [];
         docs.forEach(function (doc) {
           var score = 0;
