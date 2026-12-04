@@ -28,7 +28,14 @@ function build() {
   fs.cpSync(path.join(root, 'js'), path.join(output, 'js'), { recursive: true });
   const htmlPath = path.join(output, 'index.html');
   fs.writeFileSync(htmlPath, prepareHtml(fs.readFileSync(htmlPath, 'utf8')));
-  esbuild.buildSync({ entryPoints: [path.join(root, 'js', 'google-drive-native-plugin-entry.js')], outfile: path.join(output, 'js', 'google-drive-native-plugin.js'), bundle: true, platform: 'browser', format: 'iife', target: ['es2020'] });
+  esbuild.buildSync({
+    entryPoints: [path.join(root, 'js', 'google-drive-native-plugin-entry.js')],
+    outfile: path.join(output, 'js', 'google-drive-native-plugin.js'),
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    target: ['es2020']
+  });
   console.log('Prepared Capacitor web assets at mobile/www');
 }
 

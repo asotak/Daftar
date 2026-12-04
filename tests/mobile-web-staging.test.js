@@ -12,14 +12,32 @@ test('mobile staging removes PWA manifest and service worker registration only',
   assert.match(transformed, /<head>/);
 });
 
-test('mobile asset staging copies entry point, JS modules and icons', () => {
+test('mobile staging includes the current web app, legal engines and native bridge', () => {
   build();
   const expected = [
     'index.html', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
-    'js/google-drive-auth.js', 'js/document-file-store.js', 'js/backup-crypto.js', 'js/google-drive-native-plugin.js'
+    'js/google-drive-auth.js', 'js/document-file-store.js', 'js/backup-crypto.js',
+    'js/google-drive-native-plugin.js', 'js/legal-calculations.js',
+    'js/labor-calculations.js', 'js/social-insurance-calculations.js',
+    'js/service-award-calculations.js'
   ];
   for (const relative of expected) assert.ok(fs.existsSync(path.join(output, relative)), relative);
   const stagedHtml = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
   assert.doesNotMatch(stagedHtml, /manifest\.webmanifest/);
   assert.doesNotMatch(stagedHtml, /serviceWorker\.register/);
+  assert.match(stagedHtml, /google-drive-native-plugin\.js/);
+  assert.match(stagedHtml, /SAMISA/);
+});
+
+test('staged legal calculation engines are byte-for-byte identical to web sources', () => {
+  for (const relative of [
+    'js/legal-calculations.js', 'js/labor-calculations.js',
+    'js/social-insurance-calculations.js', 'js/service-award-calculations.js'
+  ]) {
+    assert.equal(
+      fs.readFileSync(path.join(output, relative), 'utf8'),
+      fs.readFileSync(path.join(__dirname, '..', relative), 'utf8'),
+      relative
+    );
+  }
 });
