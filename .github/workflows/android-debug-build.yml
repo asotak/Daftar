@@ -34,7 +34,7 @@ jobs:
         run: npx cap sync android
       - name: Set test build version
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: \${{ github.run_number }}
           VERSION_NAME: 42613-1.0.29
         run: |
           python3 - <<'PY'
@@ -47,12 +47,12 @@ jobs:
           version_code = int(os.environ["VERSION_CODE"])
           if version_code < 1:
               raise SystemExit("Android versionCode must be positive")
-          source, count = re.subn(r"(\\bversionCode\\s+)\\d+", rf"\\g<1>{version_code}", source, count=1)
+          source, count = re.subn(r"(\bversionCode\s+)\d+", rf"\g<1>{version_code}", source, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionCode")
           version_name = os.environ["VERSION_NAME"]
           source, count = re.subn(
-              r'(\\bversionName\\s+)[\\"\\'][^\\"\\']+[\\"\\']',
+              r"(\\bversionName\\s+)[\"'][^\"']+[\"']",
               lambda match: match.group(1) + '"' + version_name + '"',
               source,
               count=1
