@@ -115,10 +115,11 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: cd android && ./gradlew assembleDebug
-      - name: Build unsigned debug APK for validation
+      - name: Build PR validation APK with GitHub debug key
         if: github.event_name != 'push' || github.ref != 'refs/heads/android/rebase-current-web-2026-12-04'
         run: cd android && ./gradlew assembleDebug
-      - name: Verify APK signing certificate
+      - name: Verify original Daftar signing certificate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/android/rebase-current-web-2026-12-04'
         env:
           EXPECTED_CERT_SHA1: 1b5396db8b23506d5dd9d669d314bbc25b3a47fb
         run: |
@@ -138,4 +139,3 @@ jobs:
           name: daftar-android-debug-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
-
