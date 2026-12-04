@@ -26,13 +26,13 @@ jobs:
           java-version: 21
       - name: Install npm packages
         run: npm ci
-      - name: Stage current web assets
+      - name: Stage mobile assets
         run: npm run mobile:stage
-      - name: Generate temporary Android project
+      - name: Generate Android project (temporary CI scaffold)
         run: npx cap add android
-      - name: Sync current app into Android
+      - name: Sync staged app into Android
         run: npx cap sync android
-      - name: Set test build version
+      - name: Set Android version code
         env:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 42613-1.0.29
@@ -45,21 +45,80 @@ jobs:
           path = Path("android/app/build.gradle")
           source = path.read_text()
           version_code = int(os.environ["VERSION_CODE"])
-          if version_code < 1:
-              raise SystemExit("Android versionCode must be positive")
+          if not re.search(r"\bversionCode\s+\d+", source):
+              raise SystemExit("Could not find versionCode in generated app/build.gradle")
           source, count = re.subn(r"(\bversionCode\s+)\d+", rf"\g<1>{version_code}", source, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionCode")
           version_name = os.environ["VERSION_NAME"]
-          source, count = re.subn(r"(\bversionName\s+)[\"'][^\"']+[\"']", lambda match: match.group(1) + '"' + version_name + '"', source, count=1)
-          if count != 1:
+          source, name_count = re.subn(r'(\bversionName\s+)[\"\'][^\"\']+[\"\']', lambda m: m.group(1) + '"' + version_name + '"', source, count=1)
+          if name_count != 1:
               raise SystemExit("Could not set Android versionName")
           path.write_text(source)
-          print(f"Configured test build versionCode={version_code}, versionName={version_name}")
+          print(f"Configured Android versionCode={version_code}, versionName={version_name}")
           PY
-      - name: Build debug APK for device testing
+      - name: Configure stable signing keystore
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/daftar-signing-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          test -s "$ANDROID_KEYSTORE_FILE"
+          keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_FILE=$ANDROID_KEYSTORE_FILE" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          android_match = re.search(r"\bandroid\s*\{", source)
+          build_types_match = re.search(r"\bbuildTypes\s*\{", source)
+          if not android_match or not build_types_match:
+              raise SystemExit("Could not find android/buildTypes blocks in generated Gradle file")
+          signing = """
+              signingConfigs {
+                  daftarStable {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          """
+          source = source[:build_types_match.start()] + signing + "\n" + source[build_types_match.start():]
+          build_types_match = re.search(r"\bbuildTypes\s*\{", source)
+          insertion = build_types_match.end()
+          source = source[:insertion] + """
+                  debug {
+                      signingConfig signingConfigs.daftarStable
+                  }
+          """ + source[insertion:]
+          path.write_text(source)
+          print("Configured debug APK to use the repository keystore")
+          PY
+      - name: Build stable-signed test APK
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/daftar-signing-keystore.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: cd android && ./gradlew assembleDebug
-      - name: Verify APK signature
+      - name: Build pull-request APK without repository secrets
+        if: github.event_name == 'pull_request'
+        run: cd android && ./gradlew assembleDebug
+      - name: Verify APK signing certificate
         run: |
           set -euo pipefail
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
@@ -70,3 +129,4 @@ jobs:
           name: daftar-android-debug-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+
