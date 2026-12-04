@@ -58,7 +58,7 @@ jobs:
           print(f"Configured Android versionCode={version_code}, versionName={version_name}")
           PY
       - name: Configure stable signing keystore
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -108,15 +108,15 @@ jobs:
           print("Configured debug APK to use the repository keystore")
           PY
       - name: Build stable-signed test APK
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/daftar-signing-keystore.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: cd android && ./gradlew assembleDebug
-      - name: Build pull-request APK without repository secrets
-        if: github.event_name == 'pull_request'
+      - name: Build unsigned debug APK for validation
+        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
         run: cd android && ./gradlew assembleDebug
       - name: Verify APK signing certificate
         run: |
