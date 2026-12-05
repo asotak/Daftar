@@ -522,6 +522,21 @@ input[type=file]::file-selector-button{font:inherit;font-size:13px;padding:8px 1
 :root[data-theme="dark"] .brand-profile-card .brand-group,
 :root[data-theme="dark"] .brand-profile-card .brand-product-caption{color:#c0c8d3}
 
+
+/* Final cascade overrides for compact profile layout */
+#app .brand-profile-card{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;justify-items:stretch;gap:5px 14px;padding:12px!important}
+#app .brand-profile-card .brand-founder-photo{grid-column:1;grid-row:1 / span 10;width:104px;height:136px;max-height:136px;object-fit:cover;object-position:center top;border-radius:8px;margin:0}
+#app .brand-profile-card .brand-founder-name,#app .brand-profile-card .brand-founder-role,#app .brand-profile-card p,#app .brand-profile-card .brand-lily,#app .brand-profile-card .brand-parent,#app .brand-profile-card .brand-group,#app .brand-profile-card .brand-product,#app .brand-profile-card .brand-product-caption,#app .brand-profile-card .brand-asotak-row,#app .brand-profile-card .brand-founder-caption{grid-column:2;justify-self:start;text-align:right}
+#app .brand-profile-card .brand-divider{display:none}
+#app .brand-profile-card .brand-lily{width:22px;height:22px;margin:0}
+#app .brand-profile-card .brand-parent{font-size:19px;line-height:1.1;letter-spacing:2px}
+#app .brand-profile-card .brand-product{font-size:16px;line-height:1.1}
+#app .brand-profile-card .brand-product-caption,#app .brand-profile-card .brand-founder-caption{font-size:9px}
+#app .brand-profile-card .brand-cactus{width:18px;height:24px}
+#app .brand-profile-card .brand-asotak{font-size:14px}
+#app .brand-profile-card .brand-founder-name{font-size:16px}
+#app .brand-profile-card .brand-founder-role{font-size:12px}
+@media(max-width:480px){#app .brand-profile-card{grid-template-columns:82px minmax(0,1fr);gap:4px 10px;padding:10px!important}#app .brand-profile-card .brand-founder-photo{width:82px;height:112px;max-height:112px}#app .brand-profile-card .brand-founder-name{font-size:15px}#app .brand-profile-card .brand-founder-role{font-size:11px}#app .brand-profile-card .brand-founder-caption{font-size:8px}}
 </style>
 </head>
 <body>
