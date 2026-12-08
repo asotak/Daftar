@@ -21,6 +21,9 @@ var index = Search.createIndex([
 assert.deepEqual(index.search('علی کیفری').map(function (x) { return x.id; }), ['b']);
 assert.equal(index.search('حقوقی', { limit: 1 })[0].id, 'a');
 assert.equal(index.search('حقوقی', { limit: 0 }).length, 0);
+// Empty queries still return all records by default, but must honor an explicit limit.
+assert.deepEqual(index.search('', { limit: 1 }).map(function (x) { return x.id; }), ['a']);
+assert.equal(index.search('   ', { limit: 0 }).length, 0);
 
 // Global search creates category-specific, read-only records from legacy case objects.
 var cases = [{
