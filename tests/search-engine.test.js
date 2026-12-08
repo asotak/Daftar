@@ -61,4 +61,15 @@ assert.equal(GlobalSearch.search(cases, '۱۴۰۵ ۱۲۳')[0].kind, 'پروند�
 assert.equal(GlobalSearch.search(cases, 'عبارت ناموجود').length, 0);
 assert.deepEqual(cases, JSON.parse(original), 'search must not mutate saved case data');
 
+// Malformed optional collections must not break indexing or search.
+var malformed = [
+  null,
+  { id: 'bad1', title: 'پرونده ناقص', claims: null, parties: 'not-an-array', docs: { name: 'غیرمعتبر' } },
+  { id: 'bad2', title: 'پرونده دارای رکورد ناقص', notes: [null, false, { id: 'n2', text: 'یادداشت سالم' }], sessions: [null], deadlines: 'invalid' }
+];
+assert.doesNotThrow(function () { GlobalSearch.createRecords(malformed); });
+assert.equal(GlobalSearch.search(malformed, 'یادداشت سالم')[0].kind, 'یادداشت');
+assert.equal(GlobalSearch.search(malformed, 'پرونده ناقص')[0].kind, 'پرونده');
+
+
 console.log('Daftar Search Engine: all tests passed');
