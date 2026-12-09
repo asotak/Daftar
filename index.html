@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#1f4a8a">
 <link rel="icon" href="icon-192.png?v=3">
 <link rel="apple-touch-icon" href="icon-192.png?v=3">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دفتر پرونده‌ها</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
@@ -555,6 +556,8 @@ input[type=file]::file-selector-button{font:inherit;font-size:13px;padding:8px 1
 <script src="js/date-utils.js"></script>
 <script src="js/search-engine.js"></script>
 <script src="js/global-search.js"></script>
+<script src="js/conflict-check.js"></script>
+<script src="js/ics-export.js"></script>
 <script src="js/case-store.js"></script>
 <script src="js/case-repository.js"></script>
 <script src="js/party-repository.js"></script>
@@ -976,11 +979,12 @@ input[type=file]::file-selector-button{font:inherit;font-size:13px;padding:8px 1
   var stPill = function (c) { var k = stateOf(c); return '<span class="pill st-' + STCLS[k] + '">' + k + '</span>'; };
   function logChange(c, text) { DaftarCaseItemRepository.add(c.log, { id: uid(), date: today(), text: text }); }
   function sameName(a, b) { a = normT(a).replace(/\s/g, ''); b = normT(b).replace(/\s/g, ''); return a.length >= 3 && a === b; }
-  function elsewhere(name, c) {
+  function elsewhere(name, c, nid) {
+    if (window.DaftarConflictCheck) return window.DaftarConflictCheck.check(DB.cases, { name: name, nid: nid }, c.id).map(function (m) { return m.caseTitle + ' - ' + m.role + (m.matchedBy === 'nid' ? ' (کد ملی یکسان)' : ''); });
     var r = [];
     DB.cases.forEach(function (o) {
       if (o.id === c.id) return;
-      var hit = sameName(o.title, name) ? 'موکل' : sameName(o.opponent, name) ? 'طرف مقابل' : (o.parties.filter(function (x) { return sameName(x.name, name); })[0] || {}).role;
+      var hit = sameName(o.title, name) ? 'موکل' : sameName(o.opponent, name) ? 'طرف مقابل' : ((o.parties || []).filter(function (x) { return x && sameName(x.name, name); })[0] || {}).role;
       if (hit) r.push((o.title || 'بدون نام') + ' - ' + hit);
     });
     return r;
@@ -1374,7 +1378,7 @@ input[type=file]::file-selector-button{font:inherit;font-size:13px;padding:8px 1
       h += '<section class="card"><h2>طرفین پرونده</h2><div class="item static"><span class="t">' + esc(c.title || 'بدون نام') + '</span><span class="pill acc">موکل ما</span><span class="s">از تب اطلاعات - ' + esc(c.phone || 'بدون تلفن') + '</span></div>' +
         (c.opponent ? '<div class="item static"><span class="t">' + esc(c.opponent) + '</span><span class="pill">طرف مقابل</span><span class="s">از تب اطلاعات</span></div>' : '') +
         c.parties.map(function (x) {
-          var el = elsewhere(x.name, c);
+          var el = elsewhere(x.name, c, x.nid);
           return '<div class="item static"><span class="t">' + esc(x.name) + '</span><span class="pills"><span class="pill">' + esc(x.role) + '</span>' + (x.ours ? '<span class="pill acc">موکل ما</span>' : '') + '</span>' +
             '<span class="s">' + [x.phone && ('تلفن ' + fa(x.phone)), x.nid && ('کد ملی ' + fa(x.nid)), x.note].filter(Boolean).map(esc).join(' - ') + (el.length ? '<br><b style="color:var(--warn)">در پرونده دیگر هم آمده: ' + esc(el.join('، ')) + '</b>' : '') + '</span>' +
             '<span class="btns" style="grid-column:1/-1"><button class="btn sm danger" data-act="rm" data-l="parties" data-id="' + x.id + '">حذف</button></span></div>';
@@ -1952,6 +1956,7 @@ input[type=file]::file-selector-button{font:inherit;font-size:13px;padding:8px 1
     if(kind==='finance')rows.sort(function(a,b){return Number(b.x.date||0)-Number(a.x.date||0);});
     var h='<div class="top"><div><h1>'+labels[kind][0]+'</h1><p class="muted" style="margin:5px 0 0">'+labels[kind][1]+'؛ برای ویرایش، پرونده مرتبط را باز کنید.</p></div><span class="pill acc">'+fa(rows.length)+' مورد</span></div>';
     h+=workspaceAddForm(kind);
+    if(kind==='deadlines'&&rows.length)h+='<div class="btns" style="margin-bottom:12px"><button class="btn" data-act="ics-export">خروجی تقویم مهلت‌های باز (ICS)</button></div>';
     if(kind==='finance'){var income=rows.filter(function(r){return r.type==='دریافتی';}).reduce(function(n,r){return n+r.amount;},0),expense=rows.filter(function(r){return r.type==='هزینه';}).reduce(function(n,r){return n+r.amount;},0);h+='<section class="workspace-summary"><div><span>خالص ثبت‌شده</span><strong>'+money(income-expense)+'</strong><small>ریال</small></div><div><span>دریافتی</span><strong>'+money(income)+'</strong></div><div><span>هزینه</span><strong>'+money(expense)+'</strong></div></section>';}
     if(!rows.length)return h+'<section class="card empty">هنوز موردی در این بخش ثبت نشده است. این صفحه اطلاعات را از پرونده‌های موجود می‌خواند.</section>';
     return h+'<section class="card workspace-list">'+rows.map(function(r){var right=kind==='finance'?'<span class="pill '+(r.type==='دریافتی'?'ok':'warn')+'">'+r.type+'</span><strong>'+money(r.amount)+' ریال</strong>':'<span class="pill">'+esc(r.meta||'—')+'</span>';return '<article class="workspace-row"><div class="workspace-row-main"><strong>'+esc(r.title)+'</strong><span>'+esc(r.c.title)+'</span><small>'+esc(r.meta||'')+'</small></div><div class="workspace-row-side">'+right+'<button class="btn sm" data-act="open-workcase" data-id="'+esc(r.c.id)+'">مشاهده پرونده</button></div></article>';}).join('')+'</section>';
@@ -2180,6 +2185,16 @@ input[type=file]::file-selector-button{font:inherit;font-size:13px;padding:8px 1
     else if (a === 'sub') { ui.sub = b.getAttribute('data-s'); ui.confirm = ''; render(); }
     
 
+    else if (a === 'ics-export') {
+      var evs = [];
+      DB.cases.forEach(function (cc) { (cc.deadlines || []).forEach(function (d) { if (!d.done && Number.isFinite(Number(d.end))) evs.push({ uid: 'daftar-' + cc.id + '-' + d.id, title: (d.title || 'مهلت') + ' - ' + (cc.title || 'پرونده بدون نام'), endJdn: Number(d.end), description: [d.ref, d.note].filter(Boolean).join(' - ') }); }); });
+      if (window.DaftarIcsExport && evs.length) {
+        var icsUrl = URL.createObjectURL(new Blob([window.DaftarIcsExport.buildIcs(evs)], { type: 'text/calendar' }));
+        var icsLink = document.createElement('a'); icsLink.href = icsUrl; icsLink.download = 'daftar-deadlines.ics';
+        document.body.appendChild(icsLink); icsLink.click(); icsLink.remove();
+        setTimeout(function () { URL.revokeObjectURL(icsUrl); }, 4000);
+      }
+    }
     else if (a === 'workspace-add') {
       var wk=b.getAttribute('data-kind'), wc=cById((document.getElementById('ws-case')||{}).value);
       if(!wc)return toast('ابتدا پرونده مرتبط را انتخاب کنید');
