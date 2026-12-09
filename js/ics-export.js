@@ -15,16 +15,44 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function dateStamp(jdn) {
     var g = jdnToGregorian(jdn);
-    return g.gy + pad(g.gm) + pad(g.gd);
+    return ('000' + g.gy).slice(-4) + pad(g.gm) + pad(g.gd);
   }
   function escText(v) {
     return String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/;/g, '\\;')
       .replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
   }
+  /* Explicit validation: only a positive integer Julian day number is a date.
+     null/''/booleans/strings must never coerce to 0 and pass as a valid date. */
+  function isValidJdn(v) {
+    if (typeof v !== 'number' || !Number.isFinite(v) || Math.floor(v) !== v || v <= 0) return false;
+    var g = jdnToGregorian(v);
+    return g.gy >= 1 && g.gy <= 9999 && g.gm >= 1 && g.gm <= 12 && g.gd >= 1 && g.gd <= 31;
+  }
+  function utf8Bytes(codePoint) {
+    return codePoint <= 0x7f ? 1 : codePoint <= 0x7ff ? 2 : codePoint <= 0xffff ? 3 : 4;
+  }
+  /* RFC 5545 folding: physical lines max 75 octets (UTF-8 bytes), continuation
+     lines start with one space (counted in the 75). Never split a character. */
   function fold(line) {
     var out = [];
-    while (line.length > 73) { out.push(line.slice(0, 73)); line = ' ' + line.slice(73); }
-    out.push(line);
+    var cur = '';
+    var curBytes = 0;
+    var limit = 75;
+    for (var i = 0; i < line.length;) {
+      var cp = line.codePointAt(i);
+      var ch = String.fromCodePoint(cp);
+      var b = utf8Bytes(cp);
+      if (curBytes + b > limit) {
+        out.push(cur);
+        cur = ' ';
+        curBytes = 1;
+        limit = 75;
+      }
+      cur += ch;
+      curBytes += b;
+      i += ch.length;
+    }
+    out.push(cur);
     return out.join('\r\n');
   }
   /* events: [{uid, title, endJdn, description}] -> ICS string with a 1-day-before alarm. */
@@ -32,8 +60,8 @@
     var stamp = (now instanceof Date ? now : new Date()).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
     var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Daftar//Deadlines//FA', 'CALSCALE:GREGORIAN'];
     (Array.isArray(events) ? events : []).forEach(function (e) {
-      if (!e || !Number.isFinite(Number(e.endJdn))) return;
-      var end = Number(e.endJdn);
+      if (!e || !isValidJdn(e.endJdn)) return;
+      var end = e.endJdn;
       lines.push('BEGIN:VEVENT');
       lines.push('UID:' + escText(e.uid || ('daftar-' + end)));
       lines.push('DTSTAMP:' + stamp);
@@ -48,7 +76,7 @@
     lines.push('END:VCALENDAR');
     return lines.join('\r\n') + '\r\n';
   }
-  var api = { buildIcs: buildIcs, jdnToGregorian: jdnToGregorian };
+  var api = { buildIcs: buildIcs, jdnToGregorian: jdnToGregorian, isValidJdn: isValidJdn };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DaftarIcsExport = api;
 })(typeof window !== 'undefined' ? window : globalThis);
