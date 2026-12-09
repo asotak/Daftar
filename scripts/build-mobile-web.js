@@ -4,7 +4,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'mobile', 'www');
 
-const files = ['index.html', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const files = ['index.html', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'assets/logo-splash.svg', 'assets/app-icon.svg', 'assets/app-icon-maskable.svg'];
 const esbuild = require('esbuild');
 
 function copyFile(relative) {

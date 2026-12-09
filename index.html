@@ -2,10 +2,10 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <meta name="theme-color" content="#13294b">
-<link rel="icon" href="icon-192.png?v=3">
-<link rel="apple-touch-icon" href="icon-192.png?v=3">
+<link rel="icon" type="image/svg+xml" href="assets/app-icon.svg?v=4">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon.svg?v=4">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دفتر پرونده‌ها</title>
@@ -596,9 +596,16 @@ h2.brand-founder-name::before{content:none}
 @media(min-width:900px){nav.bar{background:var(--navy)}nav.bar::before{color:#fff;border-bottom-color:#c9a45c66}}
 @media(max-width:899px){nav.bar button .nav-icon{width:32px;height:32px;flex-basis:32px}}
 @media print{h1::before,h2::before,.sub[role=tablist] button::before{display:none}.workspace-topbar{background:#fff;color:#000;border:0;box-shadow:none}}
+
+/* Logo splash (presentation only) */
+.logo-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#10233f;animation:logo-splash-hide .55s ease 1.35s forwards}
+.logo-splash img{display:block;width:min(100vw,66.666dvh);height:100dvh;object-fit:cover}
+@keyframes logo-splash-hide{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){.logo-splash{animation-delay:.35s;animation-duration:.15s}}
 </style>
 </head>
 <body>
+<div class="logo-splash" aria-hidden="true"><img src="assets/logo-splash.svg?v=4" alt=""></div>
 
 <div class="wrap" id="app" dir="rtl" lang="fa"></div>
 <div id="toast" class="toast" role="status" hidden></div>
