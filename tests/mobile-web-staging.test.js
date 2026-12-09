@@ -15,7 +15,7 @@ test('mobile staging removes PWA manifest and service worker registration only',
 test('mobile staging includes the current web app, legal engines and native bridge', () => {
   build();
   const expected = [
-    'index.html', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
+    'index.html', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'assets/logo-splash.svg', 'assets/app-icon.svg', 'assets/app-icon-maskable.svg',
     'js/google-drive-auth.js', 'js/document-file-store.js', 'js/backup-crypto.js',
     'js/google-drive-native-plugin.js', 'js/legal-calculations.js',
     'js/labor-calculations.js', 'js/social-insurance-calculations.js',
