@@ -64,3 +64,62 @@ test('vault adapter replace/list/clear', async () => {
   await vault.clear();
   assert.equal((await vault.listAll()).length, 0);
 });
+
+function mockCredentials(prfByte = 7) {
+  const credId = new Uint8Array(32).fill(3);
+  const prf = () => new Uint8Array(32).fill(prfByte).buffer;
+  return {
+    create: async opts => {
+      assert.equal(opts.publicKey.authenticatorSelection.userVerification, 'required');
+      assert.ok(opts.publicKey.extensions.prf.eval.first);
+      return { rawId: credId.buffer, getClientExtensionResults: () => ({ prf: { enabled: true } }) };
+    },
+    get: async opts => {
+      assert.equal(opts.publicKey.userVerification, 'required');
+      assert.deepEqual([...new Uint8Array(opts.publicKey.allowCredentials[0].id)], [...credId]);
+      return { getClientExtensionResults: () => ({ prf: { results: { first: prf() } } }) };
+    }
+  };
+}
+
+test('biometric PRF enroll/unlock wraps same DEK, password fallback intact', async () => {
+  const { meta, dek } = await Lock.createLock('correct horse battery');
+  assert.equal(Lock.hasBiometric(meta), false);
+  const meta2 = await Lock.enrollBiometric(meta, dek, { credentials: mockCredentials(), rpId: 'example.test' });
+  assert.equal(Lock.hasBiometric(meta2), true);
+  assert.ok(Lock.validMeta(meta2));
+  assert.ok(!JSON.stringify(meta2).includes(Buffer.from(dek).toString('base64')));
+  const dek2 = await Lock.unlockBiometric(meta2, { credentials: mockCredentials(), rpId: 'example.test' });
+  assert.deepEqual([...dek2], [...dek]);
+  assert.deepEqual([...await Lock.unlock(meta2, 'correct horse battery')], [...dek]);
+  // password change preserves biometric wrap of same DEK
+  const meta3 = await Lock.wrapDek(dek, 'new password 456', meta2);
+  assert.equal(Lock.hasBiometric(meta3), true);
+  assert.deepEqual([...await Lock.unlockBiometric(meta3, { credentials: mockCredentials(), rpId: 'example.test' })], [...dek]);
+  // disable removes only biometric
+  const meta4 = Lock.removeBiometric(meta3);
+  assert.equal(Lock.hasBiometric(meta4), false);
+  assert.deepEqual([...await Lock.unlock(meta4, 'new password 456')], [...dek]);
+});
+
+test('biometric wrong PRF / unsupported / not enrolled fail closed', async () => {
+  const { meta, dek } = await Lock.createLock('correct horse battery');
+  await assert.rejects(() => Lock.unlockBiometric(meta, { credentials: mockCredentials(), rpId: 'x.test' }), /not-enrolled/);
+  const meta2 = await Lock.enrollBiometric(meta, dek, { credentials: mockCredentials(7), rpId: 'x.test' });
+  await assert.rejects(() => Lock.unlockBiometric(meta2, { credentials: mockCredentials(9), rpId: 'x.test' }), /biometric-unlock-failed/);
+  const noPrf = { create: async () => ({ rawId: new Uint8Array(32).buffer, getClientExtensionResults: () => ({ prf: { enabled: false } }) }),
+    get: async () => ({ getClientExtensionResults: () => ({}) }) };
+  await assert.rejects(() => Lock.enrollBiometric(meta, dek, { credentials: noPrf, rpId: 'x.test' }), /biometric-unsupported/);
+  assert.equal(Lock.validMeta({ ...meta2, biometric: { version: 1 } }), false);
+});
+
+test('password is exactly case- and symbol-sensitive, never normalized', async () => {
+  const { meta, dek } = await Lock.createLock('AbcDefGhij1!');
+  assert.deepEqual([...await Lock.unlock(meta, 'AbcDefGhij1!')], [...dek]);
+  await assert.rejects(() => Lock.unlock(meta, 'abcdefghij1!'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, 'ABCDEFGHIJ1!'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, 'AbcDefGhij1?'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, 'AbcDefGhij12'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, ' AbcDefGhij1!'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, 'AbcDefGhij1! '), /unlock-failed/);
+});
