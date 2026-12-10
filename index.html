@@ -630,6 +630,7 @@ h2.brand-founder-name::before{content:none}
 <script src="js/backup-payload.js"></script>
 <script src="js/backup-manager.js"></script>
 <script src="js/backup-crypto.js"></script>
+<script src="js/app-lock.js"></script>
 <script src="js/drive-backup-adapter.js"></script>
 <script src="js/google-drive-auth.js"></script>
 <script>(function(){try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()){var s=document.createElement("script");s.src="js/google-drive-native-plugin.js";s.async=true;document.head.appendChild(s);}}catch(e){}})();</script>
@@ -714,7 +715,18 @@ h2.brand-founder-name::before{content:none}
   /* ---------- ذخیره‌سازی ---------- */
   var storageOK = true;
   var CaseStore = window.DaftarCaseStore.create({ getStorage: function () { return window.localStorage; }, key: KEY, onError: function () { storageOK = false; } });
-  function load() { return CaseStore.load(); }
+  var LOCK_META_KEY = 'daftar-app-lock-v1';
+  var lockMeta = null;
+  try { lockMeta = JSON.parse(window.localStorage.getItem(LOCK_META_KEY) || 'null'); } catch (eLock) { lockMeta = null; }
+  if (!window.DaftarAppLock.validMeta(lockMeta)) lockMeta = null;
+  var lockEnabled = !!lockMeta;
+  var lockLocked = lockEnabled && window.DaftarAppLock.isLockedData(CaseStore.getRaw());
+  if (lockEnabled && !lockLocked) { /* مهاجرت ناتمام: داده متن ساده مرجع است */
+    try { window.localStorage.removeItem(LOCK_META_KEY); } catch (eLock2) {}
+    lockMeta = null; lockEnabled = false;
+  }
+  var lockDek = null, lockSaveQueue = Promise.resolve(), lockSaveToken = 0, lockTimer = null;
+  function load() { if (lockLocked) return null; return CaseStore.load(); }
   /* فهرست‌ها */
   var BRANCHES = ['حقوقی', 'خانواده', 'کیفری', 'دیوان عدالت اداری', 'سایر مراجع'];
   var BODIES = {
@@ -771,11 +783,93 @@ h2.brand-founder-name::before{content:none}
   if (!DB.near || DB.near < 1) DB.near = 7;
   if (!DB.idle || DB.idle < 1) DB.idle = 45;
   normalize();
-  function save() { try { if (typeof ui !== 'undefined' && ui && ui.caseId && typeof cById === 'function') { var tc0 = cById(ui.caseId); if (tc0) tc0.touched = Date.now(); } } catch (e0) {} if (!CaseStore.save(DB)) storageOK = false; }
+  function save() {
+    try { if (typeof ui !== 'undefined' && ui && ui.caseId && typeof cById === 'function') { var tc0 = cById(ui.caseId); if (tc0) tc0.touched = Date.now(); } } catch (e0) {}
+    if (lockLocked) return Promise.resolve(false);
+    if (!lockEnabled) { if (!CaseStore.save(DB)) storageOK = false; return Promise.resolve(storageOK); }
+    if (!lockDek) { storageOK = false; return Promise.resolve(false); }
+    var snapshot = JSON.stringify(DB), dek = lockDek, token = ++lockSaveToken;
+    lockSaveQueue = lockSaveQueue.then(function () {
+      if (token !== lockSaveToken) return true;
+      return window.DaftarAppLock.encryptData(dek, JSON.parse(snapshot)).then(function (raw) {
+        if (token !== lockSaveToken) return true;
+        if (!CaseStore.setRaw(raw)) storageOK = false;
+        return storageOK;
+      });
+    }).catch(function () { storageOK = false; return false; });
+    return lockSaveQueue;
+  }
+  function flushSave() { return lockSaveQueue; }
   var BackupManager = window.DaftarBackupManager;
   var BackupCrypto = window.DaftarBackupCrypto;
   var BackupPayload = window.DaftarBackupPayload;
-  var attachmentStore = window.DaftarDocumentFileStore.create();
+  var rawAttachmentStore = window.DaftarDocumentFileStore.create();
+  var lockVault = window.DaftarAppLock.createVault();
+  var attachmentStore = {
+    add: function (caseId, file, metadata) {
+      if (!lockEnabled) return rawAttachmentStore.add(caseId, file, metadata);
+      if (!lockDek) return Promise.reject(new Error('locked'));
+      return rawAttachmentStore.add(caseId, file, metadata).then(function (info) {
+        return rawAttachmentStore.get(info.id).then(function (rec) {
+          return rec.blob.arrayBuffer().then(function (buf) {
+            return window.DaftarAppLock.encryptAttachment(lockDek, rec, new Uint8Array(buf));
+          }).then(function (stored) {
+            return lockVault.put(stored).then(function () { return rawAttachmentStore.remove(info.id, caseId); });
+          }).then(function () { return info; });
+        });
+      });
+    },
+    get: function (id) {
+      if (!lockEnabled) return rawAttachmentStore.get(id);
+      if (!lockDek) return Promise.reject(new Error('locked'));
+      return lockVault.get(id).then(function (stored) {
+        return stored ? window.DaftarAppLock.decryptAttachment(lockDek, stored) : null;
+      });
+    },
+    listByCase: function (caseId) {
+      if (!lockEnabled) return rawAttachmentStore.listByCase(caseId);
+      if (!lockDek) return Promise.reject(new Error('locked'));
+      return lockVault.listByCase(caseId).then(function (rows) {
+        return Promise.all(rows.map(function (r) { return window.DaftarAppLock.decryptAttachment(lockDek, r); }));
+      }).then(function (recs) {
+        return recs.map(function (r) { return { id: r.id, caseId: r.caseId, name: r.name, title: r.title || '', type: r.type, size: r.size, createdAt: r.createdAt, documentKind: r.documentKind || '' }; })
+          .sort(function (a, b) { return a.createdAt - b.createdAt; });
+      });
+    },
+    listAll: function () {
+      if (!lockEnabled) return rawAttachmentStore.listAll();
+      if (!lockDek) return Promise.reject(new Error('locked'));
+      return lockVault.listAll().then(function (rows) {
+        return Promise.all(rows.map(function (r) { return window.DaftarAppLock.decryptAttachment(lockDek, r); }));
+      });
+    },
+    updateTitle: function (id, caseId, title) {
+      if (!lockEnabled) return rawAttachmentStore.updateTitle(id, caseId, title);
+      return this.get(id).then(function (rec) {
+        if (!rec || rec.caseId !== caseId) return false;
+        rec.title = title;
+        return rec.blob.arrayBuffer().then(function (buf) {
+          return window.DaftarAppLock.encryptAttachment(lockDek, rec, new Uint8Array(buf));
+        }).then(function (stored) { return lockVault.put(stored); }).then(function () { return true; });
+      });
+    },
+    replaceAll: function (records) {
+      if (!lockEnabled) return rawAttachmentStore.replaceAll(records);
+      if (!lockDek) return Promise.reject(new Error('locked'));
+      return Promise.all(records.map(function (rec) {
+        return rec.blob.arrayBuffer().then(function (buf) {
+          return window.DaftarAppLock.encryptAttachment(lockDek, rec, new Uint8Array(buf));
+        });
+      })).then(function (stored) { return lockVault.replaceAll(stored); }).then(function () { return true; });
+    },
+    remove: function (id, caseId) {
+      if (!lockEnabled) return rawAttachmentStore.remove(id, caseId);
+      return this.get(id).then(function (rec) {
+        if (!rec || rec.caseId !== caseId) return false;
+        return lockVault.remove(id).then(function () { return true; });
+      });
+    }
+  };
   var attachmentLists = Object.create(null);
   var attachmentLoading = Object.create(null);
   function refreshAttachmentList(caseId) {
@@ -1015,6 +1109,194 @@ h2.brand-founder-name::before{content:none}
   var ui = { tab: 'today', caseId: null, sub: 'info', q: '', globalQ: '', confirm: '', sumMoney: false, sumNotes: false, sumInh: true, fs: '', fb: '', lab: 'sanavat', labv: {}, labcase: '', labText: '', deskCase: '', deskCategory: '', deskSubcategory: '', genTool: 'delay', genText: '', genHtml: '' };
   var app = document.getElementById('app'), toastEl = document.getElementById('toast'), toastT;
   function toast(m) { toastEl.textContent = m; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 2600); }
+
+  /* ---------- قفل برنامه ---------- */
+  function lockScreenHtml() {
+    return '<div class="stack" style="max-width:480px;margin:8vh auto"><section class="card stack">' +
+      '<h1 style="margin:0">دفتر قفل است</h1>' +
+      '<p class="muted" style="margin:0">برای دیدن پرونده‌ها رمز قفل را وارد کنید. اطلاعات روی این دستگاه رمزگذاری شده‌اند.</p>' +
+      '<label class="field"><span>رمز قفل</span><input type="password" id="lock-pass" autocomplete="current-password"></label>' +
+      '<div class="btns"><button class="btn primary" data-act="lock-unlock">باز کردن دفتر</button></div>' +
+      '<details><summary>رمز را فراموش کرده‌ام</summary><div class="stack" style="margin-top:10px">' +
+      '<p class="muted" style="margin:0">بازیابی فقط با فایل پشتیبان رمزگذاری‌شده ممکن است. با بازیابی، قفل برداشته و اطلاعات همان پشتیبان جایگزین می‌شود.</p>' +
+      '<label class="field"><span>فایل پشتیبان رمزگذاری‌شده</span><input type="file" id="lock-recovery-file" accept=".json,application/json"></label>' +
+      '<label class="field"><span>رمز پشتیبان</span><input type="password" id="lock-recovery-pass" autocomplete="current-password"></label>' +
+      '<div class="btns"><button class="btn danger" data-act="lock-recover">بازیابی از پشتیبان و برداشتن قفل</button></div>' +
+      '</div></details></section></div>';
+  }
+  function lockSettingsHtml() {
+    if (!lockEnabled) {
+      return '<section class="card stack"><h2 style="margin:0">قفل برنامه و رمزگذاری روی دستگاه</h2>' +
+        '<p class="muted" style="margin:0">با فعال‌کردن قفل، پرونده‌ها و پیوست‌ها روی همین دستگاه رمزگذاری می‌شوند و هنگام بازکردن دفتر رمز خواسته می‌شود. پیش از فعال‌سازی حتماً یک پشتیبان رمزگذاری‌شده بگیرید و رمز آن را در جای امن نگه دارید؛ اگر رمز قفل فراموش شود، بازیابی فقط با همان پشتیبان ممکن است.</p>' +
+        '<label class="field"><span>رمز قفل (حداقل ۱۲ نویسه)</span><input type="password" id="lock-new-pass" autocomplete="new-password"></label>' +
+        '<label class="field"><span>تکرار رمز قفل</span><input type="password" id="lock-new-confirm" autocomplete="new-password"></label>' +
+        '<label><input type="checkbox" id="lock-backup-done"> پشتیبان رمزگذاری‌شده گرفته‌ام و رمز آن را امن نگه داشته‌ام</label>' +
+        '<div class="btns"><button class="btn primary" data-act="lock-enable">فعال‌کردن قفل و رمزگذاری</button></div></section>';
+    }
+    return '<section class="card stack"><h2 style="margin:0">قفل برنامه فعال است</h2>' +
+      '<p class="muted" style="margin:0">پرونده‌ها و پیوست‌ها روی این دستگاه رمزگذاری شده‌اند. پس از ۵ دقیقه بی‌کاری، دفتر خودکار قفل می‌شود.</p>' +
+      '<div class="btns"><button class="btn" data-act="lock-now">قفل‌کردن همین حالا</button></div>' +
+      '<label class="field"><span>رمز فعلی</span><input type="password" id="lock-cur-pass" autocomplete="current-password"></label>' +
+      '<label class="field"><span>رمز تازه (حداقل ۱۲ نویسه)</span><input type="password" id="lock-change-pass" autocomplete="new-password"></label>' +
+      '<div class="btns"><button class="btn" data-act="lock-change">تغییر رمز قفل</button>' +
+      '<button class="btn danger" data-act="lock-disable">برداشتن قفل و رمزگذاری</button></div></section>';
+  }
+  function resetLockTimer() {
+    if (!lockEnabled || lockLocked) return;
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(function () { lockNow(); }, 5 * 60 * 1000);
+  }
+  ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, resetLockTimer, true); });
+  async function lockNow() {
+    if (!lockEnabled || lockLocked) return;
+    await flushSave();
+    if (lockDek) lockDek.fill(0);
+    lockDek = null; lockLocked = true; DB = seed(); attachmentLists = Object.create(null);
+    clearTimeout(lockTimer); render();
+  }
+  function deleteRecoverySnapshots() {
+    CaseStore.keys('daftar-recovery-').forEach(function (k) { CaseStore.remove(k); });
+  }
+  async function verifySavedDB() {
+    await flushSave();
+    var read = CaseStore.getRawResult();
+    if (!read.ok || !read.value) return false;
+    try {
+      var value = lockEnabled ? await window.DaftarAppLock.decryptData(lockDek, read.value) : JSON.parse(read.value);
+      return validBackup(value) && JSON.stringify(value) === JSON.stringify(DB);
+    } catch (e) { return false; }
+  }
+  async function enableLock() {
+    var pass = document.getElementById('lock-new-pass').value;
+    var confirmPass = document.getElementById('lock-new-confirm').value;
+    if (!document.getElementById('lock-backup-done').checked) return toast('اول پشتیبان رمزگذاری‌شده بگیرید و گزینه آن را تأیید کنید');
+    if (Array.from(pass).length < 12) return toast('رمز قفل باید حداقل ۱۲ نویسه باشد');
+    if (pass !== confirmPass) return toast('تکرار رمز قفل یکسان نیست');
+    if (!window.isSecureContext || !window.crypto || !window.crypto.subtle) return toast('رمزگذاری در این محیط امن در دسترس نیست؛ برنامه را با HTTPS باز کنید');
+    var created = null;
+    try {
+      created = await window.DaftarAppLock.createLock(pass);
+      var plain = await rawAttachmentStore.listAll();
+      var stored = [];
+      for (var i = 0; i < plain.length; i++) {
+        var buf = await plain[i].blob.arrayBuffer();
+        stored.push(await window.DaftarAppLock.encryptAttachment(created.dek, plain[i], new Uint8Array(buf)));
+      }
+      await lockVault.replaceAll(stored);
+      var check = await lockVault.listAll();
+      if (check.length !== plain.length) throw new Error('vault-verify');
+      for (var j = 0; j < check.length; j++) {
+        var back = await window.DaftarAppLock.decryptAttachment(created.dek, check[j]);
+        var orig = plain.filter(function (x) { return x.id === back.id; })[0];
+        if (!orig || back.size !== orig.size || back.blob.size !== orig.size) throw new Error('vault-verify');
+      }
+      var envelope = await window.DaftarAppLock.encryptData(created.dek, DB);
+      var verified = await window.DaftarAppLock.decryptData(created.dek, envelope);
+      if (JSON.stringify(verified) !== JSON.stringify(DB)) throw new Error('data-verify');
+      if (!CaseStore.setRaw(JSON.stringify(created.meta), LOCK_META_KEY)) throw new Error('meta-write');
+      if (!CaseStore.setRaw(envelope)) throw new Error('data-write');
+      lockMeta = created.meta; lockEnabled = true; lockDek = created.dek; lockLocked = false;
+      deleteRecoverySnapshots();
+      await rawAttachmentStore.replaceAll([]);
+      resetLockTimer(); render();
+      toast('قفل فعال شد؛ پرونده‌ها و پیوست‌ها روی دستگاه رمزگذاری شدند');
+    } catch (error) {
+      if (!lockEnabled) { try { await lockVault.clear(); } catch (e) {} if (created) created.dek.fill(0); }
+      toast('فعال‌کردن قفل ناموفق بود؛ اطلاعات قبلی دست‌نخورده ماند');
+    }
+  }
+  async function unlockLock() {
+    var pass = document.getElementById('lock-pass').value;
+    try {
+      var dek = await window.DaftarAppLock.unlock(lockMeta, pass);
+      var value = await window.DaftarAppLock.decryptData(dek, CaseStore.getRaw());
+      if (!value || !Array.isArray(value.cases)) throw new Error('bad-data');
+      DB = value;
+      if (!DB.limit || DB.limit < 1) DB.limit = 3000000;
+      if (!DB.near || DB.near < 1) DB.near = 7;
+      if (!DB.idle || DB.idle < 1) DB.idle = 45;
+      normalize();
+      lockDek = dek; lockLocked = false;
+      if (lockMeta.state === 'enabled') { try { await rawAttachmentStore.replaceAll([]); } catch (e) {} }
+      resetLockTimer(); render();
+      toast('دفتر باز شد');
+    } catch (error) {
+      toast(Array.from(pass).length < 12 ? 'رمز واردشده معتبر نیست' : 'رمز قفل اشتباه است');
+    }
+  }
+  async function changeLockPassword() {
+    var cur = document.getElementById('lock-cur-pass').value;
+    var next = document.getElementById('lock-change-pass').value;
+    if (Array.from(next).length < 12) return toast('رمز تازه باید حداقل ۱۲ نویسه باشد');
+    try {
+      var dek = await window.DaftarAppLock.unlock(lockMeta, cur);
+      var meta = await window.DaftarAppLock.wrapDek(dek, next);
+      if (!CaseStore.setRaw(JSON.stringify(meta), LOCK_META_KEY)) throw new Error('meta-write');
+      lockMeta = meta; render(); toast('رمز قفل تغییر کرد');
+    } catch (error) { toast('رمز فعلی اشتباه است یا تغییر رمز انجام نشد'); }
+  }
+  async function disableLock() {
+    var cur = document.getElementById('lock-cur-pass').value;
+    try {
+      var dek = await window.DaftarAppLock.unlock(lockMeta, cur);
+      var meta = Object.assign({}, lockMeta, { state: 'disabling' });
+      CaseStore.setRaw(JSON.stringify(meta), LOCK_META_KEY); lockMeta = meta;
+      var rows = await lockVault.listAll();
+      var plain = [];
+      for (var i = 0; i < rows.length; i++) plain.push(await window.DaftarAppLock.decryptAttachment(dek, rows[i]));
+      await rawAttachmentStore.replaceAll(plain);
+      if ((await rawAttachmentStore.listAll()).length !== plain.length) throw new Error('plain-verify');
+      lockEnabled = false;
+      if (!CaseStore.save(DB)) { lockEnabled = true; throw new Error('data-write'); }
+      CaseStore.remove(LOCK_META_KEY);
+      await lockVault.clear();
+      if (lockDek) lockDek.fill(0);
+      lockDek = null; lockMeta = null; lockLocked = false;
+      clearTimeout(lockTimer); render();
+      toast('قفل برداشته شد؛ اطلاعات دوباره بدون رمزگذاری روی دستگاه است');
+    } catch (error) {
+      if (lockMeta && lockMeta.state === 'disabling' && window.DaftarAppLock.isLockedData(CaseStore.getRaw())) lockEnabled = true;
+      toast('برداشتن قفل انجام نشد؛ رمز فعلی را بررسی کنید');
+    }
+  }
+  async function recoverFromBackup() {
+    var fileInput = document.getElementById('lock-recovery-file');
+    var pass = document.getElementById('lock-recovery-pass').value;
+    if (!fileInput.files || !fileInput.files[0]) return toast('فایل پشتیبان رمزگذاری‌شده را انتخاب کنید');
+    if (!window.confirm('اطلاعات فعلی با محتوای این پشتیبان جایگزین و قفل برداشته شود؟')) return;
+    try {
+      var text = await fileInput.files[0].text();
+      var restored = await BackupCrypto.decryptBackup(text.trim(), pass);
+      var decoded = BackupPayload.decode(restored);
+      if (!validBackup(decoded.database)) throw new Error('invalid-backup');
+      await rawAttachmentStore.replaceAll(decoded.attachments);
+      DB = decoded.database; normalize();
+      lockEnabled = false; lockLocked = false;
+      if (!CaseStore.save(DB)) throw new Error('data-write');
+      CaseStore.remove(LOCK_META_KEY);
+      await lockVault.clear();
+      deleteRecoverySnapshots();
+      lockMeta = null; lockDek = null;
+      render(); toast('بازیابی انجام شد و قفل برداشته شد');
+    } catch (error) { toast('بازیابی انجام نشد؛ رمز پشتیبان یا فایل را بررسی کنید'); }
+  }
+  async function doWipe() {
+    if (!snapshotBeforeDestructive('before-wipe')) { ui.confirm = ''; render(); return toast('نسخه بازیابی ساخته نشد؛ اطلاعات پاک نشد'); }
+    var oldDB = DB, oldRaw = CaseStore.getRawResult();
+    if (!oldRaw.ok) { ui.confirm = ''; render(); return toast('ذخیره‌سازی در دسترس نیست؛ اطلاعات پاک نشد'); }
+    DB = { cases: [], lastBackup: 0 };
+    var verified = await verifySavedDB().catch(function () { return false; });
+    if (!verified) {
+      DB = oldDB;
+      var rollback = oldRaw.value === null ? CaseStore.remove() : CaseStore.setRaw(oldRaw.value);
+      if (!rollback) storageOK = false;
+      ui.confirm = ''; render();
+      return toast(rollback ? 'پاک‌سازی ناموفق بود؛ اطلاعات قبلی بازگردانده شد' : 'خطای ذخیره‌سازی؛ بازیابی نسخه قبلی را بررسی کنید');
+    }
+    try { await attachmentStore.replaceAll([]); } catch (e) {}
+    attachmentLists = Object.create(null);
+    ui.confirm = ''; toast('همه اطلاعات پاک شد'); render();
+  }
   var left = function (j) { return j - today(); };
   function pill(end) {
     var d = left(end);
@@ -1984,7 +2266,7 @@ h2.brand-founder-name::before{content:none}
       '<section class="card stack"><h2 style="margin:0">پشتیبان رمزگذاری‌شده</h2><p class="muted" style="margin:0">پرونده‌ها پیش از ساخت فایل، روی همین دستگاه با رمز شما رمزگذاری می‌شوند. رمز باید حداقل ۱۲ نویسه داشته باشد. این رمز در برنامه ذخیره نمی‌شود؛ اگر آن را فراموش کنید، بازیابی ممکن نیست.</p><label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-enc-pass" autocomplete="new-password" maxlength="256"></label><label class="field"><span>تکرار رمز</span><input type="password" id="bk-enc-confirm" autocomplete="new-password" maxlength="256"></label><div class="btns"><button class="btn primary" data-act="export-encrypted">ساخت و دریافت فایل رمزگذاری‌شده</button></div><p class="muted" style="margin:0">فایل خروجی را می‌توانید به گوشی دیگر منتقل کنید؛ برای بازیابی در آن گوشی به همین رمز نیاز دارید.</p></section>'
       + '</div></details><details class="more-fold"><summary>بازیابی</summary><div class="fold-content"><section class="card stack"><h2 style="margin:0">بازیابی پشتیبان رمزگذاری‌شده</h2><p class="muted" style="margin:0">فایل رمزگذاری‌شده را انتخاب کنید یا متن آن را بچسبانید. پس از واردکردن رمز و رمزگشایی موفق، اطلاعات برای بررسی نهایی آماده می‌شود؛ جایگزینی فقط با تأیید جداگانه شما انجام خواهد شد.</p><label class="field"><span>فایل رمزگذاری‌شده</span><input type="file" id="bk-enc-file" accept=".json,application/json"></label><label class="field"><span>یا متن فایل رمزگذاری‌شده</span><textarea class="big" id="bk-enc-in"></textarea></label><label class="field"><span>رمز پشتیبان</span><input type="password" id="bk-dec-pass" autocomplete="current-password" maxlength="256"></label><div class="btns"><button class="btn" data-act="decrypt-prepare">رمزگشایی و آماده‌سازی بازیابی</button></div></section>' +
       '<section class="card stack"><h2 style="margin:0">بازیابی پشتیبان معمولی</h2><p class="muted" style="margin:0">فایل پشتیبان معمولی را انتخاب کنید یا متن آن را اینجا بچسبانید. بازیابی، اطلاعات فعلی و همه فایل‌های پیوست را با محتوای پشتیبان جایگزین می‌کند؛ در پشتیبان‌های قدیمی، فایل‌های پیوست فعلی نیز حذف خواهند شد.</p><label class="field"><span>فایل پشتیبان</span><input type="file" id="bk-file" accept=".json,application/json"></label><label class="field"><span>یا متن پشتیبان</span><textarea class="big" id="bk-in"></textarea></label>' + (ui.confirm === 'imp' && restorePreview ? '<div class="alert">' + fa(restorePreview.cases) + ' پرونده و ' + fa(restorePreview.attachments) + ' فایل پیوست در این نسخه وجود دارد. ' + (restorePreview.legacy ? 'این پشتیبان قدیمی فایل پیوست ندارد؛ با تأیید، فایل‌های فعلی نیز حذف می‌شوند.' : 'پس از تأیید، اطلاعات و فایل‌های پیوست فعلی با این نسخه جایگزین می‌شوند.') + '</div>' : '') + '<div class="btns">' + (ui.confirm === 'imp' ? '<button class="btn danger" data-act="doimport">تأیید جایگزینی</button><button class="btn" data-act="cancel">انصراف</button>' : '<button class="btn" data-act="import">بازیابی از متن</button>') + '</div></section>' +
-      '</div></details>' + '<section class="card stack"><h2 style="margin:0">حریم خصوصی</h2><p class="muted" style="margin:0">اطلاعات پرونده‌ها به‌طور عادی از دستگاه خارج نمی‌شود. فقط اگر حساب گوگل را متصل کنید و خودتان ارسال پشتیبان را بزنید، نسخه رمزگذاری‌شده به فضای اختصاصی برنامه در همان حساب فرستاده می‌شود. رمز پشتیبان جدا از حساب گوگل است؛ از قفل دستگاه و نگهداری امن رمز استفاده کنید.</p></section>' +
+      '</div></details>' + lockSettingsHtml() + '<section class="card stack"><h2 style="margin:0">حریم خصوصی</h2><p class="muted" style="margin:0">اطلاعات پرونده‌ها به‌طور عادی از دستگاه خارج نمی‌شود. فقط اگر حساب گوگل را متصل کنید و خودتان ارسال پشتیبان را بزنید، نسخه رمزگذاری‌شده به فضای اختصاصی برنامه در همان حساب فرستاده می‌شود. رمز پشتیبان جدا از حساب گوگل است؛ از قفل دستگاه و نگهداری امن رمز استفاده کنید.</p></section>' +
       '<section class="card stack"><h2 style="margin:0">پاک‌کردن همه</h2><div class="btns">' + (ui.confirm === 'wipe' ? '<button class="btn danger" data-act="dowipe">تأیید - همه پرونده‌ها پاک شود</button><button class="btn" data-act="cancel">انصراف</button>' : '<button class="btn danger" data-act="wipe">پاک‌کردن همه اطلاعات</button>') + '</div></section>' +
       '<p class="muted">مهلت‌ها با متن آ.د.م، آ.د.ک، قانون اجرای احکام مدنی و قانون حمایت خانواده تطبیق داده شده است. مهلت‌های قانون صدور چک از منبع آنلاین است. این برنامه جایگزین بررسی وکیل نیست.</p></div>';
   }
@@ -2044,6 +2326,7 @@ h2.brand-founder-name::before{content:none}
   }
   window.addEventListener('hashchange', applyHash);
   function render() {
+    if (lockLocked) { app.innerHTML = lockScreenHtml(); return; }
     var c = ui.caseId && cById(ui.caseId), v;
     if (ui.tab === 'cases' && c) v = viewCase(c);
     else if (ui.tab === 'today') v = viewToday();
@@ -2164,13 +2447,7 @@ h2.brand-founder-name::before{content:none}
       if (!snapshotBeforeDestructive('before-restore')) throw new Error('snapshot-failed');
       DB = decoded.database;
       normalize();
-      save();
-      var dbCheck = CaseStore.getRawResult();
-      if (!dbCheck.ok || !dbCheck.value) throw new Error('storage-verification-failed');
-      var checkedDB = JSON.parse(dbCheck.value);
-      if (!validBackup(checkedDB) || JSON.stringify(checkedDB) !== JSON.stringify(DB)) {
-        throw new Error('storage-integrity-failed');
-      }
+      if (!(await verifySavedDB())) throw new Error('storage-integrity-failed');
       await attachmentStore.replaceAll(decoded.attachments);
       var checkedAttachments = await attachmentStore.listAll();
       if (checkedAttachments.length !== decoded.attachments.length ||
@@ -2404,6 +2681,12 @@ h2.brand-founder-name::before{content:none}
         }
       }).catch(function (error) { toast(attachmentErrorText(error)); });
     }
+    else if (a === 'lock-enable') { enableLock(); }
+    else if (a === 'lock-unlock') { unlockLock(); }
+    else if (a === 'lock-now') { lockNow(); }
+    else if (a === 'lock-change') { changeLockPassword(); }
+    else if (a === 'lock-disable') { disableLock(); }
+    else if (a === 'lock-recover') { recoverFromBackup(); }
     else if (a === 'drive-connect') { connectGoogleDrive(); }
     else if (a === 'drive-backup') { backupToGoogleDrive(); }
     else if (a === 'drive-list') { listGoogleDriveBackups(); }
@@ -2426,23 +2709,7 @@ h2.brand-founder-name::before{content:none}
     }
     else if (a === 'doimport') { applyPreparedBackupRestore(); }
     else if (a === 'wipe') { ui.confirm = 'wipe'; render(); }
-    else if (a === 'dowipe') {
-      if (!snapshotBeforeDestructive('before-wipe')) { ui.confirm = ''; render(); return toast('نسخه بازیابی ساخته نشد؛ اطلاعات پاک نشد'); }
-      var oldWipeDB = DB, oldWipeRaw = CaseStore.getRawResult();
-      if (!oldWipeRaw.ok) { ui.confirm = ''; render(); return toast('ذخیره‌سازی در دسترس نیست؛ اطلاعات پاک نشد'); }
-      DB = { cases: [], lastBackup: 0 }; save();
-      var wipeRead = CaseStore.getRawResult(), wipeVerified = false;
-      try { wipeVerified = wipeRead.ok && !!wipeRead.value && JSON.stringify(JSON.parse(wipeRead.value)) === JSON.stringify(DB); } catch (wipeVerifyError) {}
-      if (!wipeVerified) {
-        DB = oldWipeDB;
-        var wipeRollback = oldWipeRaw.value === null ? CaseStore.remove() : CaseStore.setRaw(oldWipeRaw.value);
-        if (wipeRollback) { var wr = CaseStore.getRawResult(); wipeRollback = wr.ok && wr.value === oldWipeRaw.value; }
-        if (!wipeRollback) storageOK = false;
-        ui.confirm = ''; render();
-        return toast(wipeRollback ? 'پاک‌سازی ناموفق بود؛ اطلاعات قبلی بازگردانده شد' : 'خطای ذخیره‌سازی؛ بازیابی نسخه قبلی را بررسی کنید');
-      }
-      ui.confirm = ''; toast('همه اطلاعات پاک شد'); render();
-    }
+    else if (a === 'dowipe') { doWipe(); }
   });
 
   /* قالب‌بندی خودکار تاریخ و ساعت: فقط رقم بزنید، / و : خودکار می‌آید */
