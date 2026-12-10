@@ -112,3 +112,14 @@ test('biometric wrong PRF / unsupported / not enrolled fail closed', async () =>
   await assert.rejects(() => Lock.enrollBiometric(meta, dek, { credentials: noPrf, rpId: 'x.test' }), /biometric-unsupported/);
   assert.equal(Lock.validMeta({ ...meta2, biometric: { version: 1 } }), false);
 });
+
+test('password is exactly case- and symbol-sensitive, never normalized', async () => {
+  const { meta, dek } = await Lock.createLock('AbcDefGhij1!');
+  assert.deepEqual([...await Lock.unlock(meta, 'AbcDefGhij1!')], [...dek]);
+  await assert.rejects(() => Lock.unlock(meta, 'abcdefghij1!'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, 'ABCDEFGHIJ1!'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, 'AbcDefGhij1?'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, 'AbcDefGhij12'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, ' AbcDefGhij1!'), /unlock-failed/);
+  await assert.rejects(() => Lock.unlock(meta, 'AbcDefGhij1! '), /unlock-failed/);
+});

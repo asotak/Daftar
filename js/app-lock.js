@@ -1,4 +1,6 @@
 /* Daftar app lock: password-wrapped data key (DEK), AES-256-GCM at rest.
+ * Password is used exactly as typed (UTF-8): case- and symbol-sensitive,
+ * never trimmed, lowercased, or normalized.
  * PBKDF2-SHA-256 wraps a random DEK; the DEK encrypts the case database
  * envelope and attachment records. No password or key is ever persisted.
  */
