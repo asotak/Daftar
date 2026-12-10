@@ -1116,7 +1116,8 @@ h2.brand-founder-name::before{content:none}
       '<h1 style="margin:0">دفتر قفل است</h1>' +
       '<p class="muted" style="margin:0">برای دیدن پرونده‌ها رمز قفل را وارد کنید. اطلاعات روی این دستگاه رمزگذاری شده‌اند.</p>' +
       '<label class="field"><span>رمز قفل</span><input type="password" id="lock-pass" autocomplete="current-password"></label>' +
-      '<div class="btns"><button class="btn primary" data-act="lock-unlock">باز کردن دفتر</button></div>' +
+      '<div class="btns"><button class="btn primary" data-act="lock-unlock">باز کردن دفتر</button>' +
+      (window.DaftarAppLock.hasBiometric(lockMeta) ? '<button class="btn" data-act="lock-biometric-unlock">باز کردن با اثر انگشت</button>' : '') + '</div>' +
       '<details><summary>رمز را فراموش کرده‌ام</summary><div class="stack" style="margin-top:10px">' +
       '<p class="muted" style="margin:0">بازیابی فقط با فایل پشتیبان رمزگذاری‌شده ممکن است. با بازیابی، قفل برداشته و اطلاعات همان پشتیبان جایگزین می‌شود.</p>' +
       '<label class="field"><span>فایل پشتیبان رمزگذاری‌شده</span><input type="file" id="lock-recovery-file" accept=".json,application/json"></label>' +
@@ -1136,6 +1137,12 @@ h2.brand-founder-name::before{content:none}
     return '<section class="card stack"><h2 style="margin:0">قفل برنامه فعال است</h2>' +
       '<p class="muted" style="margin:0">پرونده‌ها و پیوست‌ها روی این دستگاه رمزگذاری شده‌اند. پس از ۵ دقیقه بی‌کاری، دفتر خودکار قفل می‌شود.</p>' +
       '<div class="btns"><button class="btn" data-act="lock-now">قفل‌کردن همین حالا</button></div>' +
+      '<p class="muted" style="margin:0">' + (window.DaftarAppLock.hasBiometric(lockMeta)
+        ? 'بازکردن با اثر انگشت یا تشخیص چهره این دستگاه فعال است؛ رمز قفل همچنان برای بازیابی لازم است.'
+        : 'می‌توانید بازکردن با اثر انگشت یا تشخیص چهره این دستگاه را فعال کنید؛ رمز قفل همچنان باقی می‌ماند و اگر دستگاه پشتیبانی نکند، با رمز باز می‌شود.') + '</p>' +
+      '<div class="btns">' + (window.DaftarAppLock.hasBiometric(lockMeta)
+        ? '<button class="btn danger" data-act="lock-biometric-disable">غیرفعال‌کردن اثر انگشت</button>'
+        : '<button class="btn" data-act="lock-biometric-enable">فعال‌کردن اثر انگشت</button>') + '</div>' +
       '<label class="field"><span>رمز فعلی</span><input type="password" id="lock-cur-pass" autocomplete="current-password"></label>' +
       '<label class="field"><span>رمز تازه (حداقل ۱۲ نویسه)</span><input type="password" id="lock-change-pass" autocomplete="new-password"></label>' +
       '<div class="btns"><button class="btn" data-act="lock-change">تغییر رمز قفل</button>' +
@@ -1205,10 +1212,7 @@ h2.brand-founder-name::before{content:none}
       toast('فعال‌کردن قفل ناموفق بود؛ اطلاعات قبلی دست‌نخورده ماند');
     }
   }
-  async function unlockLock() {
-    var pass = document.getElementById('lock-pass').value;
-    try {
-      var dek = await window.DaftarAppLock.unlock(lockMeta, pass);
+  async function finishUnlock(dek) {
       var value = await window.DaftarAppLock.decryptData(dek, CaseStore.getRaw());
       if (!value || !Array.isArray(value.cases)) throw new Error('bad-data');
       DB = value;
@@ -1220,9 +1224,34 @@ h2.brand-founder-name::before{content:none}
       if (lockMeta.state === 'enabled') { try { await rawAttachmentStore.replaceAll([]); } catch (e) {} }
       resetLockTimer(); render();
       toast('دفتر باز شد');
+  }
+  async function unlockLock() {
+    var pass = document.getElementById('lock-pass').value;
+    try {
+      var dek = await window.DaftarAppLock.unlock(lockMeta, pass);
+      await finishUnlock(dek);
     } catch (error) {
       toast(Array.from(pass).length < 12 ? 'رمز واردشده معتبر نیست' : 'رمز قفل اشتباه است');
     }
+  }
+  async function unlockBiometricLock() {
+    try {
+      var dek = await window.DaftarAppLock.unlockBiometric(lockMeta);
+      await finishUnlock(dek);
+    } catch (error) { toast('بازکردن با اثر انگشت انجام نشد؛ رمز قفل را وارد کنید'); }
+  }
+  async function enableBiometricLock() {
+    if (!lockEnabled || lockLocked || !lockDek) return toast('اول دفتر را با رمز باز کنید');
+    try {
+      var meta = await window.DaftarAppLock.enrollBiometric(lockMeta, lockDek);
+      if (!CaseStore.setRaw(JSON.stringify(meta), LOCK_META_KEY)) throw new Error('meta-write');
+      lockMeta = meta; render(); toast('بازکردن با اثر انگشت فعال شد');
+    } catch (error) { toast('این دستگاه یا مرورگر از بازکردن امن با اثر انگشت پشتیبانی نمی‌کند؛ رمز قفل همچنان کار می‌کند'); }
+  }
+  function disableBiometricLock() {
+    var meta = window.DaftarAppLock.removeBiometric(lockMeta);
+    if (!CaseStore.setRaw(JSON.stringify(meta), LOCK_META_KEY)) return toast('غیرفعال‌کردن اثر انگشت انجام نشد');
+    lockMeta = meta; render(); toast('بازکردن با اثر انگشت غیرفعال شد');
   }
   async function changeLockPassword() {
     var cur = document.getElementById('lock-cur-pass').value;
@@ -1230,7 +1259,7 @@ h2.brand-founder-name::before{content:none}
     if (Array.from(next).length < 12) return toast('رمز تازه باید حداقل ۱۲ نویسه باشد');
     try {
       var dek = await window.DaftarAppLock.unlock(lockMeta, cur);
-      var meta = await window.DaftarAppLock.wrapDek(dek, next);
+      var meta = await window.DaftarAppLock.wrapDek(dek, next, lockMeta);
       if (!CaseStore.setRaw(JSON.stringify(meta), LOCK_META_KEY)) throw new Error('meta-write');
       lockMeta = meta; render(); toast('رمز قفل تغییر کرد');
     } catch (error) { toast('رمز فعلی اشتباه است یا تغییر رمز انجام نشد'); }
@@ -2683,6 +2712,9 @@ h2.brand-founder-name::before{content:none}
     }
     else if (a === 'lock-enable') { enableLock(); }
     else if (a === 'lock-unlock') { unlockLock(); }
+    else if (a === 'lock-biometric-unlock') { unlockBiometricLock(); }
+    else if (a === 'lock-biometric-enable') { enableBiometricLock(); }
+    else if (a === 'lock-biometric-disable') { disableBiometricLock(); }
     else if (a === 'lock-now') { lockNow(); }
     else if (a === 'lock-change') { changeLockPassword(); }
     else if (a === 'lock-disable') { disableLock(); }
