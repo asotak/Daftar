@@ -78,7 +78,7 @@
           text([x.text, x.tool, x.date]), 'calculations');
       });
       ['payments', 'expenses'].forEach(function (key) {
-        (c[key] || []).forEach(function (x) {
+        arr(c[key]).forEach(function (x) {
           add(c, key === 'payments' ? 'دریافتی' : 'هزینه', x.id,
             x.note || (key === 'payments' ? 'دریافتی' : 'هزینه'),
             text([x.who, x.amount, x.date]), 'money');

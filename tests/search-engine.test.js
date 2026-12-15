@@ -59,6 +59,17 @@ assert.equal(GlobalSearch.search(cases, 'تجدیدنظرخواهی')[0].sub, 'd
 assert.equal(GlobalSearch.search(cases, 'اجاره خسارت')[0].kind, 'یادداشت');
 assert.equal(GlobalSearch.search(cases, '۱۴۰۵ ۱۲۳')[0].kind, 'پرونده');
 assert.equal(GlobalSearch.search(cases, 'عبارت ناموجود').length, 0);
+
+// Malformed financial collections must not break indexing of otherwise valid case data.
+var malformedFinancial = [{
+  id: 'c3', title: 'پرونده داده ناقص',
+  payments: { amount: 100 }, expenses: 'invalid',
+  parties: [{ id: 'p3', name: 'موکل سالم' }]
+}];
+assert.ok(GlobalSearch.createRecords(malformedFinancial).some(function (r) {
+  return r.result.kind === 'طرف پرونده' && r.result.title === 'موکل سالم';
+}));
+assert.equal(GlobalSearch.search(malformedFinancial, 'موکل سالم')[0].kind, 'طرف پرونده');
 assert.deepEqual(cases, JSON.parse(original), 'search must not mutate saved case data');
 
 console.log('Daftar Search Engine: all tests passed');
