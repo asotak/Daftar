@@ -55,6 +55,7 @@ test('main Daftar web app works over HTTP on desktop and mobile', async t => {
       }
     });
     const page = await context.newPage();
+    page.on('dialog', dialog => dialog.accept());
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.stack || error.message));
     await page.route('https://**/*', route => route.abort());
